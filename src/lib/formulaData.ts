@@ -12,462 +12,282 @@ export interface FormulaSection {
 }
 
 export const FORMULA_BY_COURSE: Record<CourseName, FormulaSection[]> = {
-  'Matematik – nivå 1c': [
+  'Fysik 1b': [
     {
-      title: 'Taluppfattning och aritmetik',
+      title: 'Rörelse och krafter',
       items: [
         {
-          name: 'Potenslagar',
+          name: 'Medelhastighet och medelacceleration',
           formula:
-            '$$a^x \\cdot a^y = a^{x+y}, \\qquad \\dfrac{a^x}{a^y} = a^{x-y}$$\n$$(a^x)^y = a^{x \\cdot y}, \\qquad a^0 = 1 \\; (a \\neq 0)$$\n$$a^{-x} = \\dfrac{1}{a^x}, \\qquad a^{1/n} = \\sqrt[n]{a} \\; (a \\ge 0)$$',
+            '$$v_m = \\dfrac{\\Delta s}{\\Delta t}, \\qquad a_m = \\dfrac{\\Delta v}{\\Delta t}$$',
         },
         {
-          name: 'Procent och förändringsfaktor',
+          name: 'Likformigt accelererad rätlinjig rörelse',
           formula:
-            '$$\\text{Förändringsfaktor (FF)} = 1 + \\dfrac{p}{100}$$\n$$\\text{Ny nivå} = \\text{Gammal nivå} \\cdot \\text{FF}$$',
-          note: 'Gäller vid ökning med $p\\,\\%$ (vid minskning används $1 - \\frac{p}{100}$). Vid upprepade förändringar multipliceras förändringsfaktorerna.',
+            '$$v = v_0 + at, \\qquad s = v_0 t + \\dfrac{at^2}{2}$$\n$$s = \\dfrac{v_0 + v}{2} \\cdot t, \\qquad v^2 - v_0^2 = 2as$$',
+          note: 'Vid fritt fall utan luftmotstånd är accelerationen $g = 9{,}82\\text{ m/s}^2$.',
+        },
+        {
+          name: 'Newtons lagar, tyngdkraft och friktion',
+          formula:
+            '$$F_{\\text{res}} = ma, \\qquad F_g = mg, \\qquad F_A = -F_B$$\n$$F_f = \\mu F_N, \\qquad F = kx$$',
+        },
+        {
+          name: 'Rörelsemängd och impuls',
+          formula:
+            '$$p = mv, \\qquad I = F\\Delta t = \\Delta p = mv - mv_0$$',
+          note: 'Rörelsemängden bevaras i slutna system utan yttre resultantkraft.',
+        },
+        {
+          name: 'Vridmoment och statisk jämvikt',
+          formula:
+            '$$M = F \\cdot l_\\perp$$\n$$\\sum F = 0, \\qquad \\sum M_{\\text{medurs}} = \\sum M_{\\text{moturs}}$$',
+        },
+        {
+          name: 'Tryck, Arkimedes princip och allmänna gaslagen',
+          formula:
+            '$$p = \\dfrac{F}{A}, \\qquad p = p_0 + \\rho g h, \\qquad F_L = \\rho_{\\text{vätska}} V_{\\text{undanträngd}} g$$\n$$pV = nRT, \\qquad \\dfrac{p_1 V_1}{T_1} = \\dfrac{p_2 V_2}{T_2}$$',
+          note: 'I allmänna gaslagen anges temperaturen i kelvin ($T = t + 273{,}15$).',
         },
       ],
     },
     {
-      title: 'Geometri och trigonometri',
+      title: 'Energi och energiresurser',
       items: [
         {
-          name: 'Pythagoras sats',
-          formula: '$$a^2 + b^2 = c^2$$',
-          note: 'Gäller i en rätvinklig triangel där $a$ och $b$ är kateter och $c$ är hypotenusan.',
+          name: 'Mekaniskt arbete, kinetisk och potentiell energi',
+          formula:
+            '$$W = F \\cdot s \\cdot \\cos\\alpha$$\n$$E_k = \\dfrac{mv^2}{2}, \\qquad E_p = mgh, \\qquad E_{p,\\text{fjäder}} = \\dfrac{kx^2}{2}$$',
         },
         {
-          name: 'Trigonometri i rätvinklig triangel',
-          formula:
-            '$$\\sin v = \\dfrac{\\text{motstående katet}}{\\text{hypotenusan}}$$\n$$\\cos v = \\dfrac{\\text{närliggande katet}}{\\text{hypotenusan}}$$\n$$\\tan v = \\dfrac{\\text{motstående katet}}{\\text{närliggande katet}}$$',
+          name: 'Energiprincipen',
+          formula: '$$E_{k1} + E_{p1} = E_{k2} + E_{p2}$$',
+          note: 'Gäller när endast konservativa krafter utför arbete.',
         },
         {
-          name: 'Area och volym',
+          name: 'Effekt och verkningsgrad',
           formula:
-            '$$A_{\\text{triangel}} = \\dfrac{b \\cdot h}{2}, \\qquad O_{\\text{cirkel}} = 2\\pi r$$\n$$A_{\\text{cirkel}} = \\pi r^2, \\qquad V_{\\text{prisma/cylinder}} = B \\cdot h$$\n$$V_{\\text{pyramid/kon}} = \\dfrac{B \\cdot h}{3}, \\qquad V_{\\text{klot}} = \\dfrac{4\\pi r^3}{3}$$',
-        },
-        {
-          name: 'Vektorer i koordinatform',
-          formula:
-            '$$\\vec{v} = (v_x, v_y), \\quad |\\vec{v}| = \\sqrt{v_x^2 + v_y^2}$$\n$$\\vec{u} + \\vec{v} = (u_x + v_x, \\; u_y + v_y)$$\n$$k\\vec{v} = (kv_x, \\; kv_y)$$',
+            '$$P = \\dfrac{W}{t} = \\dfrac{\\Delta E}{t} = Fv, \\qquad \\eta = \\dfrac{E_{\\text{nyttig}}}{E_{\\text{tillförd}}} = \\dfrac{P_{\\text{nyttig}}}{P_{\\text{tillförd}}}$$',
         },
       ],
     },
     {
-      title: 'Samband och förändring',
+      title: 'Termodynamik',
       items: [
         {
-          name: 'Räta linjens ekvation',
-          formula:
-            '$$y = kx + m$$\n$$k = \\dfrac{\\Delta y}{\\Delta x} = \\dfrac{y_2 - y_1}{x_2 - x_1}$$',
-          note: '$k$ är riktningskoefficienten (lutningen) och $m$ är skärningen med $y$-axeln.',
+          name: 'Temperaturskalor',
+          formula: '$$T\\text{ (K)} = t\\text{ (}^\\circ\\text{C)} + 273{,}15, \\qquad \\Delta T = \\Delta t$$',
         },
         {
-          name: 'Exponential- och potensfunktioner',
-          formula:
-            '$$\\text{Exponentialfunktion: } y = C \\cdot a^x$$\n$$\\text{Potensfunktion: } y = C \\cdot x^a$$',
-          note: 'I $y = C \\cdot a^x$ är $C$ startvärdet och $a$ förändringsfaktorn per tidsenhet.',
+          name: 'Termisk energi och specifik värmekapacitet',
+          formula: '$$Q = c \\cdot m \\cdot \\Delta T, \\qquad Q = C \\cdot \\Delta T$$',
+          note: 'För vatten är $c = 4{,}18\\text{ kJ}/(\\text{kg}\\cdot\\text{K})$.',
+        },
+        {
+          name: 'Fasomvandlingar (smältning och ångbildning)',
+          formula: '$$Q = l_s \\cdot m, \\qquad Q = l_{\\text{å}} \\cdot m$$',
+          note: 'För vatten är $l_s = 334\\text{ kJ/kg}$ och $l_{\\text{å}} = 2260\\text{ kJ/kg}$.',
         },
       ],
     },
     {
-      title: 'Sannolikhet och statistik',
+      title: 'Elektricitet',
       items: [
         {
-          name: 'Klassisk sannolikhet & komplementhändelse',
+          name: 'Elektrisk laddning och homogena elektriska fält',
           formula:
-            '$$P(A) = \\dfrac{\\text{antal gynnsamma utfall}}{\\text{antal möjliga utfall}}$$\n$$P(\\text{inte } A) = 1 - P(A)$$',
+            '$$Q = N \\cdot e, \\qquad E = \\dfrac{F}{Q} = \\dfrac{U}{d}, \\qquad F = Q \\cdot E$$',
+          note: 'Elementarladdningen är $e = 1{,}602 \\cdot 10^{-19}\\text{ C}$.',
         },
         {
-          name: 'Multiplikationsprincipen (oberoende och beroende)',
+          name: 'Ström, spänning, resistans och Ohms lag',
           formula:
-            '$$P(A \\text{ och } B) = P(A) \\cdot P(B) \\quad (\\text{oberoende})$$\n$$P(A \\text{ och } B) = P(A) \\cdot P(B \\mid A) \\quad (\\text{beroende})$$',
-        },
-      ],
-    },
-  ],
-
-  'Matematik – nivå 2c': [
-    {
-      title: 'Algebra och andragradsekvationer',
-      items: [
-        {
-          name: 'Kvadreringsreglerna och konjugatregeln',
-          formula:
-            '$$(a + b)^2 = a^2 + 2ab + b^2$$\n$$(a - b)^2 = a^2 - 2ab + b^2$$\n$$(a + b)(a - b) = a^2 - b^2$$',
+            '$$I = \\dfrac{Q}{t}, \\qquad U = \\dfrac{W}{Q}, \\qquad U = R \\cdot I, \\qquad R = \\rho \\dfrac{l}{A}$$',
         },
         {
-          name: '$pq$-formeln',
+          name: 'Elektriska kretsar och polspänning',
           formula:
-            '$$x^2 + px + q = 0$$\n$$x = -\\dfrac{p}{2} \\pm \\sqrt{\\left(\\dfrac{p}{2}\\right)^2 - q}$$',
-          note: 'Ekvationen måste först skrivas på normalform med $1$ framför $x^2$.',
+            '$$R_{\\text{serie}} = R_1 + R_2 + \\dots, \\qquad \\dfrac{1}{R_{\\text{par}}} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2} + \\dots$$\n$$U = \\mathcal{E} - R_i \\cdot I$$',
         },
         {
-          name: 'Andragradsfunktionens symmetrilinje',
+          name: 'Elektrisk effekt, energi och elektromagnetiska spektrumet',
           formula:
-            '$$f(x) = ax^2 + bx + c$$\n$$x_{\\text{sym}} = -\\dfrac{b}{2a}$$',
-          note: 'På normalform $f(x) = x^2 + px + q$ ligger symmetrilinjen i $x = -\\dfrac{p}{2}$.',
+            '$$P = U \\cdot I = R \\cdot I^2 = \\dfrac{U^2}{R}, \\qquad E = P \\cdot t$$\n$$c = f \\cdot \\lambda \\; (c = 3{,}00 \\cdot 10^8\\text{ m/s})$$',
         },
       ],
     },
     {
-      title: 'Exponential- och logaritmfunktioner',
+      title: 'Atom- och kärnfysik',
       items: [
         {
-          name: 'Tiologaritmens definition',
+          name: 'Radioaktivt sönderfall, halveringstid och aktivitet',
           formula:
-            '$$y = 10^x \\Leftrightarrow x = \\lg y \\quad (y > 0)$$\n$$10^{\\lg y} = y \\; (y > 0), \\qquad \\lg 10^x = x$$',
+            '$$N = N_0 \\cdot \\left(\\dfrac{1}{2}\\right)^{\\frac{t}{T_{1/2}}}, \\qquad A = A_0 \\cdot \\left(\\dfrac{1}{2}\\right)^{\\frac{t}{T_{1/2}}}, \\qquad A = \\lambda N$$',
+          note: 'Sönderfallskonstanten är $\\lambda = \\dfrac{\\ln 2}{T_{1/2}}$.',
         },
         {
-          name: 'Logaritmlagarna',
+          name: 'Kärnreaktioner, bindningsenergi och massaenergiekvivalensen',
           formula:
-            '$$\\lg(x \\cdot y) = \\lg x + \\lg y$$\n$$\\lg\\left(\\dfrac{x}{y}\\right) = \\lg x - \\lg y$$\n$$\\lg(x^p) = p \\cdot \\lg x$$',
-          note: 'Gäller för alla positiva tal $x > 0$ och $y > 0$.',
+            '$$\\Delta E = \\Delta m \\cdot c^2$$\n$$1\\text{ u} = 1{,}661 \\cdot 10^{-27}\\text{ kg} \\approx 931{,}5\\text{ MeV}/c^2$$',
+          note: 'Massdefekten beräknas som $\\Delta m = m_{\\text{före}} - m_{\\text{efter}}$.',
+        },
+        {
+          name: 'Absorberad dos och ekvivalent stråldos',
+          formula: '$$D = \\dfrac{E}{m}, \\qquad H = w_R \\cdot D$$',
+          note: 'Enheten för absorberad dos är gray ($\\text{Gy}$) och för ekvivalent dos sievert ($\\text{Sv}$).',
         },
       ],
     },
     {
-      title: 'Geometri och koordinatgeometri',
+      title: 'Fysikens karaktär och arbetsmetoder',
       items: [
         {
-          name: 'Avstånds- och mittpunktsformeln',
+          name: 'Mätosäkerhet och SI-prefix',
           formula:
-            '$$d = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}$$\n$$M = \\left(\\dfrac{x_1 + x_2}{2}, \\; \\dfrac{y_1 + y_2}{2}\\right)$$',
-        },
-        {
-          name: 'Cirkelns ekvation',
-          formula: '$$(x - x_0)^2 + (y - y_0)^2 = r^2$$',
-          note: 'Cirkel med medelpunkt i $(x_0, y_0)$ och radien $r$.',
-        },
-        {
-          name: 'Klassiska geometriska satser',
-          formula:
-            'Medelpunktsvinkeln $= 2 \\cdot$ randvinkeln på samma cirkelbåge.\n$$\\text{Kordasatsen: } a \\cdot b = c \\cdot d$$',
-          note: 'Topptriangelsatsen och transversalsatsen gäller vid parallella linjer i trianglar.',
-        },
-      ],
-    },
-    {
-      title: 'Statistik',
-      items: [
-        {
-          name: 'Spridningsmått',
-          formula:
-            '$$\\text{Variationsbredd} = x_{\\text{störst}} - x_{\\text{minst}}$$\n$$\\text{Kvartilavstånd} = Q_3 - Q_1$$',
-        },
-        {
-          name: 'Standardavvikelse (stickprov)',
-          formula: '$$s = \\sqrt{\\dfrac{\\sum (x_i - \\bar{x})^2}{n - 1}}$$',
-        },
-        {
-          name: 'Normalfördelning',
-          formula:
-            '$$\\mu \\pm \\sigma \\approx 68\\,\\%, \\qquad \\mu \\pm 2\\sigma \\approx 95\\,\\%$$\n$$\\mu \\pm 3\\sigma \\approx 99{,}7\\,\\%$$',
-          note: 'Fördelningen är symmetrisk kring medelvärdet $\\mu$ med standardavvikelsen $\\sigma$.',
+            '$$\\Delta x = \\dfrac{x_{\\max} - x_{\\min}}{2}, \\qquad \\text{Relativ osäkerhet} = \\dfrac{\\Delta x}{\\bar{x}}$$\n$$\\text{n} = 10^{-9}, \\; \\mu = 10^{-6}, \\; \\text{m} = 10^{-3}, \\; \\text{k} = 10^3, \\; \\text{M} = 10^6, \\; \\text{G} = 10^9$$',
         },
       ],
     },
   ],
 
-  'Matematik – fortsättning nivå 1c': [
+  'Fysik 2': [
     {
-      title: 'Algebra och polynom',
+      title: 'Rörelse och krafter i två dimensioner',
       items: [
         {
-          name: 'Faktorsatsen',
+          name: 'Kaströrelse i gravitationsfält',
           formula:
-            '$P(a) = 0 \\Leftrightarrow (x - a)$ är en faktor i polynomet $P(x)$.',
+            '$$v_{0x} = v_0 \\cos\\alpha, \\qquad v_{0y} = v_0 \\sin\\alpha$$\n$$x = v_{0x} t, \\qquad y = v_{0y} t - \\dfrac{gt^2}{2}, \\qquad v_y = v_{0y} - gt$$',
         },
         {
-          name: 'Rationella uttryck',
+          name: 'Tvådimensionell rörelse i homogent elektriskt fält',
           formula:
-            'Kvoten $\\dfrac{P(x)}{Q(x)}$ är ej definierad då $Q(x) = 0$.',
-          note: 'Förkorta aldrig termer – faktorisera täljare och nämnare först.',
+            '$$E = \\dfrac{U}{d}, \\qquad F = QE, \\qquad a = \\dfrac{QE}{m}, \\qquad y = \\dfrac{at^2}{2}$$',
+        },
+        {
+          name: 'Centralrörelse och centripetalkraft',
+          formula:
+            '$$v = \\dfrac{2\\pi r}{T} = 2\\pi r f, \\qquad a_c = \\dfrac{v^2}{r} = \\dfrac{4\\pi^2 r}{T^2}$$\n$$F_c = \\dfrac{mv^2}{r} = \\dfrac{4\\pi^2 m r}{T^2}$$',
+        },
+        {
+          name: 'Gravitationsfält och Keplers tredje lag',
+          formula:
+            '$$F = G\\dfrac{m_1 m_2}{r^2}, \\qquad \\dfrac{T^2}{r^3} = \\dfrac{4\\pi^2}{GM}$$',
+          note: 'Gravitationskonstanten är $G = 6{,}67 \\cdot 10^{-11}\\text{ N}\\cdot\\text{m}^2/\\text{kg}^2$.',
         },
       ],
     },
     {
-      title: 'Trigonometri',
+      title: 'Svängningar och vågor',
       items: [
         {
-          name: 'Trigonometriska ettan & tangens',
+          name: 'Harmonisk svängning',
           formula:
-            '$$\\sin^2 v + \\cos^2 v = 1, \\qquad \\tan v = \\dfrac{\\sin v}{\\cos v}$$',
+            '$$y = A\\sin(\\omega t), \\qquad \\omega = 2\\pi f = \\dfrac{2\\pi}{T}$$\n$$v_{\\max} = \\omega A, \\qquad a_{\\max} = \\omega^2 A$$',
         },
         {
-          name: 'Trigonometriska funktionsvärden',
+          name: 'Fjäderpendel och matematisk pendel',
           formula:
-            '$$\\scriptsize\\begin{array}{|l|c|c|c|c|c|c|c|c|c|}\n\\hline\n\\text{Vinkel } v & 0^\\circ & 30^\\circ & 45^\\circ & 60^\\circ & 90^\\circ & 120^\\circ & 135^\\circ & 150^\\circ & 180^\\circ \\\\[3pt]\n\\hline\n\\sin v & 0 & \\tfrac{1}{2} & \\tfrac{1}{\\sqrt{2}} & \\tfrac{\\sqrt{3}}{2} & 1 & \\tfrac{\\sqrt{3}}{2} & \\tfrac{1}{\\sqrt{2}} & \\tfrac{1}{2} & 0 \\\\[5pt]\n\\hline\n\\cos v & 1 & \\tfrac{\\sqrt{3}}{2} & \\tfrac{1}{\\sqrt{2}} & \\tfrac{1}{2} & 0 & -\\tfrac{1}{2} & -\\tfrac{1}{\\sqrt{2}} & -\\tfrac{\\sqrt{3}}{2} & -1 \\\\[5pt]\n\\hline\n\\tan v & 0 & \\tfrac{1}{\\sqrt{3}} & 1 & \\sqrt{3} & \\text{Ej def.} & -\\sqrt{3} & -1 & -\\tfrac{1}{\\sqrt{3}} & 0 \\\\[5pt]\n\\hline\n\\end{array}$$',
+            '$$T = 2\\pi\\sqrt{\\dfrac{m}{k}}, \\qquad T = 2\\pi\\sqrt{\\dfrac{l}{g}}$$',
         },
         {
-          name: 'Areasatsen',
-          formula: '$$T = \\dfrac{ab \\sin C}{2}$$',
-          note: '$C$ är mellanliggande vinkel mellan sidorna $a$ och $b$.',
+          name: 'Vågutbredning och brytningslagen',
+          formula:
+            '$$v = f \\cdot \\lambda, \\qquad \\dfrac{\\sin\\alpha_1}{\\sin\\alpha_2} = \\dfrac{v_1}{v_2} = \\dfrac{n_2}{n_1}$$',
         },
         {
-          name: 'Sinussatsen',
-          formula: '$$\\dfrac{\\sin A}{a} = \\dfrac{\\sin B}{b} = \\dfrac{\\sin C}{c}$$',
+          name: 'Interferens, dubbelspalt och gitter',
+          formula:
+            '$$\\Delta s = k\\lambda \\text{ (max)}, \\qquad \\Delta s = \\left(k + \\dfrac{1}{2}\\right)\\lambda \\text{ (min)}, \\qquad d\\sin\\alpha_k = k\\lambda$$',
         },
         {
-          name: 'Cosinussatsen',
-          formula: '$$a^2 = b^2 + c^2 - 2bc \\cos A$$',
+          name: 'Stående vågor, resonans och akustik',
+          formula:
+            '$$l = n\\dfrac{\\lambda}{2} \\text{ (sträng / öppen pipa)}, \\qquad l = (2n - 1)\\dfrac{\\lambda}{4} \\text{ (halvöppen pipa)}$$\n$$I = \\dfrac{P}{4\\pi r^2}, \\qquad L = 10\\lg\\left(\\dfrac{I}{I_0}\\right) \\; (I_0 = 10^{-12}\\text{ W/m}^2)$$',
         },
       ],
     },
     {
-      title: 'Gränsvärden och derivata',
+      title: 'Elektromagnetism och induktion',
       items: [
         {
-          name: 'Ändringskvot och derivatans definition',
+          name: 'Magnetfält kring rak ledare och spole',
           formula:
-            '$$f\'(x) = \\lim_{h \\to 0} \\dfrac{f(x + h) - f(x)}{h}$$',
+            '$$B = k\\dfrac{I}{r} \\; (k = 2{,}00 \\cdot 10^{-7}\\text{ T}\\cdot\\text{m/A}), \\qquad B = \\mu_0 \\dfrac{NI}{l}$$',
+          note: 'Permeabiliteten i vakuum är $\\mu_0 = 4\\pi \\cdot 10^{-7}\\text{ T}\\cdot\\text{m/A}$.',
         },
         {
-          name: 'Deriveringsregler',
+          name: 'Magnetisk kraft på ledare och laddad partikel',
           formula:
-            '$$D(x^n) = n x^{n-1}, \\qquad D(e^{kx}) = k e^{kx}$$\n$$D(a^x) = a^x \\ln a \\quad (a > 0)$$',
-          note: 'För den naturliga logaritmen gäller $y = e^x \\Leftrightarrow x = \\ln y$ och $\\ln e = 1$.',
+            '$$F = BIl\\sin\\alpha, \\qquad F = QvB\\sin\\alpha$$',
+        },
+        {
+          name: 'Magnetiskt flöde och elektromagnetisk induktion',
+          formula:
+            '$$\\Phi = B \\cdot A, \\qquad e = -N\\dfrac{\\Delta\\Phi}{\\Delta t}, \\qquad e = Blv$$',
+          note: 'Enligt Lenz lag motverkar den inducerade strömmen flödesförändringen.',
+        },
+        {
+          name: 'Växelström, generatorer och transformatorer',
+          formula:
+            '$$\\dfrac{U_1}{U_2} = \\dfrac{N_1}{N_2} = \\dfrac{I_2}{I_1}, \\qquad U_{\\text{eff}} = \\dfrac{\\hat{u}}{\\sqrt{2}}, \\qquad I_{\\text{eff}} = \\dfrac{\\hat{i}}{\\sqrt{2}}$$',
         },
       ],
     },
     {
-      title: 'Integral och primitiv funktion',
+      title: 'Kvantfysik och relativitet',
       items: [
         {
-          name: 'Integralkalkylens fundamentalsats',
+          name: 'Fotonenergi och fotoelektrisk effekt',
           formula:
-            '$$\\int_a^b f(x)\\,dx = [F(x)]_a^b = F(b) - F(a)$$',
-          note: 'där $F\'(x) = f(x)$ är en primitiv funktion till $f(x)$.',
+            '$$E_{\\text{foton}} = hf = \\dfrac{hc}{\\lambda}, \\qquad hf = W_u + E_{k,\\max}, \\qquad W_u = hf_0$$',
+          note: 'Plancks konstant är $h = 6{,}63 \\cdot 10^{-34}\\text{ J}\\cdot\\text{s}$.',
         },
         {
-          name: 'Grundläggande primitiva funktioner',
+          name: 'Våg-partikeldualism (de Broglie-våglängd)',
           formula:
-            '$$f(x) = x^n \\Rightarrow F(x) = \\dfrac{x^{n+1}}{n+1} + C \\; (n \\neq -1)$$\n$$f(x) = e^{kx} \\Rightarrow F(x) = \\dfrac{e^{kx}}{k} + C$$',
+            '$$\\lambda = \\dfrac{h}{p} = \\dfrac{h}{mv}, \\qquad p_{\\text{foton}} = \\dfrac{h}{\\lambda} = \\dfrac{hf}{c}$$',
         },
         {
-          name: 'Area mellan två kurvor',
+          name: 'Atomers elektronstruktur och spektra',
           formula:
-            '$$A = \\int_a^b (f(x) - g(x))\\,dx$$',
-          note: 'Gäller då $f(x) \\ge g(x)$ i hela intervallet $[a, b]$.',
-        },
-      ],
-    },
-  ],
-
-  'Matematik – fortsättning nivå 2': [
-    {
-      title: 'Trigonometri',
-      items: [
-        {
-          name: 'Trigonometriska ettan',
-          formula: '$$\\sin^2 v + \\cos^2 v = 1$$',
+            '$$hf = \\dfrac{hc}{\\lambda} = E_m - E_n, \\qquad E_n = -\\dfrac{13{,}6\\text{ eV}}{n^2} \\text{ (väte)}$$',
         },
         {
-          name: 'Tangens',
-          formula: '$$\\tan v = \\dfrac{\\sin v}{\\cos v}, \\quad \\cos v \\neq 0$$',
-        },
-        {
-          name: 'Trigonometriska funktionsvärden (exakta värden)',
+          name: 'Speciella relativitetsteorin',
           formula:
-            '$$\\scriptsize\\begin{array}{|l|c|c|c|c|c|c|c|c|c|}\n\\hline\nv & 0^\\circ & 30^\\circ & 45^\\circ & 60^\\circ & 90^\\circ & 120^\\circ & 135^\\circ & 150^\\circ & 180^\\circ \\\\[3pt]\n\\text{rad} & 0 & \\tfrac{\\pi}{6} & \\tfrac{\\pi}{4} & \\tfrac{\\pi}{3} & \\tfrac{\\pi}{2} & \\tfrac{2\\pi}{3} & \\tfrac{3\\pi}{4} & \\tfrac{5\\pi}{6} & \\pi \\\\[5pt]\n\\hline\n\\sin v & 0 & \\tfrac{1}{2} & \\tfrac{1}{\\sqrt{2}} & \\tfrac{\\sqrt{3}}{2} & 1 & \\tfrac{\\sqrt{3}}{2} & \\tfrac{1}{\\sqrt{2}} & \\tfrac{1}{2} & 0 \\\\[5pt]\n\\hline\n\\cos v & 1 & \\tfrac{\\sqrt{3}}{2} & \\tfrac{1}{\\sqrt{2}} & \\tfrac{1}{2} & 0 & -\\tfrac{1}{2} & -\\tfrac{1}{\\sqrt{2}} & -\\tfrac{\\sqrt{3}}{2} & -1 \\\\[5pt]\n\\hline\n\\tan v & 0 & \\tfrac{1}{\\sqrt{3}} & 1 & \\sqrt{3} & \\text{Ej def.} & -\\sqrt{3} & -1 & -\\tfrac{1}{\\sqrt{3}} & 0 \\\\[5pt]\n\\hline\n\\end{array}$$',
-        },
-        {
-          name: 'Additions- och subtraktionssatser',
-          formula:
-            '$$\\sin(u + v) = \\sin u \\cos v + \\cos u \\sin v$$\n$$\\sin(u - v) = \\sin u \\cos v - \\cos u \\sin v$$\n$$\\cos(u + v) = \\cos u \\cos v - \\sin u \\sin v$$\n$$\\cos(u - v) = \\cos u \\cos v + \\sin u \\sin v$$',
-        },
-        {
-          name: 'Dubbla vinkeln',
-          formula:
-            '$$\\sin 2v = 2\\sin v \\cos v$$\n$$\\begin{aligned} \\cos 2v &= \\cos^2 v - \\sin^2 v \\\\ &= 2\\cos^2 v - 1 = 1 - 2\\sin^2 v \\end{aligned}$$',
-        },
-        {
-          name: 'Omskrivning av $a\\sin x + b\\cos x$',
-          formula:
-            '$$a\\sin x + b\\cos x = C\\sin(x + v)$$\n$$C = \\sqrt{a^2 + b^2}, \\qquad \\tan v = \\dfrac{b}{a}$$',
-          note: 'Vinkeln $v$ väljs i den kvadrant där punkten $(a, b)$ ligger.',
+            '$$\\gamma = \\dfrac{1}{\\sqrt{1 - \\dfrac{v^2}{c^2}}}, \\qquad \\Delta t = \\gamma \\Delta t_0, \\qquad l = \\dfrac{l_0}{\\gamma}$$\n$$E = \\gamma m c^2, \\qquad E_k = (\\gamma - 1)mc^2$$',
         },
       ],
     },
     {
-      title: 'Derivata och deriveringsregler',
+      title: 'Astrofysik och kosmologi',
       items: [
         {
-          name: 'Trigonometriska funktioner (vinkeln i radianer)',
+          name: 'Temperaturstrålning och jordens strålningsbalans',
           formula:
-            '$$D(\\sin kx) = k\\cos kx$$\n$$D(\\cos kx) = -k\\sin kx$$\n$$D(\\tan x) = \\dfrac{1}{\\cos^2 x} = 1 + \\tan^2 x$$',
+            '$$\\lambda_{\\max} \\cdot T = 2{,}898 \\cdot 10^{-3}\\text{ m}\\cdot\\text{K}$$\n$$M = \\sigma T^4, \\qquad I_{\\text{in}} = (1 - \\alpha)\\dfrac{S_0}{4}$$',
+          note: 'Stefan-Boltzmanns konstant är $\\sigma = 5{,}67 \\cdot 10^{-8}\\text{ W}/(\\text{m}^2\\cdot\\text{K}^4)$.',
         },
         {
-          name: 'Exponential- och logaritmfunktioner',
+          name: 'Stjärnors strålning och luminositet',
           formula:
-            '$$D(e^{kx}) = k e^{kx}, \\qquad D(a^x) = a^x \\ln a$$\n$$D(\\ln x) = \\dfrac{1}{x} \\quad (x > 0)$$',
+            '$$P = 4\\pi R^2 \\sigma T^4, \\qquad I = \\dfrac{P}{4\\pi r^2}$$',
         },
         {
-          name: 'Produktregeln',
-          formula: '$$D(f(x) \\cdot g(x)) = f\'(x)g(x) + f(x)g\'(x)$$',
-        },
-        {
-          name: 'Kvotregeln',
-          formula: '$$D\\left(\\dfrac{f(x)}{g(x)}\\right) = \\dfrac{f\'(x)g(x) - f(x)g\'(x)}{(g(x))^2}$$',
-        },
-        {
-          name: 'Kedjeregeln',
-          formula: '$$D(f(g(x))) = f\'(g(x)) \\cdot g\'(x)$$',
+          name: 'Kosmologisk rödförskjutning och Hubbles lag',
+          formula:
+            '$$z = \\dfrac{\\lambda - \\lambda_0}{\\lambda_0} \\approx \\dfrac{v}{c} \\; (v \\ll c), \\qquad v = H_0 \\cdot d$$',
         },
       ],
     },
     {
-      title: 'Integraler & rotationsvolymer',
+      title: 'Fysikens karaktär och arbetsmetoder',
       items: [
         {
-          name: 'Integralkalkylens fundamentalsats',
-          formula: '$$\\int_a^b f(x)\\,dx = [F(x)]_a^b = F(b) - F(a)$$',
-          note: 'där $F\'(x) = f(x)$ är en primitiv funktion till $f(x)$.',
-        },
-        {
-          name: 'Vanliga primitiva funktioner',
+          name: 'Mätosäkerhet och astronomiska längdenheter',
           formula:
-            '$$f(x) = x^n \\Rightarrow F(x) = \\dfrac{x^{n+1}}{n+1} \\quad (n \\neq -1)$$\n$$f(x) = \\dfrac{1}{x} \\Rightarrow F(x) = \\ln|x| \\quad (x \\neq 0)$$\n$$f(x) = e^{kx} \\Rightarrow F(x) = \\dfrac{e^{kx}}{k}$$\n$$f(x) = \\sin kx \\Rightarrow F(x) = -\\dfrac{\\cos kx}{k}$$\n$$f(x) = \\cos kx \\Rightarrow F(x) = \\dfrac{\\sin kx}{k}$$',
-        },
-        {
-          name: 'Area mellan två kurvor',
-          formula: '$$A = \\int_a^b (f(x) - g(x))\\,dx$$',
-          note: 'Gäller då $f(x) \\ge g(x)$ i hela intervallet $[a, b]$.',
-        },
-        {
-          name: 'Rotationsvolym kring $x$-axeln (skivmetoden)',
-          formula: '$$V = \\pi \\int_a^b (f(x))^2\\,dx$$',
-        },
-      ],
-    },
-    {
-      title: 'Differentialekvationer',
-      items: [
-        {
-          name: 'Första ordningens linjära differentialekvation',
-          formula:
-            '$$y\' + ay = 0 \\Rightarrow y = C e^{-ax}$$\n$$y\' + ay = b \\Rightarrow y = C e^{-ax} + \\dfrac{b}{a}$$',
-          note: 'Gäller för konstanter $a \\neq 0$ och $b$.',
-        },
-        {
-          name: 'Andra ordningens homogena differentialekvation',
-          formula: '$$y\'\' + ay\' + by = 0$$',
-          note: 'Karakteristisk ekvation $r^2 + ar + b = 0$ med rötter $r_1, r_2$.',
-        },
-      ],
-    },
-    {
-      title: 'Komplexa tal & polynomekvationer',
-      items: [
-        {
-          name: 'Rektangulär form, konjugat och absolutbelopp',
-          formula:
-            '$$z = a + bi \\; (i^2 = -1), \\qquad \\bar{z} = a - bi$$\n$$|z| = \\sqrt{a^2 + b^2}, \\qquad z \\cdot \\bar{z} = |z|^2$$',
-        },
-        {
-          name: 'Polär form',
-          formula:
-            '$$z = r(\\cos v + i\\sin v)$$\n$$r = |z|, \\qquad v = \\arg z$$',
-        },
-        {
-          name: 'Multiplikation och division i polär form',
-          formula:
-            '$$z_1 \\cdot z_2 = r_1 r_2 (\\cos(v_1 + v_2) + i\\sin(v_1 + v_2))$$\n$$\\dfrac{z_1}{z_2} = \\dfrac{r_1}{r_2}(\\cos(v_1 - v_2) + i\\sin(v_1 - v_2))$$',
-        },
-        {
-          name: 'de Moivres formel',
-          formula: '$$(r(\\cos v + i\\sin v))^n = r^n(\\cos nv + i\\sin nv)$$',
-        },
-      ],
-    },
-  ],
-
-  'Matematik – fördjupning': [
-    {
-      title: 'Talföljder, summor och bevisföring',
-      items: [
-        {
-          name: 'Aritmetisk talföljd och summa',
-          formula:
-            '$$a_n = a_1 + (n - 1)d$$\n$$S_n = \\sum_{i=1}^{n} a_i = \\dfrac{n(a_1 + a_n)}{2}$$',
-        },
-        {
-          name: 'Geometrisk talföljd och summa',
-          formula:
-            '$$a_n = a_1 \\cdot k^{n-1}$$\n$$S_n = \\sum_{i=1}^{n} a_1 k^{i-1} = \\dfrac{a_1(k^n - 1)}{k - 1} \\quad (k \\neq 1)$$',
-        },
-        {
-          name: 'Matematisk induktion',
-          formula:
-            '1. **Bassteg:** Visa att påståendet $P(n_0)$ gäller.\n2. **Induktionssteg:** Anta att $P(p)$ gäller och visa att $P(p+1)$ följer.',
-        },
-      ],
-    },
-    {
-      title: 'Talteori',
-      items: [
-        {
-          name: 'Divisionsalgoritmen & Euklides algoritm',
-          formula:
-            '$$a = q \\cdot b + r, \\quad 0 \\le r < b$$\n$$\\text{sgd}(a, b) = \\text{sgd}(b, r) = ax + by$$',
-          note: 'Likheten $\\text{sgd}(a, b) = ax + by$ för heltal $x, y$ kallas Bézouts identitet.',
-        },
-        {
-          name: 'Kongruensräkning',
-          formula:
-            '$$a \\equiv b \\pmod m \\Leftrightarrow m \\mid (a - b)$$\n$$a + c \\equiv b + d \\pmod m$$\n$$a \\cdot c \\equiv b \\cdot d \\pmod m$$\n$$a^n \\equiv b^n \\pmod m$$',
-          note: 'Gäller då $a \\equiv b \\pmod m$ och $c \\equiv d \\pmod m$.',
-        },
-        {
-          name: 'Fermats lilla sats',
-          formula: '$$a^{p-1} \\equiv 1 \\pmod p$$',
-          note: 'Gäller då $p$ är ett primtal och $p \\nmid a$.',
-        },
-      ],
-    },
-    {
-      title: 'Kombinatorik och mängdlära',
-      items: [
-        {
-          name: 'Permutationer och kombinationer',
-          formula:
-            '$$P(n, k) = \\dfrac{n!}{(n - k)!}, \\qquad \\binom{n}{k} = \\dfrac{n!}{k!(n - k)!}$$',
-        },
-        {
-          name: 'Binomialsatsen',
-          formula:
-            '$$(a + b)^n = \\sum_{k=0}^{n} \\binom{n}{k} a^{n-k} b^k$$',
-        },
-        {
-          name: 'Inklusions-exklusionsprincipen',
-          formula:
-            '$$|A \\cup B| = |A| + |B| - |A \\cap B|$$\n$$|A \\cup B \\cup C| = |A| + |B| + |C|$$\n$$- |A \\cap B| - |A \\cap C| - |B \\cap C| + |A \\cap B \\cap C|$$',
-        },
-        {
-          name: 'De Morgans lagar',
-          formula:
-            '$$\\overline{A \\cup B} = \\overline{A} \\cap \\overline{B}, \\qquad \\overline{A \\cap B} = \\overline{A} \\cup \\overline{B}$$',
-        },
-      ],
-    },
-    {
-      title: 'Fördjupad analys och linjär algebra',
-      items: [
-        {
-          name: 'Maclaurinutvecklingar',
-          formula:
-            '$$e^x = 1 + x + \\dfrac{x^2}{2!} + \\dfrac{x^3}{3!} + \\dots$$\n$$\\sin x = x - \\dfrac{x^3}{3!} + \\dfrac{x^5}{5!} - \\dots$$\n$$\\cos x = 1 - \\dfrac{x^2}{2!} + \\dfrac{x^4}{4!} - \\dots$$',
-        },
-        {
-          name: 'Skalärprodukt och vinkel mellan vektorer',
-          formula:
-            '$$\\vec{u} \\cdot \\vec{v} = u_1 v_1 + u_2 v_2 + u_3 v_3$$\n$$\\vec{u} \\cdot \\vec{v} = |\\vec{u}||\\vec{v}|\\cos v$$',
-        },
-        {
-          name: 'Determinanten av en $2 \\times 2$-matris',
-          formula:
-            '$$\\det\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} = ad - bc$$',
+            '$$\\Delta x = \\dfrac{x_{\\max} - x_{\\min}}{2}, \\qquad 1\\text{ ljusår} \\approx 9{,}46 \\cdot 10^{15}\\text{ m}, \\qquad 1\\text{ pc} \\approx 3{,}26\\text{ ljusår}$$',
         },
       ],
     },
@@ -475,103 +295,91 @@ export const FORMULA_BY_COURSE: Record<CourseName, FormulaSection[]> = {
 };
 
 export const FORMULA_SECTIONS: FormulaSection[] =
-  FORMULA_BY_COURSE['Matematik – fortsättning nivå 2'];
+  FORMULA_BY_COURSE['Fysik 1b'];
 
 const TOPIC_TO_FORMULA_TITLES: Record<string, string[]> = {
-  'Taluppfattning och aritmetik': ['Taluppfattning och aritmetik'],
-  'Algebra och ekvationer': [
-    'Algebra och andragradsekvationer',
-    'Taluppfattning och aritmetik',
-    'Samband och förändring',
+  'Rörelse och krafter': ['Rörelse och krafter'],
+  'Energi och energiresurser': ['Energi och energiresurser'],
+  Termodynamik: ['Termodynamik'],
+  Elektricitet: ['Elektricitet'],
+  'Atom- och kärnfysik': ['Atom- och kärnfysik'],
+  'Rörelse och krafter i två dimensioner': [
+    'Rörelse och krafter i två dimensioner',
   ],
-  Geometri: ['Geometri och trigonometri'],
-  'Samband och förändring': ['Samband och förändring'],
-  'Sannolikhet och statistik': ['Sannolikhet och statistik'],
-  'Andragradsfunktioner och andragradsekvationer': [
-    'Algebra och andragradsekvationer',
+  'Svängningar och vågor': ['Svängningar och vågor'],
+  'Elektromagnetism och induktion': ['Elektromagnetism och induktion'],
+  'Kvantfysik och relativitet': ['Kvantfysik och relativitet'],
+  'Astrofysik och kosmologi': ['Astrofysik och kosmologi'],
+  'Fysikens karaktär och arbetsmetoder': [
+    'Fysikens karaktär och arbetsmetoder',
   ],
-  'Exponential- och logaritmfunktioner': [
-    'Exponential- och logaritmfunktioner',
-  ],
-  'Geometri och koordinatgeometri': ['Geometri och koordinatgeometri'],
-  Statistik: ['Statistik'],
-  'Algebra och polynom': ['Algebra och polynom'],
-  Trigonometri: ['Trigonometri'],
-  'Gränsvärden och derivata': ['Gränsvärden och derivata'],
-  'Derivatan och funktioner': ['Gränsvärden och derivata'],
-  'Integral och primitiv funktion': ['Integral och primitiv funktion'],
-  'Derivata och differentialekvationer': [
-    'Derivata och deriveringsregler',
-    'Differentialekvationer',
-  ],
-  'Integraler & rotationsvolymer': ['Integraler & rotationsvolymer'],
-  'Komplexa tal & polynomekvationer': ['Komplexa tal & polynomekvationer'],
-  'Bevisföring och logik': ['Talföljder, summor och bevisföring'],
-  Talteori: ['Talteori'],
-  'Kombinatorik och mängdlära': ['Kombinatorik och mängdlära'],
-  'Talföljder och rekursion': ['Talföljder, summor och bevisföring'],
-  'Fördjupad analys': ['Fördjupad analys och linjär algebra'],
 };
 
 const SUBTOPIC_ITEM_KEYWORDS: Record<string, string[]> = {
-  'Potenser, rötter & tiopotenser': ['potens'],
-  'Procent & förändringsfaktor': ['procent', 'förändringsfaktor'],
-  'Procent, förändringsfaktor & lån': ['procent', 'förändringsfaktor'],
-  'Trigonometri (sin, cos, tan)': ['trigonometri i rätvinklig'],
-  Vektorer: ['vektor'],
-  'Pythagoras sats, trianglar & area/volym': ['pythagoras', 'area och volym'],
-  'Linjära funktioner & räta linjen': ['räta linjen'],
-  'Exponential- & potensfunktioner': ['exponential- och potens'],
-  'Sannolikhet i flera steg': ['multiplikationsprincipen', 'sannolikhet'],
-  'Statistik & granskning': ['spridningsmått', 'standardavvikelse'],
-  'Kvadrerings- & konjugatreglerna': ['kvadrering', 'konjugat'],
-  'Andragradsekvationer & pq-formeln': ['pq'],
-  'Andragradsfunktioner & grafer': ['symmetrilinje'],
-  'Logaritmer & logaritmlagarna': ['logaritmlag', 'tiologaritm'],
-  Exponentialekvationer: ['tiologaritm', 'logaritmlag'],
-  'Cirkelns satser & likformighet': ['klassiska geometriska'],
-  Koordinatgeometri: ['avstånds-', 'cirkelns ekvation'],
-  'Normalfördelning & standardavvikelse': ['normalfördelning', 'standardavvikelse'],
-  'Polynom & rationella uttryck': ['faktorsatsen', 'rationella'],
-  'Polynomekvationer & faktorsatsen': ['faktorsatsen'],
-  'Sinus-, cosinus- & areasatsen': [
-    'sinussatsen',
-    'cosinussatsen',
-    'areasatsen',
-    'trigonometriska funktionsvärden',
+  'Likformig & likformigt accelererad rörelse': [
+    'medelhastighet',
+    'likformigt accelererad',
   ],
-  'Enhetscirkeln & trigonometriska ekvationer': [
-    'trigonometriska ettan',
-    'tangens',
-    'trigonometriska funktionsvärden',
-    'exakta värden',
+  'Newtons lagar, tyngd & friktion': ['newtons lagar', 'friktionskraft'],
+  'Rörelsemängd & impuls': ['rörelsemängd'],
+  'Vridmoment & statisk jämvikt': ['vridmoment'],
+  'Tryck, Arkimedes princip & allmänna gaslagen': ['tryck', 'allmänna gaslagen'],
+  'Arbete, effekt & verkningsgrad': ['mekaniskt arbete', 'effekt'],
+  'Kinetisk, potentiell & mekanisk energi': [
+    'mekaniskt arbete',
+    'energiprincipen',
   ],
-  'Trigonometriska formler & identiteter': [
-    'additions-',
-    'dubbla vinkeln',
-    'omskrivning',
-    'trigonometriska ettan',
-    'trigonometriska funktionsvärden',
+  'Termisk energi, värme & temperatur': ['temperaturskalor', 'termisk energi'],
+  'Fasomvandlingar & värmeutbyte': ['termisk energi', 'fasomvandlingar'],
+  'Elektrisk laddning & homogena elektriska fält': ['elektrisk laddning'],
+  'Spänning, ström, resistans & elektriska kretsar': [
+    'ström',
+    'elektriska kretsar',
   ],
-  'Gränsvärden & derivatans definition': ['ändringskvot', 'derivatans definition'],
-  Deriveringsregler: [
-    'deriveringsregler',
-    'trigonometriska funktioner',
-    'exponential- och logaritmfunktioner',
+  'Elektrisk effekt, energi & polspänning': [
+    'elektriska kretsar',
+    'elektrisk effekt',
   ],
-  'Produkt-, kvot- & kedjeregeln': ['produktregeln', 'kvotregeln', 'kedjeregeln'],
-  Differentialekvationer: ['differentialekvation'],
-  'Primitiva funktioner': ['primitiva funktioner'],
-  'Bestämda integraler & areaberäkning': ['fundamentalsats', 'area mellan'],
-  Rotationsvolymer: ['rotationsvolym'],
-  'Rektangulär form & komplexa rötter': ['rektangulär form'],
-  'Polär form & de Moivres formel': ['polär form', 'de moivre'],
-  'Matematisk induktion': ['induktion'],
-  Kongruensräkning: ['kongruens'],
-  'Delbarhet, primtal & Euklides algoritm': ['divisionsalgoritmen', 'fermats'],
-  'Permutationer, kombinationer & binomialsatsen': ['permutationer', 'binomialsatsen'],
-  'Mängdlära & lådprincipen': ['inklusions', 'de morgans'],
-  'Rekursiva talföljder & differensekvationer': ['aritmetisk', 'geometrisk'],
+  'Elektromagnetiska spektrumet': ['elektromagnetiska spektrumet'],
+  'Radioaktivt sönderfall, halveringstid & aktivitet': [
+    'radioaktivt sönderfall',
+  ],
+  'Kärnreaktioner, bindningsenergi & stråldos': [
+    'kärnreaktioner',
+    'stråldos',
+  ],
+  'Kaströrelse & tvådimensionell rörelse i fält': [
+    'kaströrelse',
+    'tvådimensionell rörelse',
+  ],
+  'Centralrörelse & gravitationsfält': ['centralrörelse', 'gravitationsfält'],
+  'Harmonisk svängning & resonans': [
+    'harmonisk svängning',
+    'fjäderpendel',
+    'stående vågor',
+  ],
+  'Vågutbredning, brytning, diffraktion & interferens': [
+    'vågutbredning',
+    'interferens',
+  ],
+  'Akustik & tekniska vågtillämpningar': ['stående vågor'],
+  'Magnetfält & elektriska laddningars rörelse i fält': [
+    'magnetfält',
+    'magnetisk kraft',
+  ],
+  'Elektromagnetisk induktion': ['magnetiskt flöde'],
+  'Växelström, generatorer & transformatorer': ['växelström'],
+  'Fotoelektrisk effekt, fotoner & våg-partikeldualism': [
+    'fotonenergi',
+    'våg-partikeldualism',
+  ],
+  'Atomers elektronstruktur & spektra': ['atomers elektronstruktur'],
+  'Speciella relativitetsteorin': ['speciella relativitetsteorin'],
+  'Temperaturstrålning & jordens strålningsbalans': ['temperaturstrålning'],
+  'Stjärnors strålning & undersökningsmetoder': ['stjärnors strålning'],
+  'Universums utveckling, stjärnbildning & exoplaneter': [
+    'rödförskjutning',
+  ],
 };
 
 /**
@@ -585,14 +393,7 @@ export function findRelevantFormulaSections(
   const sections = FORMULA_BY_COURSE[course] ?? [];
   if (!topic || sections.length === 0) return sections;
 
-  const subLower = (subtopic ?? '').toLowerCase();
-  if (subLower.includes('differentialekvation')) {
-    const diffSections = sections.filter((s) =>
-      s.title.toLowerCase().includes('differentialekvation')
-    );
-    if (diffSections.length > 0) return diffSections;
-  }
-
+  void subtopic;
   const mappedTitles = TOPIC_TO_FORMULA_TITLES[topic];
   if (mappedTitles && mappedTitles.length > 0) {
     const matched = sections.filter((s) => mappedTitles.includes(s.title));

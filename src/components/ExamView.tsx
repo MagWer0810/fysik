@@ -111,9 +111,9 @@ const EXAM_CONFIG: Record<
   'Delprov A': {
     minutes: 90,
     count: 8,
-    calculatorAllowed: false,
+    calculatorAllowed: true,
     description:
-      'Kortsvarsuppgifter och större uppgifter utan digitala verktyg (tidigare delprov B).',
+      'Kortsvarsuppgifter och större uppgifter (tidigare delprov B) – miniräknare tillåten.',
   },
   'Delprov B': {
     minutes: 120,
@@ -205,15 +205,10 @@ function resolveExamTasks(
       );
     })
     .filter((t): t is MathTask => Boolean(t))
-    .map((t) => {
-      if (calculatorMode === 'allowed') {
-        return { ...t, calculatorAllowed: true };
-      }
-      if (calculatorMode === 'forbidden') {
-        return { ...t, calculatorAllowed: false };
-      }
-      return t;
-    });
+    .map((t) => ({
+      ...t,
+      calculatorAllowed: true,
+    }));
 }
 
 function getGradeBadgeClasses(grade: AchievedGrade): string {
@@ -596,11 +591,11 @@ export default function ExamView({
   const startExam = () => {
     const cfg = getEffectiveConfig(selectedPart, lengthMode);
     const eligibleShared = sharedTasks
-      .filter((t) => isCalculatorAllowed(t) === cfg.calculatorAllowed)
       .map((t) => ({
         ...t,
         part: normalizeExamPart(t.part),
-      }));
+      }))
+      .filter((t) => t.part === selectedPart);
 
     const generated = generatePracticeTasks({
       count: cfg.count * 4,
@@ -610,8 +605,12 @@ export default function ExamView({
       sharedTasks: eligibleShared,
       sourceFilter: hasBuiltinTasks ? 'all' : 'shared',
     })
-      .filter((t) => isCalculatorAllowed(t) === cfg.calculatorAllowed)
-      .slice(0, cfg.count);
+      .filter((t) => normalizeExamPart(t.part) === selectedPart)
+      .slice(0, cfg.count)
+      .map((t) => ({
+        ...t,
+        calculatorAllowed: true,
+      }));
 
     const totalSec = cfg.minutes * 60;
     currentExamSessionIdRef.current = generateExamSessionId();

@@ -29,7 +29,10 @@ import {
   generatePracticeTasks,
   getBuiltinTemplateCountForCourse,
 } from '../lib/generator';
-import { getTaskSubtopic } from '../lib/subtopicClassifier';
+import {
+  getSubtopicsForTopic,
+  getTaskSubtopic,
+} from '../lib/subtopicClassifier';
 import {
   getAllTaskProgress,
   getCourseWeaknesses,
@@ -199,7 +202,7 @@ interface CourseTrainingState {
   weaknessMode?: boolean;
 }
 
-const SESSION_STORAGE_KEY = 'np_ma_training_state_by_course_v1';
+const SESSION_STORAGE_KEY = 'np_fy_training_state_by_course_v1';
 const memoryStateCache = new Map<CourseName, CourseTrainingState>();
 
 function shuffleArray<T>(items: T[]): T[] {
@@ -385,9 +388,22 @@ export default function TrainingView({
     const totalCounts = new Map<string, number>();
     const matchingCounts = new Map<string, number>();
 
+    const definedSubtopics =
+      topic !== 'Alla'
+        ? getSubtopicsForTopic(topic, activeCourse, baseTasks)
+        : courseDef.topics.flatMap((t) =>
+            getSubtopicsForTopic(t.title, activeCourse, baseTasks)
+          );
+
+    for (const name of definedSubtopics) {
+      if (!totalCounts.has(name)) {
+        totalCounts.set(name, 0);
+      }
+    }
+
     for (const t of baseTasks) {
       if (topic !== 'Alla' && t.topic !== topic) continue;
-      const st = getTaskSubtopic(t);
+      const st = getTaskSubtopic({ ...t, course: t.course || activeCourse });
       if (!st) continue;
 
       totalCounts.set(st, (totalCounts.get(st) ?? 0) + 1);
@@ -407,10 +423,24 @@ export default function TrainingView({
         count: matchingCounts.get(name) ?? 0,
         totalCount,
       }))
-      .filter((item) => item.count > 0 || item.name === subtopic)
-      .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+      .filter(
+        (item) =>
+          item.count > 0 ||
+          item.name === subtopic ||
+          (statusFilter === 'ALL' && definedSubtopics.includes(item.name))
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sharedTasks, topic, part, calculatorFilter, level, statusFilter, subtopic]);
+  }, [
+    sharedTasks,
+    activeCourse,
+    courseDef,
+    topic,
+    part,
+    calculatorFilter,
+    level,
+    statusFilter,
+    subtopic,
+  ]);
 
   // Läs in sparat läge när användaren byter kurs
   useEffect(() => {
@@ -618,7 +648,8 @@ export default function TrainingView({
       .filter(
         (t) =>
           opts.targetSubtopic === 'Alla' ||
-          getTaskSubtopic(t) === opts.targetSubtopic
+          getTaskSubtopic({ ...t, course: t.course || activeCourse }) ===
+            opts.targetSubtopic
       )
       .filter((t) => matchesLevelFilter(t, opts.targetLevel))
       .map((t) => ({
@@ -628,17 +659,20 @@ export default function TrainingView({
 
     const isMultiLevel = opts.targetLevel.includes(',');
     const effectiveSource =
-      opts.targetStatus !== 'ALL' || opts.targetSubtopic !== 'Alla'
+      opts.targetStatus !== 'ALL'
         ? 'shared'
         : hasBuiltinTasks
           ? opts.targetSource
           : 'shared';
 
-    const needsExtraPool = opts.targetCalc !== 'ALL' || isMultiLevel;
+    const needsExtraPool =
+      opts.targetCalc !== 'ALL' ||
+      isMultiLevel ||
+      opts.targetSubtopic !== 'Alla';
 
     const generated = generatePracticeTasks({
       count: needsExtraPool
-        ? Math.max(opts.targetCount * 8, 60)
+        ? Math.max(opts.targetCount * 10, 80)
         : opts.targetCount,
       part: opts.targetPart,
       topic: opts.targetTopic,
@@ -652,6 +686,12 @@ export default function TrainingView({
       ? generated
           .filter((t) => matchesCalculatorFilter(t, opts.targetCalc))
           .filter((t) => matchesLevelFilter(t, opts.targetLevel))
+          .filter(
+            (t) =>
+              opts.targetSubtopic === 'Alla' ||
+              getTaskSubtopic({ ...t, course: t.course || activeCourse }) ===
+                opts.targetSubtopic
+          )
           .slice(0, opts.targetCount)
       : generated;
 
@@ -1031,9 +1071,9 @@ export default function TrainingView({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          <div>
+        <div>
             <label className="mb-1 block text-xs font-semibold text-indigo-900">
-              {courseDef.hasNationalExam ? 'Delprov' : 'Provdel'}
+              Delprov
             </label>
             <select
               value={part}
@@ -1044,34 +1084,8 @@ export default function TrainingView({
               className="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-2 text-sm text-slate-800 transition focus:border-indigo-500 focus:bg-white focus:outline-none"
             >
               <option value="Alla">Alla delar</option>
-              <option value="Delprov A">
-                {courseDef.hasNationalExam
-                  ? 'Delprov A (utan digitala verktyg)'
-                  : 'Del A (utan digitala verktyg)'}
-              </option>
-              <option value="Delprov B">
-                {courseDef.hasNationalExam
-                  ? 'Delprov B (med digitala verktyg)'
-                  : 'Del B (med digitala verktyg)'}
-              </option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-teal-900">
-              Hjälpmedel
-            </label>
-            <select
-              value={calculatorFilter}
-              onChange={(e) => {
-                setCalculatorFilter(e.target.value as CalculatorFilter);
-                setWeaknessMode(false);
-              }}
-              className="w-full rounded-xl border border-teal-200 bg-teal-50/40 px-3 py-2 text-sm text-slate-800 transition focus:border-teal-500 focus:bg-white focus:outline-none"
-            >
-              <option value="ALL">Alla (med & utan räknare)</option>
-              <option value="ALLOWED">Miniräknare tillåten</option>
-              <option value="FORBIDDEN">Ej miniräknare</option>
+              <option value="Delprov A">Delprov A (kortsvar)</option>
+              <option value="Delprov B">Delprov B (utförlig lösning)</option>
             </select>
           </div>
 
@@ -1095,11 +1109,6 @@ export default function TrainingView({
                 </option>
               ))}
             </select>
-            {topic !== 'Alla' && (
-              <p className="mt-1 text-[11px] leading-snug text-slate-500">
-                {courseDef.topics.find((t) => t.title === topic)?.desc}
-              </p>
-            )}
           </div>
 
           <div>
@@ -1122,7 +1131,7 @@ export default function TrainingView({
               </option>
               {availableSubtopics.map((st) => (
                 <option key={st.name} value={st.name}>
-                  {st.name} ({st.count})
+                  {st.count > 0 ? `${st.name} (${st.count})` : st.name}
                 </option>
               ))}
             </select>
@@ -1152,7 +1161,7 @@ export default function TrainingView({
             </label>
             <select
               value={
-                subtopic !== 'Alla' || weaknessMode
+                weaknessMode
                   ? 'shared'
                   : hasBuiltinTasks
                     ? sourceFilter
@@ -1161,9 +1170,7 @@ export default function TrainingView({
               onChange={(e) =>
                 setSourceFilter(e.target.value as 'all' | 'shared' | 'builtin')
               }
-              disabled={
-                statusFilter !== 'ALL' || subtopic !== 'Alla' || weaknessMode
-              }
+              disabled={statusFilter !== 'ALL' || weaknessMode}
               className="w-full rounded-xl border border-emerald-200 bg-emerald-50/40 px-3 py-2 text-sm text-slate-800 transition focus:border-emerald-500 focus:bg-white focus:outline-none disabled:opacity-60"
             >
               {hasBuiltinTasks ? (
@@ -1410,9 +1417,9 @@ export default function TrainingView({
             Redo att börja träna ({courseDef.shortTitle})
           </h3>
           <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-            Välj delprov, hjälpmedel, ämnesområde, moment och nivå i menyn ovan
-            och klicka på <strong>Generera uppgifter</strong>, eller sök direkt
-            på ett uppgifts-ID.
+            Välj delprov, ämnesområde, moment och nivå i menyn ovan och klicka på{' '}
+            <strong>Generera uppgifter</strong>, eller sök direkt på ett
+            uppgifts-ID.
           </p>
         </div>
       ) : tasks.length === 0 ? (
@@ -1450,7 +1457,7 @@ export default function TrainingView({
           ) : (
             <>
               Inga uppgifter matchade det valda filtret. Prova att ändra till{' '}
-              <strong>Alla (med & utan räknare)</strong>,{' '}
+              <strong>Alla delar</strong>,{' '}
               <strong>Alla områden</strong>, <strong>Alla moment</strong> eller{' '}
               <strong>Blandad nivå</strong>.
             </>

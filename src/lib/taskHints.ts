@@ -158,95 +158,136 @@ function getTopicFormulaTip(
 ): string {
   const combined = `${topic} ${subtopic ?? ''} ${prompt}`.toLowerCase();
 
-  if (/differentialekvation|y''|y'\s*[+-]/.test(combined)) {
-    if (/y''/.test(combined)) {
-      return 'Ställ upp den karakteristiska ekvationen $r^2 + ar + b = 0$ och avgör utifrån rötterna $r_1, r_2$ vilken allmän lösning $y$ som gäller i formelbladet.';
-    }
-    return 'Skriv differentialekvationen på standardformen $y\' + ay = b$ och använd lösningsformeln $y = Ce^{-ax} + \\frac{b}{a}$ ur formelbladet. Bestäm sedan konstanten $C$ med begynnelsevillkoret.';
-  }
-
-  if (/rotationsvolym/.test(combined)) {
-    return 'Använd skivmetoden $V = \\pi \\int_a^b (f(x))^2\\,dx$. Kvadrera funktionsuttrycket först innan du tar fram den primitiva funktionen.';
-  }
-
-  if (/integral|primitiv|area\s+under|area\s+mellan/.test(combined)) {
-    return 'Bestäm först en primitiv funktion $F(x)$ där $F\'(x) = f(x)$, och beräkna sedan $\\int_a^b f(x)\\,dx = F(b) - F(a)$ (övre gräns minus undre gräns).';
-  }
-
+  // --- FYSIK 2: Rörelse och krafter i två dimensioner ---
   if (
-    /derivat|deriver|tangent|extrempunkt|växande|avtagande|ändringshastighet/.test(
+    /kaströrelse|kastvidd|kastbana|utgångsvinkel|tvådimensionell rörelse|avböjningsplatt/.test(
       combined
     )
   ) {
-    if (/produkt|kvot|kedjeregeln|sammansatt|e\^|\\ln|\\sin|\\cos/.test(combined)) {
-      return 'Välj rätt deriveringsregel ur formelbladet (produktregeln, kvotregeln eller kedjeregeln för inre och yttre derivata). Vid extrempunkter gäller $f\'(x) = 0$.';
-    }
-    return 'Derivera term för term med potensregeln $D(x^n) = n x^{n-1}$. Sätt $f\'(x) = 0$ om du söker extrempunkter eller horisontell tangent.';
-  }
-
-  if (/andragrad|parabel|pq|nollställe|symmetrilinje/.test(combined)) {
-    return 'Skriv ekvationen på normalform $x^2 + px + q = 0$ (dividera bort koefficienten framför $x^2$ först) och använd $pq$-formeln $x = -\\frac{p}{2} \\pm \\sqrt{\\left(\\frac{p}{2}\\right)^2 - q}$.';
+    return 'Dela upp rörelsen i horisontell $x$-led med konstant hastighet ($x = v_{0x} t$) och vertikal $y$-led med konstant acceleration ($y = v_{0y} t + \\frac{a_y t^2}{2}$, där $a_y = -g$ eller $a_y = \\frac{qE}{m}$). Tiden $t$ binder ihop riktningarna.';
   }
 
   if (
-    /logaritm|exponential|\\lg|\\ln|halveringstid|fördubblingstid/.test(combined)
-  ) {
-    return 'Ställ upp sambandet på formen $y = C \\cdot a^x$. När obekanten sitter i exponenten använder du logaritmlagen $\\lg(a^x) = x \\cdot \\lg a$ (eller $\\ln(e^x) = x$).';
-  }
-
-  if (
-    /trigonometri|enhetscirkel|sinussats|cosinussats|areasats|radian/.test(
+    /centralrörelse|centripetal|kurva|krökningsradie|gravitationsfält|satellit|omloppstid|banfart/.test(
       combined
     )
   ) {
-    return 'Rita en skiss av triangeln eller enhetscirkeln. Välj mellan rätvinklig trigonometri, areasatsen $T = \\frac{ab\\sin C}{2}$, sinussatsen eller cosinussatsen beroende på vilka sidor och vinklar som är kända.';
+    return 'Ställ upp ett kraftdiagram och sätt kraftresultanten in mot cirkelns centrum lika med centripetalkraften $F_c = \\frac{mv^2}{r} = \\frac{4\\pi^2 m r}{T^2}$. Vid satellitbanor är $F_c = G\\frac{Mm}{r^2}$.';
   }
 
-  if (/komplex|de\s*moivre|polär|imaginär|konjugat/.test(combined)) {
-    return 'Skriv talet på formen $z = a + bi$ (med $i^2 = -1$) eller på polär form $z = r(\\cos v + i\\sin v)$, där absolutbeloppet är $|z| = \\sqrt{a^2 + b^2}$.';
+  // --- FYSIK 1b: Rörelse och krafter ---
+  if (/vridmoment|momentjämvikt|hävarm|planka|tyngdpunkt/.test(combined)) {
+    return 'Välj en lämplig vridningspunkt (gärna där en okänd kraft angriper) och ställ upp momentjämvikt $\\sum M_{\\text{medurs}} = \\sum M_{\\text{moturs}}$ med $M = F \\cdot l$, samt kraftjämvikt $\\sum F = 0$.';
   }
 
-  if (/vektor|komposant|skalärprodukt/.test(combined)) {
-    return 'Skriv vektorerna i komposantform $\\vec{u} = (x, y)$. Längden ges av $|\\vec{u}| = \\sqrt{x^2 + y^2}$ och skalärprodukten av $\\vec{u} \\cdot \\vec{v} = x_1 x_2 + y_1 y_2 = |\\vec{u}||\\vec{v}|\\cos v$.';
-  }
-
-  if (/induktion/.test(combined)) {
-    return 'Genomför ett induktionsbevis i tre delar: 1) Visa att påståendet stämmer för basfallet $n = 1$, 2) Formulera induktionsantagandet för $n = p$, 3) Visa att det då även gäller för $n = p + 1$.';
-  }
-
-  if (/kongruens|\\pmod|delbar|primtal|euklides/.test(combined)) {
-    return 'Använd kongruensräkningens lagar ($a \\equiv b \\pmod m \\Rightarrow a^n \\equiv b^n \\pmod m$) och försök hitta en potens som är kongruent med $1$ eller $-1$ modulo $m$.';
-  }
-
-  if (/talföljd|summa|aritmetisk|geometrisk/.test(combined)) {
-    return 'Avgör om talföljden är aritmetisk (konstant differens $d$) eller geometrisk (konstant kvot $k$) och använd summationsformeln $S_n = \\frac{n(a_1 + a_n)}{2}$ respektive $S_n = \\frac{a_1(k^n - 1)}{k - 1}$ ur formelbladet.';
-  }
-
-  if (/sannolikhet|kombinatorik|träddiagram|utfall|komplement/.test(combined)) {
-    return 'Rita ett träddiagram eller tabell över utfallen. Använd $P(\\text{händelse}) = \\frac{\\text{gynnsamma utfall}}{\\text{möjliga utfall}}$ och komplementhändelsen $P(\\text{inte } A) = 1 - P(A)$ vid uttryck som "minst en".';
+  if (/rörelsemängd|impuls|stöt|kollision/.test(combined)) {
+    return 'Välj positiv riktning och teckna rörelsemängd $p = mv$ med tecken. Vid stöt utan yttre krafter bevaras rörelsemängden ($m_1 v_{1\\text{före}} + m_2 v_{2\\text{före}} = m_1 v_{1\\text{efter}} + m_2 v_{2\\text{efter}}$), och impulsen är $I = F\\Delta t = \\Delta p$.';
   }
 
   if (
-    /geometri|likformig|pythagoras|volym|area|omkrets|cirkel|skala/.test(
+    /tryck|arkimedes|lyftkraft|vätsketryck|allmänna gaslagen|ideala gaslagen|gastryck|behållare/.test(
       combined
     )
   ) {
-    return 'Rita en tydlig figur och markera kända mått. Kontrollera om du kan använda likformighet, Pythagoras sats $a^2 + b^2 = c^2$ eller sambandet mellan längdskala $k$, areaskala $k^2$ och volymskala $k^3$.';
+    return 'Kontrollera om uppgiften gäller tryck $p = \\frac{F}{A}$, vätsketryck $p = p_0 + \\rho g h$, Arkimedes princip $F_L = \\rho_{\\text{vätska}} V_{\\text{undanträngd}} g$ eller allmänna gaslagen $\\frac{p_1 V_1}{T_1} = \\frac{p_2 V_2}{T_2}$ (glöm inte att omvandla temperatur till kelvin: $T = t + 273{,}15$).';
   }
 
   if (
-    /procent|förändringsfaktor|statistik|medelvärde|median|standardavvikelse/.test(
+    /friktion|normalkraft|tyngdkraft|newton|lutande plan|dragkraft|motkraft/.test(
       combined
     )
   ) {
-    return 'Översätt procentuella förändringar till förändringsfaktorer och använd $\\text{nytt värde} = \\text{gammalt värde} \\cdot \\text{förändringsfaktor}$.';
+    return 'Rita ut alla krafter som verkar på kroppen och använd Newtons andra lag $F_{\\text{res}} = ma$ (vid vila eller konstant hastighet är $F_{\\text{res}} = 0$). Friktionskraften ges av $F_f = \\mu F_N$.';
   }
 
-  if (/algebra|ekvation|olikhet|uttryck|förenkla|faktorisera/.test(combined)) {
-    return 'Förenkla båda leden steg för steg och kontrollera om kvadreringsreglerna $(a \\pm b)^2 = a^2 \\pm 2ab + b^2$, konjugatregeln $(a+b)(a-b) = a^2 - b^2$ eller nollproduktmetoden kan användas.';
+  if (
+    /likformig|acceleration|fritt fall|bromssträcka|s-t|v-t/.test(combined)
+  ) {
+    return 'Skriv upp kända storheter ur $s$, $v_0$, $v$, $a$ och $t$ i SI-enheter och välj rätt rörelseformel: $v = v_0 + at$, $s = v_0 t + \\frac{at^2}{2}$ eller $v^2 - v_0^2 = 2as$.';
   }
 
-  return 'Börja med att införa tydliga variabler för det som söks, rita en enkel skiss i kladdblocket och ställ upp ett matematiskt samband utifrån uppgiftens givna värden.';
+  // --- FYSIK 1b: Energi och energiresurser ---
+  if (
+    /verkningsgrad|effekt|arbete|kinetisk|potentiell|lägesenergi|rörelseenergi|energiprincip|energiresurs/.test(
+      combined
+    )
+  ) {
+    return 'Använd energiprincipen $E_{\\text{före}} = E_{\\text{efter}}$ med $E_k = \\frac{mv^2}{2}$ och $E_p = mgh$. Vid effekt- och förlustberäkningar gäller $W = Fs$, $P = \\frac{E}{t}$ och verkningsgraden $\\eta = \\frac{E_{\\text{nyttig}}}{E_{\\text{tillförd}}}$.';
+  }
+
+  // --- FYSIK 1b: Termodynamik ---
+  if (
+    /termodynamik|värme|värmekapacitet|fasomvandling|fasövergång|smält|ångbildning|termisk energi/.test(
+      combined
+    )
+  ) {
+    return 'Teckna energibalansen $Q_{\\text{avgiven}} = Q_{\\text{upptagen}}$. Använd $Q = cm\\Delta T$ vid temperaturändring och $Q = l_s m$ respektive $Q = l_{\\text{å}} m$ vid fasomvandling vid konstant temperatur.';
+  }
+
+  // --- FYSIK 2: Elektromagnetism och induktion ---
+  if (
+    /induktion|magnetiskt flöde|flödestäthet|lenz|faraday|transformator|växelström|generator|magnetfält|lorentz/.test(
+      combined
+    )
+  ) {
+    return 'Vid magnetisk kraft på ledare/laddning gäller $F = BIl$ och $F = QvB$. Vid induktion gäller $\\Phi = BA$, $e = -N\\frac{\\Delta \\Phi}{\\Delta t}$ (eller $e = Blv$), och för en ideal transformator $\\frac{U_1}{U_2} = \\frac{N_1}{N_2} = \\frac{I_2}{I_1}$.';
+  }
+
+  // --- FYSIK 1b: Elektricitet ---
+  if (
+    /elektricitet|resistans|ohm|parallellkoppl|seriekoppl|polspänning|inre resistans|homogena elektriska fält|elektriskt fält|elektromagnetiska spektrumet/.test(
+      combined
+    )
+  ) {
+    return 'Använd Ohms lag $U = RI$, effektformeln $P = UI$ och kopplingslagarna ($R_{\\text{serie}} = R_1 + R_2$, $\\frac{1}{R_{\\text{par}}} = \\frac{1}{R_1} + \\frac{1}{R_2}$). Vid inre resistans gäller $U = \\mathcal{E} - R_i I$, och i homogena elektriska fält är $E = \\frac{U}{d}$ samt $F = QE$.';
+  }
+
+  // --- FYSIK 1b: Atom- och kärnfysik ---
+  if (
+    /standardmodell|halveringstid|sönderfall|aktivitet|massdefekt|bindningsenergi|fission|fusion|stråldos|kärn/.test(
+      combined
+    )
+  ) {
+    return 'Vid radioaktivt sönderfall gäller $A = A_0 \\left(\\frac{1}{2}\\right)^{t/T_{1/2}}$ (och motsvarande för $N$ och $m$). Vid kärnreaktioner beräknas massdefekten $\\Delta m = m_{\\text{före}} - m_{\\text{efter}}$ och energin $\\Delta E = \\Delta m \\cdot 931{,}5\\text{ MeV/u}$.';
+  }
+
+  // --- FYSIK 2: Svängningar och vågor ---
+  if (
+    /svängning|pendel|våg|gitter|brytning|interferens|diffraktion|stående våg|resonans|akustik|decibel|ljud/.test(
+      combined
+    )
+  ) {
+    return 'För pendlar gäller $T = 2\\pi\\sqrt{\\frac{m}{k}}$ respektive $T = 2\\pi\\sqrt{\\frac{l}{g}}$. För vågor gäller $v = f\\lambda$, brytningslagen $n_1 \\sin\\theta_1 = n_2 \\sin\\theta_2$ och gitterekvationen $d\\sin\\alpha_k = k\\lambda$.';
+  }
+
+  // --- FYSIK 2: Kvantfysik och relativitet ---
+  if (
+    /fotoelektrisk|foton|utträdesarbete|de broglie|elektronstruktur|spektra|spektrum|relativitet|lorentzfaktor|tidsdilatation|längdkontraktion/.test(
+      combined
+    )
+  ) {
+    return 'För fotoner och atomövergångar gäller $E_{\\text{foton}} = hf = \\frac{hc}{\\lambda} = \\Delta E$ samt $hf = W_u + E_{k,\\max}$ och $\\lambda = \\frac{h}{p}$. Vid höga hastigheter används lorentzfaktorn $\\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}$ med $\\Delta t = \\gamma\\Delta t_0$ och $l = \\frac{l_0}{\\gamma}$.';
+  }
+
+  // --- FYSIK 2: Astrofysik och kosmologi ---
+  if (
+    /astro|kosmologi|stjärn|strålningsbalans|temperaturstrålning|wien|stefan-boltzmann|rödförskjutning|hubble|exoplanet/.test(
+      combined
+    )
+  ) {
+    return 'Använd Wiens förskjutningslag $\\lambda_{\\max} T = 2{,}898 \\cdot 10^{-3}\\text{ m}\\cdot\\text{K}$, Stefan-Boltzmanns lag $P = \\sigma A T^4$ (med $A = 4\\pi R^2$ för en stjärna) samt rödförskjutningen $z = \\frac{\\lambda - \\lambda_0}{\\lambda_0} \\approx \\frac{v}{c}$ och Hubbles lag $v = H_0 d$.';
+  }
+
+  // --- Fysikens karaktär och arbetsmetoder ---
+  if (
+    /mätosäkerhet|enhetsanalys|felberäkning|regressionsanalys|arbetsmetod|modell|experiment/.test(
+      combined
+    )
+  ) {
+    return 'Omvandla alla givna storheter till SI-grundenheter ($\\text{kg}$, $\\text{m}$, $\\text{s}$, $\\text{A}$, $\\text{K}$), kontrollera gällande siffror och beräkna absolut osäkerhet som $\\Delta x = \\frac{x_{\\max} - x_{\\min}}{2}$.';
+  }
+
+  return 'Skriv upp givna och sökta storheter i SI-enheter, rita en tydlig skiss med riktningar/krafter och välj rätt fysikaliskt samband i formelsamlingen.';
 }
 
 export function getTaskHint(

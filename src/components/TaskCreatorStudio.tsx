@@ -100,14 +100,22 @@ class PreviewErrorBoundary extends React.Component<
 const CHATGPT_URL = ['https:', '', 'chatgpt.com', ''].join('/');
 const GEMINI_URL = ['https:', '', 'gemini.google.com', 'app'].join('/');
 
-const LATEX_SNIPPETS = [
+const MATH_LATEX_SNIPPETS = [
   { label: '$x$', insert: '$x$' },
   { label: 'Bråk', insert: '$\\frac{a}{b}$' },
   { label: 'Rot', insert: '$\\sqrt{x}$' },
   { label: 'Potens', insert: '$x^{2}$' },
   { label: 'Integral', insert: '$\\int_{a}^{b} f(x)\\,dx$' },
-  { label: 'Gränsvärde', insert: '$\\lim_{x \\to \\infty}$' },
-  { label: 'Block $$', insert: '\n$$\n\n$$\n' },
+  { label: 'Gränsvärde', insert: '$\\lim_{x \\to \\infty}$' }, { label: 'Block $$', insert: '\n$$\n\n$$\n' },
+];
+
+const PHYSICS_LATEX_SNIPPETS = [
+  { label: '$x$', insert: '$x$' },
+  { label: 'Bråk', insert: '$\\frac{a}{b}$' },
+  { label: 'Tiopotens', insert: '$\\cdot 10^{3}$' },
+  { label: 'Enhet', insert: '$\\text{ m/s}^2$' },
+  { label: 'Delta', insert: '$\\Delta$' },
+  { label: 'Rot', insert: '$\\sqrt{x}$' }, { label: 'Block $$', insert: '\n$$\n\n$$\n' },
 ];
 
 const POINT_PRESETS: Array<{ label: string; e: number; c: number; a: number }> =
@@ -345,10 +353,16 @@ export default function TaskCreatorStudio({
     setAiSubtopic('ANY');
   }, [targetCourse]);
 
+  const isNationalExamCourse = targetCourseDef.hasNationalExam;
+  const activeLatexSnippets = isNationalExamCourse
+    ? MATH_LATEX_SNIPPETS
+    : PHYSICS_LATEX_SNIPPETS;
+
   const getDefaultMdFilename = (): string => {
     const slug = targetCourseDef.shortTitle.toLowerCase().replace(/\s+/g, '-');
     const datePart = new Date().toISOString().slice(0, 10);
-    return `np-uppgifter-${slug}-${datePart}.md`;
+    const prefix = isNationalExamCourse ? 'np-uppgifter' : 'fysik-uppgifter';
+    return `${prefix}-${slug}-${datePart}.md`;
   };
 
   const buildComposedAiPrompt = (): string => {
@@ -357,7 +371,7 @@ export default function TaskCreatorStudio({
     const baseTemplate = rawBaseTemplate
       .replace(/\b(Skapa|Generera|Skriv)\s+\d+\b/gi, `$1 ${targetCount}`)
       .replace(
-        /\b\d+(\s+(?:st\.?|NP-liknande|nya|fullständiga|varierade|olika))*\s+(uppgifter|matematikuppgifter|NP-uppgifter)\b/gi,
+        /\b\d+(\s+(?:st\.?|NP-liknande|nya|fullständiga|varierade|olika))*\s+(uppgifter|matematikuppgifter|NP-uppgifter|fysikuppgifter)\b/gi,
         (match) => match.replace(/\b\d+\b/, String(targetCount))
       );
 
@@ -368,12 +382,17 @@ export default function TaskCreatorStudio({
             aiSubtopic !== 'ANY' ? ` (specifikt moment: ${aiSubtopic})` : ''
           }.`;
 
-    const partInstruction =
-      aiPart === 'MIXED'
+    const partInstruction = isNationalExamCourse
+      ? aiPart === 'MIXED'
         ? 'Variera mellan Delprov A (utan digitala verktyg) och Delprov B (med digitala verktyg).'
         : aiPart === 'Delprov A'
           ? 'Delprov A (UTAN miniräknare/digitala verktyg – välj siffror så att alla beräkningar, rötter, logaritmer och integraler går att lösa exakt för hand).'
-          : 'Delprov B (MED miniräknare/digitala verktyg – får innehålla realistiska decimaltal, modellering och numerisk lösning).';
+          : 'Delprov B (MED miniräknare/digitala verktyg – får innehålla realistiska decimaltal, modellering och numerisk lösning).'
+      : aiPart === 'MIXED'
+        ? 'Variera mellan Delprov A (kortsvar – kortare begrepps-, förståelse- och beräkningsuppgifter) och Delprov B (utförlig lösning – större beräknings-, problemlösnings- och resonemangsuppgifter). Miniräknare och formelsamling är tillåtna på båda delarna.'
+        : aiPart === 'Delprov A'
+          ? 'Delprov A (kortsvar – kortare begrepps-, förståelse- och beräkningsuppgifter där kortfattat svar räcker; miniräknare och formelsamling är tillåtna).'
+          : 'Delprov B (utförlig lösning – större beräknings-, problemlösnings- och resonemangsuppgifter som kräver fullständig redovisning med fysikaliska samband, enheter och motivering; miniräknare och formelsamling är tillåtna).';
 
     const levelInstruction =
       aiLevel === 'MIXED'
@@ -388,22 +407,31 @@ export default function TaskCreatorStudio({
         'Inkludera en ```figur-kodruta av typen `"triangle"` i VARJE uppgift enligt exakt JSON-strukturen i mallen ovan (`"sas"`, `"sideLabels"`, `"angles"`).',
       'unit-circle':
         'Inkludera en ```figur-kodruta av typen `"unit-circle"` (med bindestreck) i VARJE uppgift enligt exakt JSON-strukturen i mallen ovan (`"angleDeg"`, `"angleLabel"`, `"pointLabel"`).',
-      auto: 'Lägg till en ```figur-kodruta endast när en graf, triangel eller enhetscirkel genuint behövs för att lösa uppgiften, och följ exakt JSON-strukturen i mallen ovan (`"functions"`, `"shaded"`, `"triangle"` eller `"unit-circle"`).',
+      auto: isNationalExamCourse
+        ? 'Lägg till en ```figur-kodruta endast när en graf, triangel eller enhetscirkel genuint behövs för att lösa uppgiften, och följ exakt JSON-strukturen i mallen ovan (`"functions"`, `"shaded"`, `"triangle"` eller `"unit-circle"`).'
+        : 'Lägg till en ```figur-kodruta endast när en graf/diagram eller geometrisk triangel genuint behövs för att lösa uppgiften, och följ exakt JSON-strukturen i mallen ovan (`"functions"`, `"shaded"` eller `"triangle"`).',
     };
 
+    const taskTypeLabel = isNationalExamCourse
+      ? 'NP-uppgifter'
+      : 'fysikuppgifter';
+    const exampleFileName = isNationalExamCourse
+      ? 'np-uppgifter.md'
+      : 'fysik-uppgifter.md';
+
     const outputFormatRule = askAiForFile
-      ? `VIKTIGT OM FIL & FORMAT: Skapa och bifoga en nedladdningsbar Markdown-fil med filnamnet \`np-uppgifter.md\` som innehåller samtliga ${targetCount} uppgifter (börja med \`### Uppgift 1\` och avsluta med \`### Uppgift ${targetCount}\`). Skriv DESSUTOM ut hela Markdown-koden direkt i chatten i ett rått kodblock (\`\`\`markdown ... \`\`\`) så att den enkelt kan kopieras.`
+      ? `VIKTIGT OM FIL & FORMAT: Skapa och bifoga en nedladdningsbar Markdown-fil med filnamnet \`${exampleFileName}\` som innehåller samtliga ${targetCount} uppgifter (börja med \`### Uppgift 1\` och avsluta med \`### Uppgift ${targetCount}\`). Skriv DESSUTOM ut hela Markdown-koden direkt i chatten i ett rått kodblock (\`\`\`markdown ... \`\`\`) så att den enkelt kan kopieras.`
       : `VIKTIGT: Svara ENDAST med samtliga ${targetCount} färdiga uppgifter i ren Markdown (börja direkt med \`### Uppgift 1\` och avsluta med \`### Uppgift ${targetCount}\`). Skriv ingen inledande hälsning och ingen avslutande kommentar.`;
 
     return [
-      `UPPDRAG: Skapa EXAKT ${targetCount} st fullständiga NP-uppgifter (numrerade från \`### Uppgift 1\` hela vägen till \`### Uppgift ${targetCount}\`) för kursen ${targetCourseDef.id}. Avbryt inte efter 5 uppgifter – leverera samtliga ${targetCount} st i ett och samma svar.`,
+      `UPPDRAG: Skapa EXAKT ${targetCount} st fullständiga ${taskTypeLabel} (numrerade från \`### Uppgift 1\` hela vägen till \`### Uppgift ${targetCount}\`) för kursen ${targetCourseDef.id}. Avbryt inte efter 5 uppgifter – leverera samtliga ${targetCount} st i ett och samma svar.`,
       '',
       baseTemplate,
       '',
       '---',
-      '### KVALITETSKRAV (SVENSKT NATIONELLT PROV-SNITT)',
-      '- **Matematisk precision:** Kontrollräkna varje uppgift i två steg innan du skriver ut facit så att svar och lösningsgång stämmer 100 %.',
-      '- **Tydlig NP-struktur:** Använd realistisk svensk kontext vid tillämpade uppgifter. Undvik krystade tal.',
+      `### KVALITETSKRAV (${isNationalExamCourse ? 'SVENSKT NATIONELLT PROV-SNITT' : 'GYMNASIEFYSIK ENLIGT SKOLVERKET'})`,
+      `- **${isNationalExamCourse ? 'Matematisk' : 'Fysikalisk och matematisk'} precision:** Kontrollräkna varje uppgift i två steg innan du skriver ut facit så att svar${isNationalExamCourse ? '' : ', gällande siffror, SI-enheter'} och lösningsgång stämmer 100 %.`,
+      `- **Tydlig ${isNationalExamCourse ? 'NP-struktur' : 'provstruktur'}:** Använd realistisk svensk kontext vid tillämpade uppgifter. Undvik krystade tal.`,
       '- **Fullständiga fält i varje uppgift:** Varje uppgift MÅSTE innehålla:',
       '  - Rubrik: `### Uppgift X | Delprov A/B | Ämnesområde | Nivå E/C/A (t.ex. 1 E, 1 C)`',
       '  - `Moment: <specifikt centralt innehåll>`',
@@ -412,7 +440,7 @@ export default function TaskCreatorStudio({
       '  - `Ledtråd: <en kort puff i rätt riktning utan att avslöja svaret>`',
       '  - `Lösning: <tydlig steg-för-steg-lösning med KaTeX>`',
       '  - `Bedömning: <poängfördelning enligt Skolverket, t.ex. +1 E för..., +1 C för...>`',
-      '- **KaTeX-hygien:** Använd `$ ... $` för inline-matematik och `$$ ... $$` för fristående ekvationer. Blanda aldrig svenska ord inuti `$ ... $` utan `\\text{...}`.',
+      `- **KaTeX-hygien:** Använd \`$ ... $\` för inline-matematik och \`$$ ... $$\` för fristående ekvationer. Blanda aldrig svenska ord inuti \`$ ... $\` utan \`\\text{...}\`${isNationalExamCourse ? '' : ' (t.ex. `$9{,}82\\text{ m/s}^2$`)'}.`,
       '',
       '---',
       '### BESTÄLLNING FRÅN LÄRAREN',
@@ -549,20 +577,30 @@ export default function TaskCreatorStudio({
   const [manualPointsE, setManualPointsE] = useState<number>(1);
   const [manualPointsC, setManualPointsC] = useState<number>(0);
   const [manualPointsA, setManualPointsA] = useState<number>(0);
-  const [manualPrompt, setManualPrompt] = useState<string>(
-    "Bestäm derivatan $f'(x)$ då $f(x) = 3x^2 - 4x + 5$."
+  const [manualPrompt, setManualPrompt] = useState<string>(() =>
+    targetCourseDef.hasNationalExam
+      ? "Bestäm derivatan $f'(x)$ då $f(x) = 3x^2 - 4x + 5$."
+      : 'En bil accelererar likformigt från vila med accelerationen $2{,}5\\text{ m/s}^2$ under $6{,}0\\text{ s}$. Vilken hastighet uppnår bilen?'
   );
-  const [manualShortAnswer, setManualShortAnswer] = useState<string>(
-    "$f'(x) = 6x - 4$"
+  const [manualShortAnswer, setManualShortAnswer] = useState<string>(() =>
+    targetCourseDef.hasNationalExam
+      ? "$f'(x) = 6x - 4$"
+      : '$v = 15\\text{ m/s}$'
   );
-  const [manualHint, setManualHint] = useState<string>(
-    'Derivera term för term med deriveringsregeln för potensfunktioner.'
+  const [manualHint, setManualHint] = useState<string>(() =>
+    targetCourseDef.hasNationalExam
+      ? 'Derivera term för term med deriveringsregeln för potensfunktioner.'
+      : 'Använd hastighetsformeln för likformigt accelererad rörelse: $v = v_0 + at$.'
   );
-  const [manualSolution, setManualSolution] = useState<string>(
-    "Vi deriverar varje term var för sig:\n$$f'(x) = 3 \\cdot 2x - 4 = 6x - 4$$"
+  const [manualSolution, setManualSolution] = useState<string>(() =>
+    targetCourseDef.hasNationalExam
+      ? "Vi deriverar varje term var för sig:\n$$f'(x) = 3 \\cdot 2x - 4 = 6x - 4$$"
+      : 'Eftersom bilen startar från vila är $v_0 = 0\\text{ m/s}$. Vi sätter in värdena:\n$$v = v_0 + at = 0 + 2{,}5 \\cdot 6{,}0 = 15\\text{ m/s}$$'
   );
-  const [manualGrading, setManualGrading] = useState<string>(
-    '+1 E för korrekt derivering av samtliga termer.'
+  const [manualGrading, setManualGrading] = useState<string>(() =>
+    targetCourseDef.hasNationalExam
+      ? '+1 E för korrekt derivering av samtliga termer.'
+      : '+1 E för korrekt beräkning med rätt enhet.'
   );
   const [manualSaving, setManualSaving] = useState<boolean>(false);
 
@@ -738,18 +776,23 @@ export default function TaskCreatorStudio({
         ? manualCustomSubtopic.trim()
         : manualSubtopic.trim();
 
-    const resolvedCalc =
-      manualCalcOverride === 'allowed'
-        ? true
-        : manualCalcOverride === 'forbidden'
-          ? false
-          : manualPart === 'Delprov B';
+        const resolvedCalc =
+        manualCalcOverride === 'allowed'
+          ? true
+          : manualCalcOverride === 'forbidden'
+            ? false
+            : isNationalExamCourse
+              ? manualPart === 'Delprov B'
+              : true;
 
     const raw: MathTask = {
       id: `manual_${Date.now().toString(36)}`,
       course: targetCourse,
       part: manualPart,
-      topic: manualTopic || targetCourseDef.topics[0]?.title || 'Algebra',
+      topic:
+        manualTopic ||
+        targetCourseDef.topics[0]?.title ||
+        'Rörelse och krafter',
       ...(resolvedSubtopic ? { subtopic: resolvedSubtopic } : {}),
       level: manualLevel,
       points: {
@@ -887,7 +930,8 @@ export default function TaskCreatorStudio({
     }
     const md = serializeTaskToMarkdown(liveManualTask, 1);
     const slug = targetCourseDef.shortTitle.toLowerCase().replace(/\s+/g, '-');
-    downloadMarkdownFile(`np-uppgift-${slug}.md`, md);
+    const prefix = isNationalExamCourse ? 'np-uppgift' : 'fysik-uppgift';
+    downloadMarkdownFile(`${prefix}-${slug}.md`, md);
     onStatusMsg('Uppgiften exporterades som .md-fil.');
   };
 
@@ -988,19 +1032,21 @@ export default function TaskCreatorStudio({
         <div className="mt-4 space-y-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">
-              Skapa NP-uppgifter med din vanliga AI
+              {isNationalExamCourse
+                ? 'Skapa NP-uppgifter med din vanliga AI'
+                : 'Skapa fysikuppgifter med din vanliga AI'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              Välj kursinnehåll nedan, kopiera den skräddarsydda NP-prompten
-              till ChatGPT eller Gemini, och klistra sedan in svaret här för
-              automatisk KaTeX-kontroll, .md-fil och import.
+              {isNationalExamCourse
+                ? 'Välj kursinnehåll nedan, kopiera den skräddarsydda NP-prompten till ChatGPT eller Gemini, och klistra sedan in svaret här för automatisk KaTeX-kontroll, .md-fil och import.'
+                : 'Välj kursinnehåll nedan, kopiera den skräddarsydda fysikprompten till ChatGPT eller Gemini, och klistra sedan in svaret här för automatisk KaTeX-kontroll, .md-fil och import.'}
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Delprov & hjälpmedel
+                {isNationalExamCourse ? 'Delprov & hjälpmedel' : 'Delprov'}
               </label>
               <select
                 value={aiPart}
@@ -1009,9 +1055,21 @@ export default function TaskCreatorStudio({
                 }
                 className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
               >
-                <option value="Delprov A">Delprov A (utan räknare)</option>
-                <option value="Delprov B">Delprov B (med räknare)</option>
-                <option value="MIXED">Blandat (Delprov A & B)</option>
+                {isNationalExamCourse ? (
+                  <>
+                    <option value="Delprov A">Delprov A (utan räknare)</option>
+                    <option value="Delprov B">Delprov B (med räknare)</option>
+                    <option value="MIXED">Blandat (Delprov A & B)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="Delprov A">Delprov A (kortsvar)</option>
+                    <option value="Delprov B">
+                      Delprov B (utförlig lösning)
+                    </option>
+                    <option value="MIXED">Blandat (Delprov A & B)</option>
+                  </>
+                )}
               </select>
             </div>
 
@@ -1113,9 +1171,19 @@ export default function TaskCreatorStudio({
               >
                 <option value="none">Ingen figur</option>
                 <option value="auto">AI väljer vid behov</option>
-                <option value="graph">Funktionsgraf / integral</option>
-                <option value="triangle">Geometrisk figur / triangel</option>
-                <option value="unit-circle">Enhetscirkel</option>
+                <option value="graph">
+                  {isNationalExamCourse
+                    ? 'Funktionsgraf / integral'
+                    : 'Funktionsgraf / rörelsediagram'}
+                </option>
+                <option value="triangle">
+                  {isNationalExamCourse
+                    ? 'Geometrisk figur / triangel'
+                    : 'Geometrisk figur / krafttriangel'}
+                </option>
+                {isNationalExamCourse && (
+                  <option value="unit-circle">Enhetscirkel</option>
+                )}
               </select>
             </div>
           </div>
@@ -1128,7 +1196,11 @@ export default function TaskCreatorStudio({
               type="text"
               value={aiCustomNotes}
               onChange={(e) => setAiCustomNotes(e.target.value)}
-              placeholder="t.ex. Tillämpat problem med bakterietillväxt, eller rotationsvolym kring x-axeln..."
+              placeholder={
+                isNationalExamCourse
+                  ? 't.ex. Tillämpat problem med bakterietillväxt, eller rotationsvolym kring x-axeln...'
+                  : 't.ex. Inbromsning med friktion på hal väg, eller fotoelektrisk effekt med olika våglängder...'
+              }
               className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
           </div>
@@ -1185,7 +1257,12 @@ export default function TaskCreatorStudio({
               />
               <span>
                 Be AI:n (Gemini / ChatGPT) skapa och bifoga en nedladdningsbar{' '}
-                <code>np-uppgifter.md</code>-fil direkt i chatten
+                <code>
+                  {isNationalExamCourse
+                    ? 'np-uppgifter.md'
+                    : 'fysik-uppgifter.md'}
+                </code>
+                -fil direkt i chatten
               </span>
             </label>
           </div>
@@ -1284,8 +1361,19 @@ export default function TaskCreatorStudio({
                   onChange={(e) => setManualPart(e.target.value as ExamPart)}
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="Delprov A">Delprov A (ej räknare)</option>
-                  <option value="Delprov B">Delprov B (med räknare)</option>
+                  {isNationalExamCourse ? (
+                    <>
+                      <option value="Delprov A">Delprov A (ej räknare)</option>
+                      <option value="Delprov B">Delprov B (med räknare)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="Delprov A">Delprov A (kortsvar)</option>
+                      <option value="Delprov B">
+                        Delprov B (utförlig lösning)
+                      </option>
+                    </>
+                  )}
                 </select>
               </div>
 
@@ -1302,7 +1390,11 @@ export default function TaskCreatorStudio({
                   }
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="default">Enligt delprov</option>
+                  <option value="default">
+                    {isNationalExamCourse
+                      ? 'Enligt delprov'
+                      : 'Standard (miniräknare & formelsamling)'}
+                  </option>
                   <option value="allowed">Miniräknare tillåten</option>
                   <option value="forbidden">Ej miniräknare</option>
                 </select>
@@ -1357,7 +1449,11 @@ export default function TaskCreatorStudio({
                   type="text"
                   value={manualCustomSubtopic}
                   onChange={(e) => setManualCustomSubtopic(e.target.value)}
-                  placeholder="t.ex. Deriveringsregler"
+                  placeholder={
+                    isNationalExamCourse
+                      ? 't.ex. Deriveringsregler'
+                      : 't.ex. Newtons lagar, tyngd & friktion'
+                  }
                   className="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
@@ -1450,7 +1546,7 @@ export default function TaskCreatorStudio({
                   <code>$$...$$</code>)
                 </label>
                 <div className="flex flex-wrap gap-1">
-                  {LATEX_SNIPPETS.map((snip) => (
+                  {activeLatexSnippets.map((snip) => (
                     <button
                       key={snip.label}
                       type="button"
@@ -1484,9 +1580,18 @@ export default function TaskCreatorStudio({
                   {(
                     [
                       { id: 'none', label: 'Ingen' },
-                      { id: 'graph', label: 'Graf / integral' },
+                      {
+                        id: 'graph',
+                        label: isNationalExamCourse
+                          ? 'Graf / integral'
+                          : 'Graf / diagram',
+                      },
                       { id: 'triangle', label: 'Triangel' },
-                      { id: 'unit-circle', label: 'Enhetscirkel' },
+                      ...(isNationalExamCourse
+                        ? ([
+                            { id: 'unit-circle', label: 'Enhetscirkel' },
+                          ] as const)
+                        : []),
                     ] as const
                   ).map((opt) => (
                     <button
@@ -1901,7 +2006,11 @@ export default function TaskCreatorStudio({
                   type="text"
                   value={manualHint}
                   onChange={(e) => setManualHint(e.target.value)}
-                  placeholder="t.ex. Använd produktregeln..."
+                  placeholder={
+                    isNationalExamCourse
+                      ? 't.ex. Använd produktregeln...'
+                      : 't.ex. Använd Newtons andra lag F_res = ma...'
+                  }
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -2043,7 +2152,11 @@ export default function TaskCreatorStudio({
               disabled={busy}
               className="w-full rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2 text-xs font-semibold text-indigo-950 focus:border-indigo-500 focus:bg-white focus:outline-none disabled:opacity-60"
             >
-              <option value="default">Enligt delprov (A = nej, B = ja)</option>
+              <option value="default">
+                {isNationalExamCourse
+                  ? 'Enligt delprov (A = nej, B = ja)'
+                  : 'Standard (miniräknare tillåten på båda delarna)'}
+              </option>
               <option value="allowed">Miniräknare tillåten</option>
               <option value="forbidden">Ej miniräknare</option>
             </select>

@@ -1,11 +1,6 @@
-export type CourseName =
-  | 'Matematik – nivå 1c'
-  | 'Matematik – nivå 2c'
-  | 'Matematik – fortsättning nivå 1c'
-  | 'Matematik – fortsättning nivå 2'
-  | 'Matematik – fördjupning';
+export type CourseName = 'Fysik 1b' | 'Fysik 2';
 
-export const DEFAULT_COURSE: CourseName = 'Matematik – fortsättning nivå 2';
+export const DEFAULT_COURSE: CourseName = 'Fysik 1b';
 
 export interface CourseTopicInfo {
   title: string;
@@ -23,148 +18,70 @@ export interface CourseDefinition {
 
 export const COURSE_CATALOG: CourseDefinition[] = [
   {
-    id: 'Matematik – nivå 1c',
-    shortTitle: 'Matematik 1c',
-    badge: 'Nivå 1c',
-    hasNationalExam: true,
-    description:
-      'Taluppfattning, algebra, geometri med trigonometri och vektorer, samband och förändring samt sannolikhet och statistik.',
-    topics: [
-      {
-        title: 'Taluppfattning och aritmetik',
-        desc: 'Talbaser, primtal, delbarhet, potenser med reella exponenter samt beräkningar med digitala verktyg.',
-      },
-      {
-        title: 'Algebra och ekvationer',
-        desc: 'Algebraiska uttryck, linjära ekvationer, linjära olikheter samt potensekvationer.',
-      },
-      {
-        title: 'Geometri',
-        desc: 'Trigonometri i rätvinkliga trianglar (sin, cos, tan), vektorer, Pythagoras sats samt logik och bevis.',
-      },
-      {
-        title: 'Samband och förändring',
-        desc: 'Procent, promille, ppm, förändringsfaktor, ränta och amortering samt linjära, potens- och exponentialfunktioner.',
-      },
-      {
-        title: 'Sannolikhet och statistik',
-        desc: 'Beroende och oberoende händelser, slumpförsök i flera steg samt granskning av statistiska metoder.',
-      },
-    ],
-  },
-  {
-    id: 'Matematik – nivå 2c',
-    shortTitle: 'Matematik 2c',
-    badge: 'Nivå 2c',
-    hasNationalExam: true,
-    description:
-      'Ekvationssystem, andragradsfunktioner, logaritmer, klassisk geometri samt normalfördelning och regression.',
-    topics: [
-      {
-        title: 'Algebra och ekvationer',
-        desc: 'Linjära ekvationssystem, konjugat- och kvadreringsreglerna samt rotekvationer.',
-      },
-      {
-        title: 'Andragradsfunktioner och andragradsekvationer',
-        desc: 'Pq-formeln, komplexa rötter, nollställen, extrempunkter och andragradsmodeller.',
-      },
-      {
-        title: 'Exponential- och logaritmfunktioner',
-        desc: 'Tiologaritmer, logaritmlagarna och exponentialekvationer.',
-      },
-      {
-        title: 'Geometri och koordinatgeometri',
-        desc: 'Randvinkelsatsen, kordasatsen, klassiska satser och avstånds-/mittpunktsformeln.',
-      },
-      {
-        title: 'Statistik',
-        desc: 'Normalfördelning, standardavvikelse och linjär regression.',
-      },
-    ],
-  },
-  {
-    id: 'Matematik – fortsättning nivå 1c',
-    shortTitle: 'Fortsättning 1c',
-    badge: 'Forts. 1c',
-    hasNationalExam: true,
-    description:
-      'Polynom, trigonometri i godtyckliga trianglar, gränsvärden, derivata och integraler.',
-    topics: [
-      {
-        title: 'Algebra och polynom',
-        desc: 'Polynom, rationella uttryck, absolutbelopp och algebrans fundamentalsats.',
-      },
-      {
-        title: 'Trigonometri',
-        desc: 'Enhetscirkeln, sinussatsen, cosinussatsen, areasatsen och trigonometriska ekvationer.',
-      },
-      {
-        title: 'Gränsvärden och derivata',
-        desc: 'Ändringskvot, derivatans definition, kontinuitet och deriveringsregler.',
-      },
-      {
-        title: 'Derivatan och funktioner',
-        desc: 'Extrempunkter, teckenstudium, andraderivatan, grafkonstruktion och optimering.',
-      },
-      {
-        title: 'Integral och primitiv funktion',
-        desc: 'Primitiva funktioner, bestämda integraler, grafiska metoder samt areaberäkningar.',
-      },
-    ],
-  },
-  {
-    id: 'Matematik – fortsättning nivå 2',
-    shortTitle: 'Fortsättning 2',
-    badge: 'Forts. 2',
-    hasNationalExam: true,
-    description:
-      'Trigonometriska funktioner, deriveringsregler, differentialekvationer, integraler, rotationsvolymer och komplexa tal.',
-    topics: [
-      {
-        title: 'Trigonometri',
-        desc: 'Enhetscirkeln, trigonometriska ekvationer, additions- och dubbla vinkeln samt grafer.',
-      },
-      {
-        title: 'Derivata och differentialekvationer',
-        desc: 'Deriveringsregler, kedjeregeln, produkt- och kvotregeln samt differentialekvationer.',
-      },
-      {
-        title: 'Integraler & rotationsvolymer',
-        desc: 'Areaberäkningar mellan kurvor, generaliserade integraler och rotationskroppar.',
-      },
-      {
-        title: 'Komplexa tal & polynomekvationer',
-        desc: 'Rektangulär och polär form, de Moivres formel, komplexa rötter och faktorsatsen.',
-      },
-    ],
-  },
-  {
-    id: 'Matematik – fördjupning',
-    shortTitle: 'Fördjupning',
-    badge: 'Fördjupning',
+    id: 'Fysik 1b',
+    shortTitle: 'Fysik 1b',
+    badge: 'Fysik 1b',
     hasNationalExam: false,
     description:
-      'Bevisföring, talteori, kombinatorik, rekursion och fördjupad matematisk analys.',
+      'Krafter och rörelse, vridmoment, tryck, allmänna gaslagen, energi och termodynamik, elektricitet, standardmodellen samt kärnfysik.',
     topics: [
       {
-        title: 'Bevisföring och logik',
-        desc: 'Direkt bevis, indirekt bevis, motsägelsebevis och matematisk induktion.',
+        title: 'Rörelse och krafter',
+        desc: 'Likformig och likformigt accelererad rätlinjig rörelse, krafter, impuls och rörelsemängd, vridmoment och jämvikt, tryck, Arkimedes princip samt allmänna gaslagen.',
       },
       {
-        title: 'Talteori',
-        desc: 'Delbarhet, primtal, Euklides algoritm, diofantiska ekvationer och kongruensräkning.',
+        title: 'Energi och energiresurser',
+        desc: 'Mekanisk energi, energiprincipen, arbete, effekt och verkningsgrad samt omvandling, nyttjande, lagring och hållbar energiresursanvändning.',
       },
       {
-        title: 'Kombinatorik och mängdlära',
-        desc: 'Permutationer, kombinationer, binomialsatsen, lådprincipen och mängdoperationer.',
+        title: 'Termodynamik',
+        desc: 'Termisk energi, värme, temperatur, specifik värmekapacitet och fasomvandlingar.',
       },
       {
-        title: 'Talföljder och rekursion',
-        desc: 'Rekursiva talföljder, differensekvationer och tillämpningar.',
+        title: 'Elektricitet',
+        desc: 'Elektrisk laddning, homogena elektriska fält, spänning, ström, resistans, elektriska kretsar samt huvuddragen inom det elektromagnetiska spektrumet.',
       },
       {
-        title: 'Fördjupad analys',
-        desc: 'Fördjupade gränsvärden, derivator, integraler och vektorer/matriser.',
+        title: 'Atom- och kärnfysik',
+        desc: 'Huvuddragen i standardmodellen, kärnreaktioner, fusion och fission, bindningsenergi, massaenergiekvivalensen, radioaktivt sönderfall, halveringstid, aktivitet och stråldos.',
+      },
+      {
+        title: 'Fysikens karaktär och arbetsmetoder',
+        desc: 'Experiment, regressionsanalys, analys av grafer, storleksuppskattningar, enhetsanalys, mätnoggrannhet, modeller samt fysiken i omvärlden.',
+      },
+    ],
+  },
+  {
+    id: 'Fysik 2',
+    shortTitle: 'Fysik 2',
+    badge: 'Fysik 2',
+    hasNationalExam: false,
+    description:
+      'Tvådimensionell rörelse, svängningar och vågor, elektromagnetism och induktion, kvantfysik och relativitet samt astrofysik och strålningsbalans.',
+    topics: [
+      {
+        title: 'Rörelse och krafter i två dimensioner',
+        desc: 'Centralrörelse samt tvådimensionell rörelse i gravitationsfält och i elektriska fält.',
+      },
+      {
+        title: 'Svängningar och vågor',
+        desc: 'Harmonisk svängning, vågrörelsers utbredning, brytning, diffraktion, interferens, stående vågor, resonans och akustik.',
+      },
+      {
+        title: 'Elektromagnetism och induktion',
+        desc: 'Elektriska och magnetiska fält, laddade partiklars rörelse i fält, elektromagnetisk induktion samt växelström i generatorer och transformatorer.',
+      },
+      {
+        title: 'Kvantfysik och relativitet',
+        desc: 'Fotoelektrisk effekt, fotoner, våg-partikeldualism, atomers elektronstruktur, absorptions- och emissionsspektra samt speciella relativitetsteorin.',
+      },
+      {
+        title: 'Astrofysik och kosmologi',
+        desc: 'Temperaturstrålning och jordens strålningsbalans, elektromagnetisk strålning från stjärnor, stjärnbildning, exoplaneter och universums utveckling.',
+      },
+      {
+        title: 'Fysikens karaktär och arbetsmetoder',
+        desc: 'Experiment, regressionsanalys, analys av grafer, storleksuppskattningar, enhetsanalys, mätnoggrannhet, felberäkningar, modeller samt fysiken i omvärlden.',
       },
     ],
   },
@@ -178,7 +95,11 @@ export type TopicArea = string;
 
 export type GradeLevel = 'E' | 'C' | 'A';
 
-export type TaskCategory = 'Standard' | 'Problemlösning' | 'Förståelse' | 'Resonemang';
+export type TaskCategory =
+  | 'Standard'
+  | 'Problemlösning'
+  | 'Förståelse'
+  | 'Resonemang';
 
 export interface PointsBreakdown {
   e: number;
@@ -206,12 +127,9 @@ export interface MathTask {
 }
 
 export function getTopicDisplayLabel(
-  course: CourseName | undefined,
+  _course: CourseName | undefined,
   topicTitle: string
 ): string {
-  if (course === 'Matematik – nivå 1c' && topicTitle === 'Geometri') {
-    return 'Geometri (trigonometri & vektorer)';
-  }
   return topicTitle;
 }
 
@@ -236,9 +154,6 @@ export function normalizeExamPart(raw?: string): ExamPart {
 export function isCalculatorAllowed(
   task: Pick<MathTask, 'part' | 'calculatorAllowed'>
 ): boolean {
-  if (typeof task.calculatorAllowed === 'boolean') {
-    return task.calculatorAllowed;
-  }
-  const normalized = normalizeExamPart(task.part);
-  return normalized === 'Delprov B' || normalized === 'Delprov C';
+  void task;
+  return true;
 }

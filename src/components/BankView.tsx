@@ -140,7 +140,7 @@ interface Props {
   ) => void;
 }
 
-const EXAM_SET_STORAGE_KEY = 'np_ma_teacher_exam_set_v1';
+const EXAM_SET_STORAGE_KEY = 'np_fy_teacher_exam_set_v1';
 
 function normalizePromptKey(prompt: string): string {
   return prompt
@@ -187,13 +187,13 @@ function buildParallelExamTitle(
   if (!trimmed) {
     return `Parallellprov (B-prov) – ${fallbackCourse}`;
   }
-  if (/\(\s*A-prov\s*\)/i.test(trimmed)) {
-    return trimmed.replace(/\(\s*A-prov\s*\)/i, '(B-prov)');
+  if (!/\(\s*A-prov\s*\)/i.test(trimmed)) {
+    if (/\bA-prov\b/i.test(trimmed)) {
+      return trimmed.replace(/\bA-prov\b/i, 'B-prov');
+    }
+    return `${trimmed} (B-prov)`;
   }
-  if (/\bA-prov\b/i.test(trimmed)) {
-    return trimmed.replace(/\bA-prov\b/i, 'B-prov');
-  }
-  return `${trimmed} (B-prov)`;
+  return trimmed.replace(/\(\s*A-prov\s*\)/i, '(B-prov)');
 }
 
 function getInitialExamSet(): string[] {
@@ -231,6 +231,30 @@ export function buildShareableExamCodeUrl(code: string): string {
   url.search = '';
   url.searchParams.set('exam', code.trim().toUpperCase());
   return url.toString();
+}
+class PreviewCardErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">
+          <div className="font-bold">Kunde inte rita ut förhandsgranskning av uppgiften:</div>
+          <pre className="mt-1 whitespace-pre-wrap font-mono text-[11px]">
+            {this.state.error.message}
+          </pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 export default function BankView({
@@ -281,7 +305,7 @@ export default function BankView({
   const [examSetTitle, setExamSetTitle] = useState('');
   const [lockSetAnswers, setLockSetAnswers] = useState(false);
   const [examDurationMinutes, setExamDurationMinutes] = useState<number>(90);
-  const [examCalcMode, setExamCalcMode] = useState<ExamCalculatorMode>('auto');
+  const [examCalcMode, setExamCalcMode] = useState<ExamCalculatorMode>('allowed');
   const [gradeOverrides, setGradeOverrides] = useState<
     Partial<Record<ExamGradeStep, Partial<GradeThresholdRow>>>
   >({});
@@ -462,19 +486,19 @@ export default function BankView({
 
   const activeCourseDef = useMemo(
     () =>
-      COURSE_CATALOG.find((c) => c.id === activeCourse) ?? COURSE_CATALOG[3],
+      COURSE_CATALOG.find((c) => c.id === activeCourse) ?? COURSE_CATALOG[0],
     [activeCourse]
   );
 
   const builderCourseDef = useMemo(
     () =>
-      COURSE_CATALOG.find((c) => c.id === builderCourse) ?? COURSE_CATALOG[3],
+      COURSE_CATALOG.find((c) => c.id === builderCourse) ?? COURSE_CATALOG[0],
     [builderCourse]
   );
 
   const targetCourseDef = useMemo(
     () =>
-      COURSE_CATALOG.find((c) => c.id === targetCourse) ?? COURSE_CATALOG[3],
+      COURSE_CATALOG.find((c) => c.id === targetCourse) ?? COURSE_CATALOG[0],
     [targetCourse]
   );
 
@@ -1120,10 +1144,36 @@ export default function BankView({
     taskListSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const maxCourseVisits = useMemo(() => {
-    if (!visitStats?.byCourse?.length) return 0;
-    return Math.max(...visitStats.byCourse.map((c) => c.totalVisits));
+  const filteredCourseVisits = useMemo(() => {
+    const allowedIds = new Set<string>(COURSE_CATALOG.map((c) => c.id));
+    const map = new Map<
+      string,
+      { course: string; todayVisits: number; totalVisits: number }
+    >();
+
+    for (const c of COURSE_CATALOG) {
+      map.set(c.id, { course: c.id, todayVisits: 0, totalVisits: 0 });
+    }
+
+    for (const row of visitStats?.byCourse ?? []) {
+      const normalizedCourse =
+        row.course === 'Fysik nivå 1b' ? 'Fysik 1b' : row.course;
+      if (!allowedIds.has(normalizedCourse)) continue;
+
+      const existing = map.get(normalizedCourse)!;
+      existing.todayVisits += row.todayVisits;
+      existing.totalVisits += row.totalVisits;
+    }
+
+    return Array.from(map.values()).sort(
+      (a, b) => b.totalVisits - a.totalVisits
+    );
   }, [visitStats]);
+
+  const maxCourseVisits = useMemo(() => {
+    if (!filteredCourseVisits.length) return 0;
+    return Math.max(...filteredCourseVisits.map((c) => c.totalVisits));
+  }, [filteredCourseVisits]);
 
   // Tillgängliga moment utifrån valt ämnesområde i databaslistan längst ner
   const availableSubtopics = useMemo(() => {
@@ -1139,7 +1189,7 @@ export default function BankView({
       .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   }, [sharedTasks, topicFilter]);
 
-  // Sökning på kurs-ID (Ma1c-80HOX), kort-ID (#80HOX), databas-ID eller fritext samt filter
+  // Sökning på kurs-ID (Fy1b-80HOX), kort-ID (#80HOX), databas-ID eller fritext samt filter
   const trimmedSearch = deferredSearchQuery.trim();
   const isSearching = trimmedSearch.length > 0;
 
@@ -1429,11 +1479,7 @@ export default function BankView({
         part: nextPart,
         topic: nextTopic,
         ...(nextSubtopic ? { subtopic: nextSubtopic } : {}),
-        ...(batchPart === 'Delprov A'
-          ? { calculatorAllowed: false }
-          : batchPart === 'Delprov B'
-            ? { calculatorAllowed: true }
-            : {}),
+        ...(batchPart !== 'NO_CHANGE' ? { calculatorAllowed: true } : {}),
       };
       tasksToUpdate.push(updated);
     }
@@ -1530,54 +1576,80 @@ export default function BankView({
       );
       return;
     }
-    if (parsed.length === 0) {
+    if (!Array.isArray(parsed) || parsed.length === 0) {
       setErrorMsg(
         'Kunde inte tolka några uppgifter. Kontrollera att varje uppgift har en ###-rubrik och innehåller Facit: eller Lösning:.'
       );
       return;
     }
 
-    const existingKeys = new Set(
-      searchablePool.map((t) => normalizePromptKey(normalizeTask(t).prompt))
-    );
+    try {
+      const existingKeys = new Set(
+        searchablePool.map((t) =>
+          normalizePromptKey(normalizeTask(t).prompt ?? '')
+        )
+      );
 
-    const previewItems: ImportPreviewItem[] = parsed.map((rawTask, idx) => {
-      const preparedTask: MathTask = {
-        ...rawTask,
-        course: rawTask.course || targetCourse,
-        ...(importCalculatorMode === 'allowed'
-          ? { calculatorAllowed: true }
-          : importCalculatorMode === 'forbidden'
-            ? { calculatorAllowed: false }
-            : {}),
-      };
+      const previewItems: ImportPreviewItem[] = parsed.map((rawTask, idx) => {
+        const normalized = normalizeTask({
+          ...rawTask,
+          id: rawTask.id?.trim() || `preview_${idx + 1}`,
+          course: rawTask.course || targetCourse,
+          prompt: rawTask.prompt ?? '',
+          points: rawTask.points ?? { e: 0, c: 0, a: 0 },
+        });
 
-      const promptKey = normalizePromptKey(normalizeTask(preparedTask).prompt);
-      const isDuplicate = existingKeys.has(promptKey);
-      existingKeys.add(promptKey);
+        const preparedTask: MathTask = {
+          ...normalized,
+          course: normalized.course || targetCourse,
+          ...(importCalculatorMode === 'allowed'
+            ? { calculatorAllowed: true }
+            : importCalculatorMode === 'forbidden'
+              ? { calculatorAllowed: false }
+              : {}),
+        };
 
-      const formulaIssues = validateTaskFormulas(preparedTask);
+        const promptKey = normalizePromptKey(preparedTask.prompt ?? '');
+        const isDuplicate = existingKeys.has(promptKey);
+        existingKeys.add(promptKey);
 
-      return {
-        tempId: `${preparedTask.id || 'preview'}_${idx}_${Date.now()}`,
-        task: preparedTask,
-        isDuplicate,
-        formulaIssues,
-      };
-    });
+        const formulaIssues = validateTaskFormulas(preparedTask);
 
-    setImportPreviewItems(previewItems);
-    setSkipPreviewDuplicates(true);
-    setTimeout(() => {
-      importPreviewSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 60);
+        return {
+          tempId: `${preparedTask.id || 'preview'}_${idx}_${Date.now()}`,
+          task: preparedTask,
+          isDuplicate,
+          formulaIssues,
+        };
+      });
+
+      setImportPreviewItems(previewItems);
+      setSkipPreviewDuplicates(true);
+      setTimeout(() => {
+        importPreviewSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } catch (err) {
+      setErrorMsg(
+        `Fel vid tolkning av .md-fil: ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
+    }
   };
 
   const handlePreviewTextImport = () => {
     setErrorMsg('');
     setStatusMsg('');
-    const parsed = parseMarkdownTasks(markdownInput, targetCourse);
-    buildPreviewFromParsed(parsed);
+    try {
+      const parsed = parseMarkdownTasks(markdownInput, targetCourse);
+      buildPreviewFromParsed(parsed);
+    } catch (err) {
+      setErrorMsg(
+        `Kunde inte läsa Markdown-texten: ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
+    }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1585,11 +1657,20 @@ export default function BankView({
     if (!file) return;
     setErrorMsg('');
     setStatusMsg('');
-    const text = await file.text();
-    setMarkdownInput(text);
-    const parsed = parseMarkdownTasks(text, targetCourse);
-    buildPreviewFromParsed(parsed);
-    e.target.value = '';
+    try {
+      const text = await file.text();
+      setMarkdownInput(text);
+      const parsed = parseMarkdownTasks(text, targetCourse);
+      buildPreviewFromParsed(parsed);
+    } catch (err) {
+      setErrorMsg(
+        `Kunde inte importera filen "${file.name}": ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const handleUpdatePreviewTask = (
@@ -2023,7 +2104,7 @@ export default function BankView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {visitStats.byCourse.map((row) => {
+                {filteredCourseVisits.map((row) => {
                   const barPct =
                     maxCourseVisits > 0
                       ? Math.round((row.totalVisits / maxCourseVisits) * 100)
@@ -2140,7 +2221,7 @@ export default function BankView({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <select
+              <select
                   value={coveragePartFilter}
                   onChange={(e) =>
                     setCoveragePartFilter(e.target.value as ExamPart | 'ALL')
@@ -2148,9 +2229,9 @@ export default function BankView({
                   aria-label="Filtrera täckningsmatris på delprov"
                   className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="ALL">Alla delprov</option>
-                  <option value="Delprov A">Endast Delprov A</option>
-                  <option value="Delprov B">Endast Delprov B</option>
+                  <option value="ALL">Alla delar</option>
+                  <option value="Delprov A">Delprov A (kortsvar)</option>
+                  <option value="Delprov B">Delprov B (utförlig lösning)</option>
                 </select>
 
                 {builtinCourseTasks.length > 0 && (
@@ -2633,7 +2714,7 @@ export default function BankView({
               </div>
               <p className="text-xs text-slate-700">
                 Kontrollera tolkad kurs, delprov, auto-klassificerat moment och
-                renderad matematik innan uppgifterna sparas i databasen. Du kan
+                renderade formler innan uppgifterna sparas i databasen. Du kan
                 justera metadata direkt per uppgift.
               </p>
             </div>
@@ -2809,13 +2890,13 @@ export default function BankView({
                           const nextPart = e.target.value as ExamPart;
                           handleUpdatePreviewTask(item.tempId, {
                             part: nextPart,
-                            calculatorAllowed: nextPart === 'Delprov B',
+                            calculatorAllowed: true,
                           });
                         }}
                         className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
                       >
-                        <option value="Delprov A">Delprov A (ej räknare)</option>
-                        <option value="Delprov B">Delprov B (med räknare)</option>
+                        <option value="Delprov A">Delprov A (kortsvar)</option>
+                        <option value="Delprov B">Delprov B (utförlig lösning)</option>
                       </select>
                     </div>
 
@@ -2888,7 +2969,9 @@ export default function BankView({
                   )}
 
                   {/* Renderad förhandsgranskning av uppgiften */}
-                  <TaskCard task={item.task} index={idx} showCourseBadge />
+                  <PreviewCardErrorBoundary>
+                    <TaskCard task={clean} index={idx} showCourseBadge />
+                  </PreviewCardErrorBoundary>
                 </div>
               );
             })}
@@ -3104,9 +3187,9 @@ export default function BankView({
                 }}
                 className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
               >
-                <option value="ALL">Alla delprov (A + B)</option>
-                <option value="Delprov A">Delprov A (utan räknare)</option>
-                <option value="Delprov B">Delprov B (med räknare)</option>
+                <option value="ALL">Alla delar</option>
+                <option value="Delprov A">Delprov A (kortsvar)</option>
+                <option value="Delprov B">Delprov B (utförlig lösning)</option>
               </select>
             </div>
           </div>
@@ -3278,12 +3361,12 @@ export default function BankView({
                   }
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 >
+                  <option value="allowed">
+                    Miniräknare tillåten (hela provet)
+                  </option>
                   <option value="auto">Enligt respektive uppgift</option>
                   <option value="forbidden">
                     Ej miniräknare (hela provet)
-                  </option>
-                  <option value="allowed">
-                    Miniräknare tillåten (hela provet)
                   </option>
                 </select>
               </div>
@@ -3469,7 +3552,7 @@ export default function BankView({
                   <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-900">
-                      <span>Betygsmatris & NP-poänggränser (förslag)</span>
+                      <span>Betygsmatris & poänggränser (förslag)</span>
                       <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-slate-700 ring-1 ring-slate-200">
                         Max: {examSetTotals.total} p (varav {examSetTotals.ca}{' '}
                         C/A · {examSetTotals.a} A)
@@ -4076,7 +4159,7 @@ export default function BankView({
                     setSearchQuery(e.target.value);
                     setVisibleLimit(25);
                   }}
-                  placeholder="Sök ID (t.ex. Ma1c-80HOX) eller text..."
+                  placeholder="Sök ID (t.ex. Fy1b-80HOX) eller text..."
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-8 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 />
                 {searchQuery && (
@@ -4104,9 +4187,9 @@ export default function BankView({
                     }}
                     className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
                   >
-                    <option value="ALL">Alla delprov</option>
-                    <option value="Delprov A">Delprov A</option>
-                    <option value="Delprov B">Delprov B</option>
+                    <option value="ALL">Alla delar</option>
+                    <option value="Delprov A">Delprov A (kortsvar)</option>
+                    <option value="Delprov B">Delprov B (utförlig lösning)</option>
                   </select>
 
                   <select
@@ -4256,7 +4339,7 @@ export default function BankView({
 
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-indigo-950">
-                  Delprov & räknare
+                  Delprov
                 </label>
                 <select
                   value={batchPart}
@@ -4267,8 +4350,8 @@ export default function BankView({
                   className="w-full rounded-xl border border-indigo-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
                 >
                   <option value="NO_CHANGE">— Behåll befintligt delprov —</option>
-                  <option value="Delprov A">Delprov A (ej räknare)</option>
-                  <option value="Delprov B">Delprov B (med räknare)</option>
+                  <option value="Delprov A">Delprov A (kortsvar)</option>
+                  <option value="Delprov B">Delprov B (utförlig lösning)</option>
                 </select>
               </div>
 

@@ -17,7 +17,7 @@ const DELETE_REPORT_RPC = `${SUPABASE_URL}/rest/v1/rpc/delete_task_report`;
 const STUDENT_PROGRESS_GET_RPC = `${SUPABASE_URL}/rest/v1/rpc/get_student_progress`;
 const STUDENT_PROGRESS_UPSERT_RPC = `${SUPABASE_URL}/rest/v1/rpc/upsert_student_progress`;
 const PIN_PROBE_ID = '__pin_verify__';
-const VISIT_SESSION_KEY = 'math_app_visit_counted';
+const VISIT_SESSION_KEY = 'fy_app_visit_counted';
 const PAGE_SIZE = 1000;
 const EXAM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -511,8 +511,9 @@ export async function fetchSiteVisitStats(): Promise<SiteVisitStats> {
 
   let totalVisits = 0;
   let todayVisits = 0;
-  let unattributedVisits = 0;
+  const unattributedVisits = 0;
 
+  const allowedIds = new Set<string>(COURSE_CATALOG.map((c) => c.id));
   const courseTotals = new Map<
     string,
     { totalVisits: number; todayVisits: number }
@@ -523,24 +524,23 @@ export async function fetchSiteVisitStats(): Promise<SiteVisitStats> {
 
   for (const row of rows) {
     const count = Number(row.visits) || 0;
+    const rawCourse = (row.course || '').trim();
+    const normalizedCourse =
+      rawCourse === 'Fysik nivå 1b' ? 'Fysik 1b' : rawCourse;
+
+    if (!allowedIds.has(normalizedCourse)) {
+      continue;
+    }
+
     totalVisits += count;
     if (row.visit_date === todayUtc) {
       todayVisits += count;
     }
 
-    const courseKey = (row.course || '').trim();
-    if (!courseKey || courseKey === 'TOTAL') {
-      unattributedVisits += count;
-    } else {
-      const existing = courseTotals.get(courseKey) ?? {
-        totalVisits: 0,
-        todayVisits: 0,
-      };
-      existing.totalVisits += count;
-      if (row.visit_date === todayUtc) {
-        existing.todayVisits += count;
-      }
-      courseTotals.set(courseKey, existing);
+    const existing = courseTotals.get(normalizedCourse)!;
+    existing.totalVisits += count;
+    if (row.visit_date === todayUtc) {
+      existing.todayVisits += count;
     }
   }
 
@@ -732,7 +732,7 @@ export interface AiTaskGenerationRequest {
   settings?: StoredAiSettings;
 }
 
-const AI_SETTINGS_STORAGE_KEY = 'np_ma_teacher_ai_settings_v1';
+const AI_SETTINGS_STORAGE_KEY = 'np_fy_teacher_ai_settings_v1';
 
 export function getStoredAiSettings(): StoredAiSettings {
   const defaults: StoredAiSettings = {
@@ -834,7 +834,7 @@ export async function generateTasksWithAi(
           {
             role: 'system',
             content:
-              'Du är en svensk gymnasielärare i matematik som konstruerar uppgifter i exakt efterfrågat Markdown-format utan inledande eller avslutande småprat.',
+              'Du är en svensk gymnasielärare i fysik som konstruerar uppgifter i exakt efterfrågat Markdown-format utan inledande eller avslutande småprat.',
           },
           { role: 'user', content: req.prompt },
         ],

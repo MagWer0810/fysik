@@ -1,263 +1,140 @@
-import type { CourseName, MathTask } from '../types';
+import { DEFAULT_COURSE, type CourseName, type MathTask } from '../types';
 
 function buildSearchText(
-  task: Pick<MathTask, 'prompt' | 'solution' | 'shortAnswer'>
+  task: Pick<MathTask, 'subtopic' | 'prompt' | 'solution' | 'shortAnswer'>
 ): string {
-  return `${task.prompt ?? ''} ${task.solution ?? ''} ${task.shortAnswer ?? ''}`.toLowerCase();
+  return `${task.subtopic ?? ''} ${task.prompt ?? ''} ${task.solution ?? ''} ${task.shortAnswer ?? ''}`.toLowerCase();
 }
 
 const COURSE_TOPIC_SUBTOPICS: Partial<
   Record<CourseName, Record<string, string[]>>
 > = {
-  'Matematik – nivå 1c': {
-    'Taluppfattning och aritmetik': [
-      'Talbaser, primtal & delbarhet',
-      'Potenser, rötter & tiopotenser',
-      'Ränta, lån & index',
-      'Procent & förändringsfaktor',
-      'Bråk & talförståelse',
+  'Fysik 1b': {
+    'Rörelse och krafter': [
+      'Likformig & likformigt accelererad rörelse',
+      'Newtons lagar, tyngd & friktion',
+      'Rörelsemängd & impuls',
+      'Vridmoment & statisk jämvikt',
+      'Tryck, Arkimedes princip & allmänna gaslagen',
     ],
-    'Algebra och ekvationer': [
-      'Algebraiska uttryck & förenkling',
-      'Linjära ekvationer & formelhantering',
-      'Linjära olikheter',
-      'Potensekvationer',
+    'Energi och energiresurser': [
+      'Arbete, effekt & verkningsgrad',
+      'Kinetisk, potentiell & mekanisk energi',
+      'Energikällor, lagring & hållbar utveckling',
     ],
-    Geometri: [
-      'Trigonometri (sin, cos, tan)',
-      'Vektorer',
-      'Pythagoras sats, trianglar & area/volym',
-      'Logik & bevis',
+    Termodynamik: [
+      'Termisk energi, värme & temperatur',
+      'Fasomvandlingar & värmeutbyte',
     ],
-    'Samband och förändring': [
-      'Procent, förändringsfaktor & lån',
-      'Linjära funktioner & räta linjen',
-      'Exponential- & potensfunktioner',
-      'Funktionsbegreppet & grafer',
+    Elektricitet: [
+      'Elektrisk laddning & homogena elektriska fält',
+      'Spänning, ström, resistans & elektriska kretsar',
+      'Elektrisk effekt, energi & polspänning',
+      'Elektromagnetiska spektrumet',
     ],
-    'Sannolikhet och statistik': [
-      'Sannolikhet i flera steg',
-      'Statistik & granskning',
+    'Atom- och kärnfysik': [
+      'Standardmodellen & materiens byggstenar',
+      'Radioaktivt sönderfall, halveringstid & aktivitet',
+      'Kärnreaktioner, bindningsenergi & stråldos',
     ],
-  },
-  'Matematik – nivå 2c': {
-    'Algebra och ekvationer': [
-      'Linjära ekvationssystem',
-      'Kvadrerings- & konjugatreglerna',
-      'Rotekvationer',
-      'Linjära ekvationer & formelhantering',
-    ],
-    'Andragradsfunktioner och andragradsekvationer': [
-      'Andragradsekvationer & pq-formeln',
-      'Andragradsfunktioner & grafer',
-      'Komplexa rötter',
-    ],
-    'Exponential- och logaritmfunktioner': [
-      'Exponentialekvationer',
-      'Logaritmer & logaritmlagarna',
-    ],
-    'Geometri och koordinatgeometri': [
-      'Cirkelns satser & likformighet',
-      'Koordinatgeometri',
-      'Pythagoras sats, trianglar & area/volym',
-    ],
-    Statistik: [
-      'Normalfördelning & standardavvikelse',
-      'Linjär regression & korrelation',
-      'Statistik & granskning',
+    'Fysikens karaktär och arbetsmetoder': [
+      'Mätosäkerhet, enhetsanalys & grafer',
+      'Modeller, experiment & fysiken i omvärlden',
     ],
   },
-  'Matematik – fortsättning nivå 1c': {
-    'Algebra och polynom': [
-      'Polynom & rationella uttryck',
-      'Absolutbelopp',
-      'Kvadrerings- & konjugatreglerna',
+  'Fysik 2': {
+    'Rörelse och krafter i två dimensioner': [
+      'Kaströrelse & tvådimensionell rörelse i fält',
+      'Centralrörelse & gravitationsfält',
     ],
-    Trigonometri: [
-      'Enhetscirkeln & trigonometriska ekvationer',
-      'Sinus-, cosinus- & areasatsen',
+    'Svängningar och vågor': [
+      'Harmonisk svängning & resonans',
+      'Vågutbredning, brytning, diffraktion & interferens',
+      'Akustik & tekniska vågtillämpningar',
     ],
-    'Gränsvärden och derivata': [
-      'Gränsvärden & derivatans definition',
-      'Deriveringsregler',
+    'Elektromagnetism och induktion': [
+      'Magnetfält & elektriska laddningars rörelse i fält',
+      'Elektromagnetisk induktion',
+      'Växelström, generatorer & transformatorer',
     ],
-    'Derivatan och funktioner': [
-      'Extrempunkter, teckenstudium & optimering',
-      'Deriveringsregler',
+    'Kvantfysik och relativitet': [
+      'Fotoelektrisk effekt, fotoner & våg-partikeldualism',
+      'Atomers elektronstruktur & spektra',
+      'Speciella relativitetsteorin',
     ],
-    'Integral och primitiv funktion': [
-      'Primitiva funktioner',
-      'Bestämda integraler & areaberäkning',
+    'Astrofysik och kosmologi': [
+      'Temperaturstrålning & jordens strålningsbalans',
+      'Stjärnors strålning & undersökningsmetoder',
+      'Universums utveckling, stjärnbildning & exoplaneter',
     ],
-  },
-  'Matematik – fortsättning nivå 2': {
-    Trigonometri: [
-      'Enhetscirkeln & trigonometriska ekvationer',
-      'Trigonometriska formler & identiteter',
-      'Trigonometriska funktioner & radianer',
-    ],
-    'Derivata och differentialekvationer': [
-      'Deriveringsregler',
-      'Produkt-, kvot- & kedjeregeln',
-      'Extrempunkter, teckenstudium & optimering',
-      'Differentialekvationer',
-    ],
-    'Integraler & rotationsvolymer': [
-      'Primitiva funktioner',
-      'Bestämda integraler & areaberäkning',
-      'Rotationsvolymer',
-    ],
-    'Komplexa tal & polynomekvationer': [
-      'Rektangulär form & komplexa rötter',
-      'Polär form & de Moivres formel',
-      'Polynomekvationer & faktorsatsen',
-    ],
-  },
-  'Matematik – fördjupning': {
-    'Bevisföring och logik': [
-      'Direkt, indirekt & motsägelsebevis',
-      'Matematisk induktion',
-    ],
-    Talteori: [
-      'Delbarhet, primtal & Euklides algoritm',
-      'Kongruensräkning',
-    ],
-    'Kombinatorik och mängdlära': [
-      'Permutationer, kombinationer & binomialsatsen',
-      'Mängdlära & lådprincipen',
-    ],
-    'Talföljder och rekursion': [
-      'Rekursiva talföljder & differensekvationer',
-    ],
-    'Fördjupad analys': [
-      'Gränsvärden & derivatans definition',
-      'Produkt-, kvot- & kedjeregeln',
-      'Differentialekvationer',
-      'Bestämda integraler & areaberäkning',
+    'Fysikens karaktär och arbetsmetoder': [
+      'Mätosäkerhet, felberäkningar & regressionsanalys',
+      'Modeller, experiment & fysiken i omvärlden',
     ],
   },
 };
 
 const GENERIC_TOPIC_SUBTOPICS: Record<string, string[]> = {
-  'Taluppfattning och aritmetik': [
-    'Talbaser, primtal & delbarhet',
-    'Potenser, rötter & tiopotenser',
-    'Ränta, lån & index',
-    'Procent & förändringsfaktor',
-    'Bråk & talförståelse',
+  'Rörelse och krafter': [
+    'Likformig & likformigt accelererad rörelse',
+    'Newtons lagar, tyngd & friktion',
+    'Rörelsemängd & impuls',
+    'Vridmoment & statisk jämvikt',
+    'Tryck, Arkimedes princip & allmänna gaslagen',
   ],
-  'Algebra och ekvationer': [
-    'Algebraiska uttryck & förenkling',
-    'Linjära ekvationer & formelhantering',
-    'Linjära ekvationssystem',
-    'Linjära olikheter',
-    'Kvadrerings- & konjugatreglerna',
-    'Potensekvationer',
-    'Rotekvationer',
+  'Energi och energiresurser': [
+    'Arbete, effekt & verkningsgrad',
+    'Kinetisk, potentiell & mekanisk energi',
+    'Energikällor, lagring & hållbar utveckling',
   ],
-  Geometri: [
-    'Trigonometri (sin, cos, tan)',
-    'Vektorer',
-    'Pythagoras sats, trianglar & area/volym',
-    'Cirkelns satser & likformighet',
-    'Koordinatgeometri',
-    'Logik & bevis',
+  Termodynamik: [
+    'Termisk energi, värme & temperatur',
+    'Fasomvandlingar & värmeutbyte',
   ],
-  'Samband och förändring': [
-    'Procent, förändringsfaktor & lån',
-    'Linjära funktioner & räta linjen',
-    'Exponential- & potensfunktioner',
-    'Funktionsbegreppet & grafer',
+  Elektricitet: [
+    'Elektrisk laddning & homogena elektriska fält',
+    'Spänning, ström, resistans & elektriska kretsar',
+    'Elektrisk effekt, energi & polspänning',
+    'Elektromagnetiska spektrumet',
   ],
-  'Sannolikhet och statistik': [
-    'Sannolikhet i flera steg',
-    'Normalfördelning & standardavvikelse',
-    'Linjär regression & korrelation',
-    'Statistik & granskning',
+  'Atom- och kärnfysik': [
+    'Standardmodellen & materiens byggstenar',
+    'Radioaktivt sönderfall, halveringstid & aktivitet',
+    'Kärnreaktioner, bindningsenergi & stråldos',
   ],
-  'Andragradsfunktioner och andragradsekvationer': [
-    'Andragradsekvationer & pq-formeln',
-    'Andragradsfunktioner & grafer',
-    'Komplexa rötter',
+  'Rörelse och krafter i två dimensioner': [
+    'Kaströrelse & tvådimensionell rörelse i fält',
+    'Centralrörelse & gravitationsfält',
   ],
-  'Exponential- och logaritmfunktioner': [
-    'Exponentialekvationer',
-    'Logaritmer & logaritmlagarna',
+  'Svängningar och vågor': [
+    'Harmonisk svängning & resonans',
+    'Vågutbredning, brytning, diffraktion & interferens',
+    'Akustik & tekniska vågtillämpningar',
   ],
-  'Geometri och koordinatgeometri': [
-    'Cirkelns satser & likformighet',
-    'Koordinatgeometri',
-    'Pythagoras sats, trianglar & area/volym',
+  'Elektromagnetism och induktion': [
+    'Magnetfält & elektriska laddningars rörelse i fält',
+    'Elektromagnetisk induktion',
+    'Växelström, generatorer & transformatorer',
   ],
-  Statistik: [
-    'Normalfördelning & standardavvikelse',
-    'Linjär regression & korrelation',
-    'Statistik & granskning',
+  'Kvantfysik och relativitet': [
+    'Fotoelektrisk effekt, fotoner & våg-partikeldualism',
+    'Atomers elektronstruktur & spektra',
+    'Speciella relativitetsteorin',
   ],
-  'Algebra och polynom': [
-    'Polynom & rationella uttryck',
-    'Absolutbelopp',
-    'Kvadrerings- & konjugatreglerna',
+  'Astrofysik och kosmologi': [
+    'Temperaturstrålning & jordens strålningsbalans',
+    'Stjärnors strålning & undersökningsmetoder',
+    'Universums utveckling, stjärnbildning & exoplaneter',
   ],
-  Trigonometri: [
-    'Enhetscirkeln & trigonometriska ekvationer',
-    'Sinus-, cosinus- & areasatsen',
-    'Trigonometriska formler & identiteter',
-    'Trigonometriska funktioner & radianer',
-  ],
-  'Gränsvärden och derivata': [
-    'Gränsvärden & derivatans definition',
-    'Deriveringsregler',
-  ],
-  'Derivatan och funktioner': [
-    'Extrempunkter, teckenstudium & optimering',
-    'Deriveringsregler',
-  ],
-  'Integral och primitiv funktion': [
-    'Primitiva funktioner',
-    'Bestämda integraler & areaberäkning',
-  ],
-  'Derivata och differentialekvationer': [
-    'Deriveringsregler',
-    'Produkt-, kvot- & kedjeregeln',
-    'Extrempunkter, teckenstudium & optimering',
-    'Differentialekvationer',
-  ],
-  'Integraler & rotationsvolymer': [
-    'Primitiva funktioner',
-    'Bestämda integraler & areaberäkning',
-    'Rotationsvolymer',
-  ],
-  'Komplexa tal & polynomekvationer': [
-    'Rektangulär form & komplexa rötter',
-    'Polär form & de Moivres formel',
-    'Polynomekvationer & faktorsatsen',
-  ],
-  'Bevisföring och logik': [
-    'Direkt, indirekt & motsägelsebevis',
-    'Matematisk induktion',
-  ],
-  Talteori: [
-    'Delbarhet, primtal & Euklides algoritm',
-    'Kongruensräkning',
-  ],
-  'Kombinatorik och mängdlära': [
-    'Permutationer, kombinationer & binomialsatsen',
-    'Mängdlära & lådprincipen',
-  ],
-  'Talföljder och rekursion': [
-    'Rekursiva talföljder & differensekvationer',
-  ],
-  'Fördjupad analys': [
-    'Gränsvärden & derivatans definition',
-    'Produkt-, kvot- & kedjeregeln',
-    'Differentialekvationer',
-    'Bestämda integraler & areaberäkning',
+  'Fysikens karaktär och arbetsmetoder': [
+    'Mätosäkerhet, enhetsanalys & grafer',
+    'Mätosäkerhet, felberäkningar & regressionsanalys',
+    'Modeller, experiment & fysiken i omvärlden',
   ],
 };
 
 /**
- * Returnerar momenten för ett givet ämnesområde och kurs.
+ * Returnerar momenten för ett givet ämnesområde och kurs (Gy25).
  */
 export function getSubtopicsForTopic(
   topic: string,
@@ -301,7 +178,7 @@ export function getSubtopicsForTopic(
 function classifyTaskText(
   task: Pick<
     MathTask,
-    'course' | 'topic' | 'prompt' | 'solution' | 'shortAnswer'
+    'course' | 'topic' | 'subtopic' | 'prompt' | 'solution' | 'shortAnswer'
   >,
   allowedSet?: Set<string>
 ): string {
@@ -311,345 +188,239 @@ function classifyTaskText(
   const isAllowed = (candidate: string) =>
     !allowedSet || allowedSet.has(candidate);
 
-  // --- TALUPPFATTNING OCH ARITMETIK ---
-  if (topicLower.includes('taluppfattning') || topicLower.includes('aritmetik')) {
+  // --- RÖRELSE OCH KRAFTER I TVÅ DIMENSIONER (Fysik 2) ---
+  if (topicLower.includes('två dimensioner')) {
     if (
-      isAllowed('Talbaser, primtal & delbarhet') &&
-      /\b(?:talbas|binär|hexadecimal|primtal|delbar|delare|sgd|mgn|primtalsfaktor)\b/.test(
+      isAllowed('Centralrörelse & gravitationsfält') &&
+      /\b(?:centralrörelse|centripetal|cirkulär|kurva|krökningsradie|vinkelhastighet|loop|gravitation|satellit|omloppstid|banfart|kepler|planet|flykthastighet)\b/.test(
         text
       )
     ) {
-      return 'Talbaser, primtal & delbarhet';
+      return 'Centralrörelse & gravitationsfält';
     }
+    return 'Kaströrelse & tvådimensionell rörelse i fält';
+  }
+
+  // --- RÖRELSE OCH KRAFTER (Fysik 1b) ---
+  if (topicLower.includes('rörelse') || topicLower.includes('kraft')) {
     if (
-      isAllowed('Potenser, rötter & tiopotenser') &&
-      (/\\sqrt|√|\b(?:potens|tiopotens|grundpotensform|prefix|exponent|roten ur|kvadratrot)\b|\^\s*\{?-?\d/.test(
-        text
-      ))
-    ) {
-      return 'Potenser, rötter & tiopotenser';
-    }
-    if (
-      isAllowed('Ränta, lån & index') &&
-      /\b(?:ränta|amortering|lån|skuld|index|kpi)\b/.test(text)
-    ) {
-      return 'Ränta, lån & index';
-    }
-    if (
-      isAllowed('Procent & förändringsfaktor') &&
-      /%|\b(?:procent|promille|ppm|procentenhet|förändringsfaktor|rabatt|moms)\b/.test(
+      isAllowed('Vridmoment & statisk jämvikt') &&
+      /\b(?:vridmoment|momentjämvikt|hävarm|planka|tyngdpunkt|vippa)\b/.test(
         text
       )
     ) {
-      return 'Procent & förändringsfaktor';
+      return 'Vridmoment & statisk jämvikt';
     }
-    return 'Bråk & talförståelse';
-  }
-
-  // --- ALGEBRA OCH EKVATIONER / POLYNOM ---
-  if (topicLower.includes('algebra') || topicLower.includes('polynom')) {
     if (
-      isAllowed('Linjära ekvationssystem') &&
-      /\b(?:ekvationssystem|substitutionsmetod|additionsmetod)\b/.test(text)
+      isAllowed('Rörelsemängd & impuls') &&
+      /\b(?:rörelsemängd|impuls|stöt|kollision)\b/.test(text)
     ) {
-      return 'Linjära ekvationssystem';
+      return 'Rörelsemängd & impuls';
     }
     if (
-      isAllowed('Linjära olikheter') &&
-      (/\b(?:olikhet|intervall)\b/.test(text) || /\\le\b|\\ge\b|[<>≤≥]/.test(text))
-    ) {
-      return 'Linjära olikheter';
-    }
-    if (
-      isAllowed('Kvadrerings- & konjugatreglerna') &&
-      /\b(?:kvadreringsregel|konjugatregel)\b/.test(text)
-    ) {
-      return 'Kvadrerings- & konjugatreglerna';
-    }
-    if (
-      isAllowed('Rotekvationer') &&
-      (/\b(?:rotekvation|falsk rot)\b/.test(text) || /\\sqrt|√/.test(text))
-    ) {
-      return 'Rotekvationer';
-    }
-    if (
-      isAllowed('Absolutbelopp') &&
-      (/\b(?:absolutbelopp)\b/.test(text) || /\|[^|]+\|/.test(text))
-    ) {
-      return 'Absolutbelopp';
-    }
-    if (
-      isAllowed('Polynom & rationella uttryck') &&
-      /\b(?:rationell|polynom|faktorsats|polynomdivision)\b/.test(text)
-    ) {
-      return 'Polynom & rationella uttryck';
-    }
-    if (
-      isAllowed('Potensekvationer') &&
-      (/\b(?:potensekvation)\b/.test(text) || /[a-z]\s*\^\s*\{?[2-9]/.test(text))
-    ) {
-      return 'Potensekvationer';
-    }
-    if (
-      isAllowed('Algebraiska uttryck & förenkling') &&
-      /\b(?:förenkla|utveckla|bryt ut|faktorisera|uttryck)\b/.test(text) &&
-      !/=/.test(task.prompt ?? '')
-    ) {
-      return 'Algebraiska uttryck & förenkling';
-    }
-    return 'Linjära ekvationer & formelhantering';
-  }
-
-  // --- GEOMETRI (1c) & GEOMETRI OCH KOORDINATGEOMETRI (2c) ---
-  if (topicLower.includes('geometri')) {
-    if (
-      isAllowed('Trigonometri (sin, cos, tan)') &&
-      (/\\(?:sin|cos|tan)\b/.test(text) ||
-        /\b(?:sin|cos|tan)\s*(?:\(|[a-z0-9\\])|\b(?:sinus|cosinus|tangens|motstående|närliggande)\b/.test(
-          text
-        ))
-    ) {
-      return 'Trigonometri (sin, cos, tan)';
-    }
-    if (
-      isAllowed('Vektorer') &&
-      (/\\(?:vec|overrightarrow)\b/.test(text) ||
-        /\b(?:vektor(?:er|n|erna)?|skalär(?:produkt)?|riktad sträcka)\b/.test(
-          text
-        ))
-    ) {
-      return 'Vektorer';
-    }
-    if (
-      isAllowed('Cirkelns satser & likformighet') &&
-      /\b(?:randvinkel|medelpunktsvinkel|korda|kordasats|bisektris|likformig|kongruent|parallelltransversal|topptriangel|yttervinkel|cirkel(?:n|ns)?)\b/.test(
+      isAllowed('Tryck, Arkimedes princip & allmänna gaslagen') &&
+      /\b(?:tryck|vätsketryck|arkimedes|lyftkraft|densitet|undanträngd|pascal|allmänna gaslagen|ideala gaslagen|ideal gas|gastryck|gasbehållare|boyle|charles|mol)\b/.test(
         text
       )
     ) {
-      return 'Cirkelns satser & likformighet';
+      return 'Tryck, Arkimedes princip & allmänna gaslagen';
     }
     if (
-      isAllowed('Koordinatgeometri') &&
-      /\b(?:avståndsformel|mittpunktsformel|koordinatsystem|koordinat(?:er|erna)?|räta linjen|riktningskoefficient)\b/.test(
+      isAllowed('Newtons lagar, tyngd & friktion') &&
+      /\b(?:newton|friktion|normalkraft|tyngd|tyngdkraft|tyngdacceleration|motkraft|dragkraft|spännkraft|kraftresultant|kraftdiagram|fjäderkraft|hooke)\b/.test(
         text
       )
     ) {
-      return 'Koordinatgeometri';
+      return 'Newtons lagar, tyngd & friktion';
     }
-    if (
-      isAllowed('Logik & bevis') &&
-      (/\b(?:bevisa|bevis|implikation|ekvivalens|kontrapositiv|motexempel|logik|visa att)\b/.test(
-        text
-      ) ||
-        /\\(?:Rightarrow|Leftrightarrow|implies|iff)/.test(text))
-    ) {
-      return 'Logik & bevis';
-    }
-    return 'Pythagoras sats, trianglar & area/volym';
+    return 'Likformig & likformigt accelererad rörelse';
   }
 
-  // --- SAMBAND OCH FÖRÄNDRING ---
-  if (topicLower.includes('samband') || topicLower.includes('förändring')) {
+  // --- ENERGI OCH ENERGIRESURSER (Fysik 1b) ---
+  if (topicLower.includes('energi')) {
     if (
-      isAllowed('Procent, förändringsfaktor & lån') &&
-      /%|\b(?:procent|promille|ppm|procentenhet|förändringsfaktor|ränta|amortering|lån|index)\b/.test(
+      isAllowed('Energikällor, lagring & hållbar utveckling') &&
+      /\b(?:energikälla|förnybar|kärnkraft|vattenkraft|vindkraft|solcell|energilagring|batterilagring|klimat|hållbar|fossila)\b/.test(
         text
       )
     ) {
-      return 'Procent, förändringsfaktor & lån';
+      return 'Energikällor, lagring & hållbar utveckling';
     }
     if (
-      isAllowed('Exponential- & potensfunktioner') &&
-      (/\b(?:exponentialfunktion|potensfunktion|halveringstid|fördubblingstid)\b/.test(
-        text
-      ) ||
-        /\^\s*\{?x/.test(text))
-    ) {
-      return 'Exponential- & potensfunktioner';
-    }
-    if (
-      isAllowed('Linjära funktioner & räta linjen') &&
-      (/\b(?:riktningskoefficient|k-värde|m-värde|rät linje|linjär|proportionalitet)\b/.test(
-        text
-      ) ||
-        /kx\s*[+-]/.test(text))
-    ) {
-      return 'Linjära funktioner & räta linjen';
-    }
-    return 'Funktionsbegreppet & grafer';
-  }
-
-  // --- SANNOLIKHET OCH STATISTIK (1c) & STATISTIK (2c) ---
-  if (topicLower.includes('sannolikhet') || topicLower.includes('statistik')) {
-    if (
-      isAllowed('Normalfördelning & standardavvikelse') &&
-      /\b(?:normalfördelning|normalfördelad|standardavvikelse)\b/.test(text)
-    ) {
-      return 'Normalfördelning & standardavvikelse';
-    }
-    if (
-      isAllowed('Linjär regression & korrelation') &&
-      /\b(?:regression|korrelation|anpassad linje|minsta kvadrat)\b/.test(text)
-    ) {
-      return 'Linjär regression & korrelation';
-    }
-    if (
-      isAllowed('Sannolikhet i flera steg') &&
-      /\b(?:sannolikhet|träddiagram|beroende|oberoende|återläggning|tärning|kortlek|slumpförsök)\b/.test(
+      isAllowed('Kinetisk, potentiell & mekanisk energi') &&
+      /\b(?:kinetisk|potentiell|mekanisk energi|rörelseenergi|lägesenergi|fjäderenergi|energiprincipen)\b/.test(
         text
       )
     ) {
-      return 'Sannolikhet i flera steg';
+      return 'Kinetisk, potentiell & mekanisk energi';
     }
-    return 'Statistik & granskning';
+    return 'Arbete, effekt & verkningsgrad';
   }
 
-  // --- ANDRAGRADSFUNKTIONER (2c) ---
-  if (topicLower.includes('andragrad')) {
+  // --- TERMODYNAMIK (Fysik 1b) ---
+  if (topicLower.includes('termodynamik')) {
     if (
-      isAllowed('Komplexa rötter') &&
-      (/\b(?:komplex|imaginär)\b/.test(text) || /\d\s*i\b|\bi\s*\^/.test(text))
-    ) {
-      return 'Komplexa rötter';
-    }
-    if (
-      isAllowed('Andragradsfunktioner & grafer') &&
-      /\b(?:extrempunkt|minimipunkt|maximipunkt|symmetrilinje|parabel|vertex)\b/.test(
+      isAllowed('Fasomvandlingar & värmeutbyte') &&
+      /\b(?:smält|ångbildning|fasomvandling|fasövergång|isbit|kokning|kondensation|kalorimet|värmeutbyte)\b/.test(
         text
       )
     ) {
-      return 'Andragradsfunktioner & grafer';
+      return 'Fasomvandlingar & värmeutbyte';
     }
-    return 'Andragradsekvationer & pq-formeln';
+    return 'Termisk energi, värme & temperatur';
   }
 
-  // --- EXPONENTIAL- OCH LOGARITMFUNKTIONER (2c) ---
-  if (topicLower.includes('logaritm')) {
+  // --- ELEKTROMAGNETISM OCH INDUKTION (Fysik 2) ---
+  if (
+    topicLower.includes('elektromagnetism') ||
+    topicLower.includes('induktion')
+  ) {
     if (
-      isAllowed('Logaritmer & logaritmlagarna') &&
-      (/\\lg\b/.test(text) || /\b(?:lg|logaritm|logaritmlag)\b/.test(text))
-    ) {
-      return 'Logaritmer & logaritmlagarna';
-    }
-    return 'Exponentialekvationer';
-  }
-
-  // --- TRIGONOMETRI (Fortsättning 1c & 2) ---
-  if (topicLower.includes('trigonometri')) {
-    if (
-      isAllowed('Sinus-, cosinus- & areasatsen') &&
-      /\b(?:sinussats|cosinussats|areasats)\b/.test(text)
-    ) {
-      return 'Sinus-, cosinus- & areasatsen';
-    }
-    if (
-      isAllowed('Trigonometriska formler & identiteter') &&
-      /\b(?:additionsformel|dubbla vinkeln|trigonometriska ettan)\b/.test(text)
-    ) {
-      return 'Trigonometriska formler & identiteter';
-    }
-    if (
-      isAllowed('Trigonometriska funktioner & radianer') &&
-      (/\b(?:amplitud|period|fasförskjutning|radian)\b/.test(text) ||
-        /\\pi/.test(text))
-    ) {
-      return 'Trigonometriska funktioner & radianer';
-    }
-    return 'Enhetscirkeln & trigonometriska ekvationer';
-  }
-
-  // --- DERIVATA OCH DIFFERENTIALEKVATIONER ---
-  if (topicLower.includes('derivata') || topicLower.includes('gränsvärde')) {
-    if (
-      isAllowed('Differentialekvationer') &&
-      /\b(?:differentialekvation|begynnelsevillkor|partikulärlösning)\b/.test(
+      isAllowed('Växelström, generatorer & transformatorer') &&
+      /\b(?:transformator|växelström|växelspänning|effektivvärde|primärspole|sekundärspole|generator)\b/.test(
         text
       )
     ) {
-      return 'Differentialekvationer';
+      return 'Växelström, generatorer & transformatorer';
     }
     if (
-      isAllowed('Produkt-, kvot- & kedjeregeln') &&
-      /\b(?:kedjeregel|produktregel|kvotregel|inre derivata)\b/.test(text)
-    ) {
-      return 'Produkt-, kvot- & kedjeregeln';
-    }
-    if (
-      isAllowed('Extrempunkter, teckenstudium & optimering') &&
-      /\b(?:extrempunkt|maximum|minimum|terrasspunkt|teckentabell|teckenstudium|andraderivata|optimering)\b/.test(
+      isAllowed('Elektromagnetisk induktion') &&
+      /\b(?:induktion|inducerad|faraday|lenz|magnetiskt flöde|flödesförändring)\b/.test(
         text
       )
     ) {
-      return 'Extrempunkter, teckenstudium & optimering';
+      return 'Elektromagnetisk induktion';
     }
+    return 'Magnetfält & elektriska laddningars rörelse i fält';
+  }
+
+  // --- ELEKTRICITET (Fysik 1b – utan magnetism i Gy25) ---
+  if (topicLower.includes('elektricitet')) {
     if (
-      isAllowed('Gränsvärden & derivatans definition') &&
-      (/\b(?:gränsvärde|ändringskvot|derivatans definition|kontinuerlig|asymptot)\b/.test(
+      isAllowed('Elektromagnetiska spektrumet') &&
+      /\b(?:elektromagnetiska spektrumet|spektrum|radiovåg|mikrovåg|infraröd|ultraviolett|röntgenstrålning)\b/.test(
         text
-      ) ||
-        /\\lim/.test(text))
+      )
     ) {
-      return 'Gränsvärden & derivatans definition';
+      return 'Elektromagnetiska spektrumet';
     }
-    return 'Deriveringsregler';
+    if (
+      isAllowed('Elektrisk effekt, energi & polspänning') &&
+      /\b(?:effekt|polspänning|inre resistans|elektromotorisk|ems|kilowattimme|kwh)\b/.test(
+        text
+      )
+    ) {
+      return 'Elektrisk effekt, energi & polspänning';
+    }
+    if (
+      isAllowed('Elektrisk laddning & homogena elektriska fält') &&
+      /\b(?:coulomb|fältstyrka|laddning|elementarladdning|homogent elektriskt fält|elektriskt fält|plattkondensator)\b/.test(
+        text
+      )
+    ) {
+      return 'Elektrisk laddning & homogena elektriska fält';
+    }
+    return 'Spänning, ström, resistans & elektriska kretsar';
   }
 
-  // --- INTEGRALER & ROTATIONSVOLYMER ---
-  if (topicLower.includes('integral')) {
+  // --- ATOM- OCH KÄRNFYSIK (Fysik 1b) ---
+  if (topicLower.includes('atom') || topicLower.includes('kärn')) {
     if (
-      isAllowed('Rotationsvolymer') &&
-      /\b(?:rotationsvolym|rotationskropp|skivmetod)\b/.test(text)
+      isAllowed('Standardmodellen & materiens byggstenar') &&
+      /\b(?:standardmodell|kvark|lepton|boson|hadron|elementarpartikel|antimateria|neutrino)\b/.test(
+        text
+      )
     ) {
-      return 'Rotationsvolymer';
+      return 'Standardmodellen & materiens byggstenar';
     }
     if (
-      isAllowed('Primitiva funktioner') &&
-      /\b(?:primitiv funktion)\b/.test(text)
+      isAllowed('Kärnreaktioner, bindningsenergi & stråldos') &&
+      /\b(?:massdefekt|massaenergiekvivalens|bindningsenergi|kärnreaktion|fission|fusion|kärnklyvning|stråldos|absorberad dos|ekvivalent dos|sievert|gray)\b/.test(
+        text
+      )
     ) {
-      return 'Primitiva funktioner';
+      return 'Kärnreaktioner, bindningsenergi & stråldos';
     }
-    return 'Bestämda integraler & areaberäkning';
+    return 'Radioaktivt sönderfall, halveringstid & aktivitet';
   }
 
-  // --- KOMPLEXA TAL ---
-  if (topicLower.includes('komplex')) {
+  // --- SVÄNGNINGAR OCH VÅGOR (Fysik 2) ---
+  if (topicLower.includes('svängning') || topicLower.includes('våg')) {
     if (
-      isAllowed('Polär form & de Moivres formel') &&
-      /\b(?:polär|argument|de moivre)\b/.test(text)
+      isAllowed('Akustik & tekniska vågtillämpningar') &&
+      /\b(?:akustik|ljud|decibel|ljudnivå|doppler|ultraljud|resonanslåda)\b/.test(
+        text
+      )
     ) {
-      return 'Polär form & de Moivres formel';
+      return 'Akustik & tekniska vågtillämpningar';
     }
     if (
-      isAllowed('Polynomekvationer & faktorsatsen') &&
-      /\b(?:faktorsats|polynomdivision|polynomekvation)\b/.test(text)
+      isAllowed('Vågutbredning, brytning, diffraktion & interferens') &&
+      /\b(?:gitter|brytning|interferens|diffraktion|dubbelspalt|laser|våglängd|totalreflektion|snell)\b/.test(
+        text
+      )
     ) {
-      return 'Polynomekvationer & faktorsatsen';
+      return 'Vågutbredning, brytning, diffraktion & interferens';
     }
-    return 'Rektangulär form & komplexa rötter';
+    return 'Harmonisk svängning & resonans';
   }
 
-  // --- FÖRDJUPNING ---
-  if (topicLower.includes('bevisföring')) {
-    if (/\b(?:induktion|basfall)\b/.test(text)) return 'Matematisk induktion';
-    return 'Direkt, indirekt & motsägelsebevis';
-  }
-  if (topicLower.includes('talteori')) {
-    if (/\b(?:kongruens|modulo)\b/.test(text) || /\\pmod|\\equiv/.test(text)) {
-      return 'Kongruensräkning';
-    }
-    return 'Delbarhet, primtal & Euklides algoritm';
-  }
-  if (topicLower.includes('kombinatorik')) {
+  // --- KVANTFYSIK OCH RELATIVITET (Fysik 2) ---
+  if (topicLower.includes('kvant') || topicLower.includes('relativitet')) {
     if (
-      /\b(?:mängd|snitt|union|komplement|lådprincip)\b/.test(text) ||
-      /\\cup|\\cap/.test(text)
+      isAllowed('Speciella relativitetsteorin') &&
+      /\b(?:relativitet|lorentzfaktor|tidsdilatation|längdkontraktion|egentid|ljusets hastighet|relativistisk)\b/.test(
+        text
+      )
     ) {
-      return 'Mängdlära & lådprincipen';
+      return 'Speciella relativitetsteorin';
     }
-    return 'Permutationer, kombinationer & binomialsatsen';
+    if (
+      isAllowed('Atomers elektronstruktur & spektra') &&
+      /\b(?:elektronstruktur|energinivå|spektra|spektrum|emissionsspektrum|absorptionsspektrum|bohr|kvanttal)\b/.test(
+        text
+      )
+    ) {
+      return 'Atomers elektronstruktur & spektra';
+    }
+    return 'Fotoelektrisk effekt, fotoner & våg-partikeldualism';
   }
-  if (topicLower.includes('talföljd') || topicLower.includes('rekursion')) {
-    return 'Rekursiva talföljder & differensekvationer';
+
+  // --- ASTROFYSIK OCH KOSMOLOGI (Fysik 2) ---
+  if (topicLower.includes('astro') || topicLower.includes('kosmologi')) {
+    if (
+      isAllowed('Temperaturstrålning & jordens strålningsbalans') &&
+      /\b(?:temperaturstrålning|strålningsbalans|växthuseffekt|albedo|solarkonstant|stefan-boltzmann|wien)\b/.test(
+        text
+      )
+    ) {
+      return 'Temperaturstrålning & jordens strålningsbalans';
+    }
+    if (
+      isAllowed('Universums utveckling, stjärnbildning & exoplaneter') &&
+      /\b(?:exoplanet|stjärnbildning|stjärnutveckling|rödförskjutning|hubble|kosmologi|big bang|bakgrundsstrålning|supernova|vit dvärg|svart hål|galax)\b/.test(
+        text
+      )
+    ) {
+      return 'Universums utveckling, stjärnbildning & exoplaneter';
+    }
+    return 'Stjärnors strålning & undersökningsmetoder';
+  }
+
+  // --- FYSIKENS KARAKTÄR OCH ARBETSMETODER (Fysik 1b & Fysik 2) ---
+  if (topicLower.includes('karaktär') || topicLower.includes('arbetsmetoder')) {
+    if (
+      isAllowed('Modeller, experiment & fysiken i omvärlden') &&
+      /\b(?:modell|hypotes|experiment|undersökning|etik|hållbar|omvärld|argumentation|vetenskaplig)\b/.test(
+        text
+      )
+    ) {
+      return 'Modeller, experiment & fysiken i omvärlden';
+    }
+    if (isAllowed('Mätosäkerhet, felberäkningar & regressionsanalys')) {
+      return 'Mätosäkerhet, felberäkningar & regressionsanalys';
+    }
+    return 'Mätosäkerhet, enhetsanalys & grafer';
   }
 
   return topic || 'Allmänt';
@@ -665,21 +436,23 @@ export function getTaskSubtopic(
     'course' | 'topic' | 'subtopic' | 'prompt' | 'solution' | 'shortAnswer'
   >
 ): string {
+  const resolvedCourse = task.course || DEFAULT_COURSE;
   const topic = (task.topic ?? '').trim();
   const explicit = (task.subtopic ?? '').trim();
-  const courseAllowed = task.course
-    ? COURSE_TOPIC_SUBTOPICS[task.course]?.[topic]
-    : undefined;
+  const courseAllowed = COURSE_TOPIC_SUBTOPICS[resolvedCourse]?.[topic];
 
   if (courseAllowed && courseAllowed.length > 0) {
     if (explicit && courseAllowed.includes(explicit)) {
       return explicit;
     }
     const allowedSet = new Set(courseAllowed);
-    const classified = classifyTaskText(task, allowedSet);
+    const classified = classifyTaskText(
+      { ...task, course: resolvedCourse },
+      allowedSet
+    );
     return allowedSet.has(classified) ? classified : courseAllowed[0];
   }
 
   if (explicit) return explicit;
-  return classifyTaskText(task);
+  return classifyTaskText({ ...task, course: resolvedCourse });
 }

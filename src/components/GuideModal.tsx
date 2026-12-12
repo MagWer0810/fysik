@@ -59,8 +59,8 @@ export default function GuideModal({
               </h2>
               <p className="text-xs text-slate-500">
                 {isTeacher
-                  ? 'Kort översikt över hur du skapar och delar uppgifter'
-                  : 'Kort genomgång för att komma igång med träning och prov'}
+                  ? 'Kort översikt över hur du skapar och delar fysikuppgifter'
+                  : 'Kort genomgång för att komma igång med träning och prov i fysik'}
               </p>
             </div>
           </div>
@@ -89,8 +89,9 @@ export default function GuideModal({
                       Välj kurs överst på sidan
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Klicka på rätt kurs (t.ex. 1c, 2c, Fortsättning 1c/2 eller
-                      Fördjupning) så att alla uppgifter och moment stämmer.
+                      Välj <strong>Fysik 1b</strong> eller{' '}
+                      <strong>Fysik 2</strong> så att alla uppgifter, moment,
+                      konstanter och formler stämmer.
                     </p>
                   </div>
                 </div>
@@ -105,7 +106,7 @@ export default function GuideModal({
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
                       Under <strong>Träning</strong> väljer du delprov,
-                      ämnesområde, moment och betygsnivå (E/C/A). Vill du se vad
+                      fysikområde, moment och betygsnivå (E/C/A). Vill du se vad
                       du behöver repetera mest? Kör en <strong>Diagnos</strong>{' '}
                       och följ din utveckling under <strong>Statistik</strong>.
                     </p>
@@ -121,10 +122,10 @@ export default function GuideModal({
                       Rätta direkt & se bedömningen
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Skriv in ditt svar för att rätta direkt. Kör du fast finns{' '}
-                      <strong>Ledtråd</strong>, och efteråt kan du fälla ut{' '}
-                      <strong>Lösning & bedömning</strong> för att se hur E-,
-                      C- och A-poäng delas ut.
+                      Skriv in ditt svar med rätt enhet för att rätta direkt. Kör
+                      du fast finns <strong>Ledtråd</strong>, och efteråt kan
+                      du fälla ut <strong>Lösning & bedömning</strong> för att
+                      se hur E-, C- och A-poäng delas ut.
                     </p>
                   </div>
                 </div>
@@ -135,13 +136,14 @@ export default function GuideModal({
                   </span>
                   <div>
                     <p className="font-semibold text-slate-900">
-                      Testa dig under Slutprov
+                      Testa dig under Övningsprov
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Under <strong>Slutprov</strong> kan du göra ett komplett
-                      NP-liknande prov med tidsgräns (Delprov A utan räknare
-                      och Delprov B med räknare) eller öppna ett prov med kod
-                      från din lärare.
+                      Under <strong>Övningsprov</strong> kan du göra ett
+                      komplett fysikprov med tidsgräns (Delprov A med kortsvar
+                      och Delprov B med utförlig lösning – miniräknare och
+                      formelblad är tillåtna på hela provet) eller öppna ett
+                      prov med kod från din lärare.
                     </p>
                   </div>
                 </div>
@@ -170,27 +172,28 @@ export default function GuideModal({
               {/* Smarta verktyg */}
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3.5">
                 <p className="mb-2 text-xs font-bold tracking-wide text-indigo-900 uppercase">
-                  Smarta verktyg medan du räknar
+                  Smarta verktyg medan du löser uppgifter
                 </p>
                 <div className="grid gap-2 text-xs text-slate-700 sm:grid-cols-3">
                   <div className="flex items-start gap-2">
                     <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
                     <span>
-                      <strong>Formelblad:</strong> Sökbara formler för din kurs.
+                      <strong>Formelblad:</strong> Sökbara fysikformler och
+                      konstanter för din kurs.
                     </span>
                   </div>
                   <div className="flex items-start gap-2">
                     <PenToolIcon />
                     <span>
-                      <strong>Klotterplank:</strong> Skissa och räkna direkt på
-                      skärmen.
+                      <strong>Klotterplank:</strong> Rita kraftpilar,
+                      kopplingsscheman och beräkningar.
                     </span>
                   </div>
                   <div className="flex items-start gap-2">
                     <Calculator className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
                     <span>
-                      <strong>Hjälpmedel:</strong> Märkningen visar om räknare
-                      är tillåten.
+                      <strong>Hjälpmedel:</strong> Miniräknare och formelblad
+                      är tillåtna på alla uppgifter.
                     </span>
                   </div>
                 </div>
@@ -217,10 +220,10 @@ export default function GuideModal({
                 <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
                 <div>
                   <p className="font-semibold text-slate-900">
-                    Skapa nya uppgifter med AI
+                    Skapa nya fysikuppgifter med AI
                   </p>
                   <p className="mt-0.5 text-xs text-slate-600">
-                    Välj kurs, moment och antal uppgifter i{' '}
+                    Välj kurs, fysikområde och antal uppgifter i{' '}
                     <strong>AI-promptbyggaren</strong> och kopiera prompten
                     till ChatGPT eller Gemini. Klistra sedan in svaret för
                     automatisk formel- och figurkontroll innan du sparar.
@@ -236,8 +239,8 @@ export default function GuideModal({
                   </p>
                   <p className="mt-0.5 text-xs text-slate-600">
                     Under fliken <strong>Skapa manuellt & figurbyggare</strong>{' '}
-                    kan du skriva egna uppgifter med bedömningsmatris (E/C/A)
-                    och rita funktionsgrafer, trianglar eller enhetscirklar med
+                    kan du skriva egna fysikuppgifter med bedömningsmatris (E/C/A)
+                    och rita grafer, kraftdiagram eller geometriska skisser med
                     förhandsgranskning i realtid.
                   </p>
                 </div>

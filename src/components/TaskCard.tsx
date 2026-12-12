@@ -78,9 +78,10 @@ export function formatTaskShortId(taskOrId: MathTask | string): string {
   const shortCode = (cleaned.slice(-5) || rawId || '0000').toUpperCase();
 
   if (typeof taskOrId === 'object' && taskOrId?.course) {
+    const prefix = /fysik/i.test(taskOrId.course) ? 'Fy' : 'Ma';
     const courseMatch = taskOrId.course.match(/(\d[a-c]?)/i);
     if (courseMatch) {
-      return `Ma${courseMatch[1].toLowerCase()}-${shortCode}`;
+      return `${prefix}${courseMatch[1].toLowerCase()}-${shortCode}`;
     }
   }
 
@@ -110,16 +111,18 @@ export function matchesTaskSearch(task: MathTask, rawQuery: string): boolean {
 
 const INSERT_SNIPPETS: Array<{ label: string; value: string; title?: string }> =
   [
+    { label: '·10^', value: '·10^', title: 'Tiopotens' },
     { label: '°', value: '°', title: 'Gradtecken' },
     { label: '√', value: '√', title: 'Kvadratrot' },
     { label: 'π', value: 'π', title: 'Pi' },
     { label: '±', value: '±', title: 'Plus/minus' },
     { label: '^', value: '^', title: 'Exponent' },
-    { label: '∞', value: '∞', title: 'Oändligheten' },
-    { label: '⇒', value: '⇒', title: 'Implikation (medför)' },
-    { label: '⇐', value: '⇐', title: 'Implikation (följer av)' },
-    { label: '⇔', value: '⇔', title: 'Ekvivalens' },
-    { label: 'Saknar lösning', value: 'Saknar lösning' },
+    { label: 'Δ', value: 'Δ', title: 'Ändring / skillnad (Delta)' },
+    { label: 'λ', value: 'λ', title: 'Våglängd (lambda)' },
+    { label: 'μ', value: 'μ', title: 'Mikro / friktionstal (my)' },
+    { label: 'Ω', value: 'Ω', title: 'Ohm' },
+    { label: 'ρ', value: 'ρ', title: 'Densitet / resistivitet (rho)' },
+    { label: '°C', value: '°C', title: 'Grader Celsius' },
   ];
 
 // ============================================================================
@@ -179,26 +182,47 @@ function resolveFormulaSectionsForTask(
   task: MathTask,
   displayTopic: string
 ): FormulaSheetResult {
+  const safeCourse = task.course || DEFAULT_COURSE;
+  const safeDisplayTopic = displayTopic || '';
+  const safeRawTopic = task.topic || '';
+  const safeSubtopic = task.subtopic || '';
+
   const byDisplay = getFormulasForTask(
-    task.course,
-    displayTopic,
-    task.subtopic
-  );
+    safeCourse,
+    safeDisplayTopic,
+    safeSubtopic
+  ) ?? { matchedSections: [], allCourseSections: [] };
+
   const byRaw =
-    task.topic && task.topic !== displayTopic
-      ? getFormulasForTask(task.course, task.topic, task.subtopic)
+    safeRawTopic && safeRawTopic !== safeDisplayTopic
+      ? (getFormulasForTask(safeCourse, safeRawTopic, safeSubtopic) ??
+        byDisplay)
       : byDisplay;
 
-  const allSections =
-    byDisplay.allCourseSections.length > 0
-      ? byDisplay.allCourseSections
-      : byRaw.allCourseSections;
+  const displayAll = Array.isArray(byDisplay.allCourseSections)
+    ? byDisplay.allCourseSections
+    : [];
+  const rawAll = Array.isArray(byRaw.allCourseSections)
+    ? byRaw.allCourseSections
+    : [];
+  const allSections = displayAll.length > 0 ? displayAll : rawAll;
+
+  const displayMatched = Array.isArray(byDisplay.matchedSections)
+    ? byDisplay.matchedSections
+    : [];
+  const rawMatched = Array.isArray(byRaw.matchedSections)
+    ? byRaw.matchedSections
+    : [];
 
   if (allSections.length === 0) {
-    return byDisplay;
+    return {
+      ...byDisplay,
+      allCourseSections: [],
+      matchedSections: displayMatched,
+    };
   }
 
-  const queryText = `${task.topic ?? ''} ${displayTopic} ${task.subtopic ?? ''}`.toLowerCase();
+  const queryText = `${safeRawTopic} ${safeDisplayTopic} ${safeSubtopic}`.toLowerCase();
 
   // Poängsätt avsnitt baserat på rubrik och nyckelord
   const scored: Array<{ section: FormulaSectionEntry; score: number }> =
@@ -244,17 +268,24 @@ function resolveFormulaSectionsForTask(
   // Om rått ämnesnamn gav ett mer specifikt resultat än fallbacken (avsnitt 0), använd det
   const firstId = allSections[0]?.id;
   const rawIsFallback =
-    byRaw.matchedSections.length === 1 &&
-    byRaw.matchedSections[0]?.id === firstId;
-  if (!rawIsFallback && byRaw.matchedSections.length > 0) {
-    return byRaw;
+    rawMatched.length === 1 && rawMatched[0]?.id === firstId;
+  if (!rawIsFallback && rawMatched.length > 0) {
+    return {
+      ...byRaw,
+      allCourseSections: allSections,
+      matchedSections: rawMatched,
+    };
   }
 
-  return byDisplay;
+  return {
+    ...byDisplay,
+    allCourseSections: allSections,
+    matchedSections: displayMatched,
+  };
 }
 
-function splitFormulaItemEquations(rawTex: string): string[] {
-  const trimmed = rawTex.trim();
+function splitFormulaItemEquations(rawTex?: string): string[] {
+  const trimmed = (rawTex ?? '').trim();
   if (!trimmed) return [];
 
   // Ta bort yttre $...$ om hela strängen är ett enda matematikblock
@@ -530,7 +561,9 @@ function evaluateCalculatorExpression(
       return inner;
     }
 
-    const numMatch = prepared.slice(pos).match(/^\d+(?:\.\d+)?/);
+    const numMatch = prepared
+      .slice(pos)
+      .match(/^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/);
     if (numMatch) {
       pos += numMatch[0].length;
       return Number(numMatch[0]);
@@ -986,7 +1019,7 @@ export function buildProofChecklist(task: MathTask): string[] {
 function normalizeArrowsAndSymbols(raw: string): string {
   let s = raw.trim();
 
-  s = s.replace(/\$/g, '');
+  s = s.replace(/\$/g, '').replace(/\\[()[\]]/g, '');
   s = s.replace(/\{\s*,\s*\}/g, ',');
   s = s.replace(/\u02C6/g, '^');
 
@@ -1231,7 +1264,7 @@ function normalizeMathCore(raw: string): string {
 }
 
 const MULTI_CHAR_UNIT_RE =
-  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille)$/;
+  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|m\/s\^2|m\/s2|n\/m|n·m|kwh|mwh|wh|gev|mev|kev|ev|kpa|mpa|hpa|pa|mbar|bar|kohm|mohm|ohm|kω|mω|ω|gbq|mbq|kbq|bq|msv|µsv|usv|sv|mgy|gy|ghz|mhz|khz|hz|kn|mn|n|mj|kj|j|gw|mw|kw|w|kv|mv|v|µa|ua|ma|a|µc|uc|mc|c|mt|t|k|µm|um|nm|db|mol|cd|u|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille)$/;
 
 function canonicalizeUnit(unit: string): string {
   switch (unit) {
@@ -1397,14 +1430,110 @@ function canonicalizeUnit(unit: string): string {
     case 'grader':
     case 'grad':
       return '°';
-    case 'radianer':
-      return 'rad';
-    case 'procent':
-      return '%';
-    default:
-      return unit;
+      case 'radianer':
+        return 'rad';
+      case 'procent':
+        return '%';
+      case 'm/s2':
+        return 'm/s^2';
+      case 'ohm':
+        return 'ω';
+      case 'kohm':
+        return 'kω';
+      case 'mohm':
+        return 'mω';
+      case 'um':
+        return 'µm';
+      case 'ua':
+        return 'µa';
+      case 'uc':
+        return 'µc';
+      case 'usv':
+        return 'µsv';
+      default:
+        return unit;
+    }
   }
-}
+  
+  const PHYSICS_UNIT_CONVERSIONS: Record<
+    string,
+    { baseUnit: string; factor: number }
+  > = {
+    nm: { baseUnit: 'm', factor: 1e-9 },
+    'µm': { baseUnit: 'm', factor: 1e-6 },
+    mm: { baseUnit: 'm', factor: 1e-3 },
+    cm: { baseUnit: 'm', factor: 1e-2 },
+    dm: { baseUnit: 'm', factor: 1e-1 },
+    m: { baseUnit: 'm', factor: 1 },
+    km: { baseUnit: 'm', factor: 1e3 },
+    mg: { baseUnit: 'kg', factor: 1e-6 },
+    g: { baseUnit: 'kg', factor: 1e-3 },
+    hg: { baseUnit: 'kg', factor: 1e-1 },
+    kg: { baseUnit: 'kg', factor: 1 },
+    ton: { baseUnit: 'kg', factor: 1e3 },
+    sek: { baseUnit: 'sek', factor: 1 },
+    min: { baseUnit: 'sek', factor: 60 },
+    tim: { baseUnit: 'sek', factor: 3600 },
+    'm/s': { baseUnit: 'm/s', factor: 1 },
+    'km/h': { baseUnit: 'm/s', factor: 1 / 3.6 },
+    n: { baseUnit: 'n', factor: 1 },
+    kn: { baseUnit: 'n', factor: 1e3 },
+    mn: { baseUnit: 'n', factor: 1e6 },
+    j: { baseUnit: 'j', factor: 1 },
+    kj: { baseUnit: 'j', factor: 1e3 },
+    mj: { baseUnit: 'j', factor: 1e6 },
+    wh: { baseUnit: 'j', factor: 3.6e3 },
+    kwh: { baseUnit: 'j', factor: 3.6e6 },
+    mwh: { baseUnit: 'j', factor: 3.6e9 },
+    ev: { baseUnit: 'ev', factor: 1 },
+    kev: { baseUnit: 'ev', factor: 1e3 },
+    mev: { baseUnit: 'ev', factor: 1e6 },
+    gev: { baseUnit: 'ev', factor: 1e9 },
+    w: { baseUnit: 'w', factor: 1 },
+    kw: { baseUnit: 'w', factor: 1e3 },
+    mw: { baseUnit: 'w', factor: 1e6 },
+    gw: { baseUnit: 'w', factor: 1e9 },
+    pa: { baseUnit: 'pa', factor: 1 },
+    hpa: { baseUnit: 'pa', factor: 1e2 },
+    kpa: { baseUnit: 'pa', factor: 1e3 },
+    mpa: { baseUnit: 'pa', factor: 1e6 },
+    mbar: { baseUnit: 'pa', factor: 1e2 },
+    bar: { baseUnit: 'pa', factor: 1e5 },
+    c: { baseUnit: 'c', factor: 1 },
+    mc: { baseUnit: 'c', factor: 1e-3 },
+    'µc': { baseUnit: 'c', factor: 1e-6 },
+    v: { baseUnit: 'v', factor: 1 },
+    mv: { baseUnit: 'v', factor: 1e-3 },
+    kv: { baseUnit: 'v', factor: 1e3 },
+    a: { baseUnit: 'a', factor: 1 },
+    ma: { baseUnit: 'a', factor: 1e-3 },
+    'µa': { baseUnit: 'a', factor: 1e-6 },
+    'ω': { baseUnit: 'ω', factor: 1 },
+    'kω': { baseUnit: 'ω', factor: 1e3 },
+    'mω': { baseUnit: 'ω', factor: 1e6 },
+    t: { baseUnit: 't', factor: 1 },
+    mt: { baseUnit: 't', factor: 1e-3 },
+    hz: { baseUnit: 'hz', factor: 1 },
+    khz: { baseUnit: 'hz', factor: 1e3 },
+    mhz: { baseUnit: 'hz', factor: 1e6 },
+    ghz: { baseUnit: 'hz', factor: 1e9 },
+    bq: { baseUnit: 'bq', factor: 1 },
+    kbq: { baseUnit: 'bq', factor: 1e3 },
+    mbq: { baseUnit: 'bq', factor: 1e6 },
+    gbq: { baseUnit: 'bq', factor: 1e9 },
+    gy: { baseUnit: 'gy', factor: 1 },
+    mgy: { baseUnit: 'gy', factor: 1e-3 },
+    sv: { baseUnit: 'sv', factor: 1 },
+    msv: { baseUnit: 'sv', factor: 1e-3 },
+    'µsv': { baseUnit: 'sv', factor: 1e-6 },
+  };
+  
+  function getPhysicsUnitInfo(unit: string): {
+    baseUnit: string;
+    factor: number;
+  } {
+    return PHYSICS_UNIT_CONVERSIONS[unit] ?? { baseUnit: unit, factor: 1 };
+  }
 
 function areUnitsCompatible(studentUnit: string, facitUnit: string): boolean {
   if (!studentUnit || !facitUnit || studentUnit === facitUnit) {
@@ -1862,12 +1991,22 @@ function areAlgebraicallyEquivalent(
 }
 
 function getNumericTolerance(facitExpr: string, facitNum: number): number {
+  if (facitNum === 0) return 1e-9;
+
   let halfUlp = 0;
-  const decMatch = facitExpr.trim().match(/^-?\d+\.(\d+)$/);
-  if (decMatch) {
-    halfUlp = 0.5 * Math.pow(10, -decMatch[1].length);
+  const sciDecMatch = facitExpr
+    .trim()
+    .match(/^-?\d+\.(\d+)(?:[eE]([+-]?\d+))?$/);
+  if (sciDecMatch) {
+    const decimals = sciDecMatch[1].length;
+    const exp = sciDecMatch[2] ? Number(sciDecMatch[2]) : 0;
+    halfUlp = 0.5 * Math.pow(10, exp - decimals);
   }
-  return Math.max(1e-4, Math.abs(facitNum) * 1e-3, halfUlp);
+
+  const isDecimalOrSci =
+    Boolean(sciDecMatch) || /[eE]|·10\^|\*10\^/.test(facitExpr);
+  const relTol = Math.abs(facitNum) * (isDecimalOrSci ? 0.015 : 0.005);
+  return Math.max(relTol, halfUlp);
 }
 
 function extractSubItemValues(multiNormalized: string): string[] | null {
@@ -1952,16 +2091,33 @@ function areSingleMathItemsEquivalent(
     };
   }
 
+  const studentVal = stripOuterParens(studentWU.value);
+  const facitVal = stripOuterParens(facitWU.value);
+  const studentValNum = tryEvalSimpleNumeric(studentVal);
+  const facitValNum = tryEvalSimpleNumeric(facitVal);
+
   if (!areUnitsCompatible(studentWU.unit, facitWU.unit)) {
+    if (
+      studentWU.unit &&
+      facitWU.unit &&
+      studentValNum !== null &&
+      facitValNum !== null
+    ) {
+      const sInfo = getPhysicsUnitInfo(studentWU.unit);
+      const fInfo = getPhysicsUnitInfo(facitWU.unit);
+      if (sInfo.baseUnit === fInfo.baseUnit) {
+        const diff = Math.abs(
+          studentValNum * sInfo.factor - facitValNum * fInfo.factor
+        );
+        const tol = getNumericTolerance(facitVal, facitValNum) * fInfo.factor;
+        if (diff <= tol) return true;
+      }
+    }
     return false;
   }
 
-  const studentVal = stripOuterParens(studentWU.value);
-  const facitVal = stripOuterParens(facitWU.value);
   if (studentVal === facitVal) return true;
 
-  const studentValNum = tryEvalSimpleNumeric(studentVal);
-  const facitValNum = tryEvalSimpleNumeric(facitVal);
   if (studentValNum !== null && facitValNum !== null) {
     const diff = Math.abs(studentValNum - facitValNum);
     const tol = getNumericTolerance(facitVal, facitValNum);
@@ -2130,7 +2286,220 @@ function extractStudentSubSegments(studentRaw: string): string[] {
 
   return segments;
 }
+const INLINE_MEASUREMENT_RE =
+  /([+-]?\d+(?:\.\d+)?)\s*(kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|m\/s\^2|m\/s2|m\/s²|m\/sek|m\/s|km\/h|km\/tim|rad\/s|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|g\/cm³|kg\/m\^3|kg\/m3|kg\/m³|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|millimeter|centimeter|decimeter|kilometer|meter|µm|um|nm|mm|cm|dm|km|mil|å|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|u|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|kwh|mwh|wh|gev|mev|kev|ev|kpa|mpa|hpa|pa|mbar|bar|kohm|mohm|ohm|kω|mω|ω|gbq|mbq|kbq|bq|msv|µsv|usv|sv|mgy|gy|ghz|mhz|khz|hz|kn|mn|n|mj|kj|j|gw|mw|kw|wb|w|kv|mv|v|µa|ua|ma|a|µc|uc|mc|c|mt|t|k|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille|g|s|h)(?=$|[\s.,;:!?()[\]=≈+\-*/<>])/gi;
 
+interface ExtractedMeasurement {
+  num: number;
+  numStr: string;
+  unit: string;
+  start: number;
+  end: number;
+  inParens: boolean;
+}
+
+function normalizeProseUnit(rawUnit: string): string {
+  const lower = rawUnit.toLowerCase().replace(/^µ/, 'u');
+  if (lower === 'h') return 'tim';
+  if (lower === 's' || lower === 'sekunder') return 'sek';
+  if (lower === 'm/sek') return 'm/s';
+  if (lower === 'km/tim') return 'km/h';
+  if (lower === 'm/s2' || lower === 'm/s²') return 'm/s^2';
+  if (lower === 'g/cm³') return 'g/cm^3';
+  if (lower === 'kg/m³') return 'kg/m^3';
+  if (lower === 'ohm') return 'ω';
+  if (lower === 'kohm') return 'kω';
+  if (lower === 'mohm') return 'mω';
+  return canonicalizeUnit(lower);
+}
+
+function extractProseMeasurements(
+  normalizedText: string
+): ExtractedMeasurement[] {
+  const results: ExtractedMeasurement[] = [];
+  INLINE_MEASUREMENT_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+
+  while ((m = INLINE_MEASUREMENT_RE.exec(normalizedText)) !== null) {
+    const numStr = m[1];
+    const num = Number(numStr);
+    if (!Number.isFinite(num)) continue;
+
+    let depth = 0;
+    for (let i = 0; i < m.index; i++) {
+      if (normalizedText[i] === '(') depth++;
+      else if (normalizedText[i] === ')') depth = Math.max(0, depth - 1);
+    }
+
+    results.push({
+      num,
+      numStr,
+      unit: normalizeProseUnit(m[2]),
+      start: m.index,
+      end: m.index + m[0].length,
+      inParens: depth > 0,
+    });
+  }
+
+  return results;
+}
+
+function checkProseMeasurementGroups(
+  studentRaw: string,
+  facitRaw: string
+): boolean {
+  const facitNorm = normalizeArrowsAndSymbols(facitRaw)
+    .replace(/(\d),(\d)/g, '$1.$2')
+    .toLowerCase();
+  const studentNorm = normalizeArrowsAndSymbols(studentRaw)
+    .replace(/(\d),(\d)/g, '$1.$2')
+    .toLowerCase();
+
+  // Kräv att facit är en textmening (minst två ord utöver enheter)
+  const proseWords = (facitNorm.match(/[a-zåäö]{3,}/g) ?? []).filter(
+    (w) =>
+      ![
+        'mm',
+        'cm',
+        'dm',
+        'km',
+        'mil',
+        'mg',
+        'hg',
+        'kg',
+        'ton',
+        'ml',
+        'cl',
+        'dl',
+        'sek',
+        'sekunder',
+        'min',
+        'minuter',
+        'tim',
+        'timme',
+        'timmar',
+        'dygn',
+        'kronor',
+        'öre',
+        'grader',
+        'radianer',
+        'procent',
+        'promille',
+        'meter',
+        'centimeter',
+        'millimeter',
+        'kilometer',
+        'gram',
+        'kilogram',
+        'liter',
+        'deciliter',
+        'centiliter',
+        'milliliter',
+        'newton',
+        'joule',
+        'watt',
+        'volt',
+        'ampere',
+        'ohm',
+        'hertz',
+        'pascal',
+        'kelvin',
+        'celsius',
+        'tesla',
+        'weber',
+        'becquerel',
+        'sievert',
+        'gray',
+        'elektronvolt',
+      ].includes(w)
+  );
+  if (proseWords.length < 2) return false;
+
+  const facitMeas = extractProseMeasurements(facitNorm);
+  if (facitMeas.length < 2) return false;
+
+  // Gruppera likvärdiga alternativ (t.ex. "4 km ... (2 km före stugan)" eller "1.65 h = 99 minuter")
+  const groups: Array<Array<{ num: number; numStr: string; unit: string }>> = [
+    [{ num: facitMeas[0].num, numStr: facitMeas[0].numStr, unit: facitMeas[0].unit }],
+  ];
+
+  for (let i = 1; i < facitMeas.length; i++) {
+    const prev = facitMeas[i - 1];
+    const curr = facitMeas[i];
+    const between = facitNorm.slice(prev.end, curr.start);
+
+    const isParenAlt =
+      curr.inParens &&
+      !prev.inParens &&
+      !/[,;]|(?:\boch\b|\bsamt\b)/.test(between);
+    const isEqualityAlt = /^\s*(?:[=≈]|eller|alt\.?)\s*$/.test(between);
+
+    if (isParenAlt || isEqualityAlt) {
+      groups[groups.length - 1].push({
+        num: curr.num,
+        numStr: curr.numStr,
+        unit: curr.unit,
+      });
+    } else {
+      groups.push([
+        { num: curr.num, numStr: curr.numStr, unit: curr.unit },
+      ]);
+    }
+  }
+
+  if (groups.length < 2) return false;
+
+  const studentMeas = extractProseMeasurements(studentNorm);
+  const allStudentNums = Array.from(
+    studentNorm.matchAll(/(?<![a-z0-9_.])([+-]?\d+(?:\.\d+)?)(?![a-z0-9_.])/g)
+  )
+    .map((m) => Number(m[1]))
+    .filter((n) => Number.isFinite(n));
+
+  if (studentMeas.length === 0 && allStudentNums.length < groups.length) {
+    return false;
+  }
+
+  // Kontrollera att eleven inte angett något extra mått med fel värde/enhet
+  if (studentMeas.length > 0) {
+    const allStudentMeasValid = studentMeas.every((sm) =>
+      groups.some((grp) =>
+        grp.some(
+          (alt) =>
+            areUnitsCompatible(sm.unit, alt.unit) &&
+            Math.abs(sm.num - alt.num) <=
+              getNumericTolerance(alt.numStr, alt.num)
+        )
+      )
+    );
+    if (!allStudentMeasValid) return false;
+  }
+
+  // Varje efterfrågad storhet (grupp) måste ha minst en träff i elevsvaret
+  return groups.every((grp) => {
+    const matchedWithUnit = studentMeas.some((sm) =>
+      grp.some(
+        (alt) =>
+          areUnitsCompatible(sm.unit, alt.unit) &&
+          Math.abs(sm.num - alt.num) <=
+            getNumericTolerance(alt.numStr, alt.num)
+      )
+    );
+    if (matchedWithUnit) return true;
+
+    // Tillåt om eleven utelämnat enheten på ett av talen men skrivit rätt siffervärde
+    if (studentMeas.length >= 1) {
+      return allStudentNums.some((n) =>
+        grp.some(
+          (alt) =>
+            Math.abs(n - alt.num) <= getNumericTolerance(alt.numStr, alt.num)
+        )
+      );
+    }
+
+    return false;
+  });
+}
 function checkMultiFactProseAnswer(
   studentRaw: string,
   facitRaw: string
@@ -2562,14 +2931,32 @@ export function checkStudentAnswer(
     }
 
     const unitsCompatible = areUnitsCompatible(studentWU.unit, facitWU.unit);
+    const studentVal = stripOuterParens(studentWU.value);
+    const facitVal = stripOuterParens(facitWU.value);
+    const studentValNum = tryEvalSimpleNumeric(studentVal);
+    const facitValNum = tryEvalSimpleNumeric(facitVal);
+
+    if (
+      !unitsCompatible &&
+      studentWU.unit &&
+      facitWU.unit &&
+      studentValNum !== null &&
+      facitValNum !== null
+    ) {
+      const sInfo = getPhysicsUnitInfo(studentWU.unit);
+      const fInfo = getPhysicsUnitInfo(facitWU.unit);
+      if (sInfo.baseUnit === fInfo.baseUnit) {
+        const diff = Math.abs(
+          studentValNum * sInfo.factor - facitValNum * fInfo.factor
+        );
+        const tol = getNumericTolerance(facitVal, facitValNum) * fInfo.factor;
+        if (diff <= tol) return true;
+      }
+    }
 
     if (unitsCompatible) {
-      const studentVal = stripOuterParens(studentWU.value);
-      const facitVal = stripOuterParens(facitWU.value);
       if (studentVal === facitVal) return true;
 
-      const studentValNum = tryEvalSimpleNumeric(studentVal);
-      const facitValNum = tryEvalSimpleNumeric(facitVal);
       if (studentValNum !== null && facitValNum !== null) {
         const diff = Math.abs(studentValNum - facitValNum);
         const tol = getNumericTolerance(facitVal, facitValNum);
@@ -2636,7 +3023,11 @@ export function checkStudentAnswer(
       if (diff <= tol) return true;
     }
 
-    if (depth === 0 && checkMultiFactProseAnswer(studentTrimmed, candidate)) {
+    if (
+      depth === 0 &&
+      (checkMultiFactProseAnswer(studentTrimmed, candidate) ||
+        checkProseMeasurementGroups(studentTrimmed, candidate))
+    ) {
       return true;
     }
   }
@@ -3042,6 +3433,8 @@ function renderKatexSafe(tex: string, displayMode: boolean): string {
     return katex.renderToString(tex, {
       displayMode,
       throwOnError: false,
+      trust: false,
+      maxExpand: 100,
       strict: false,
     });
   } catch {
@@ -3075,17 +3468,23 @@ function MathText({
     };
 
     let working = cleanedText.replace(
-      /\$\$([\s\S]+?)\$\$/g,
-      (_match, tex: string) =>
-        putKatex(
+      /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g,
+      (_match, dollarTex?: string, bracketTex?: string) => {
+        const tex = (dollarTex ?? bracketTex ?? '').trim();
+        return putKatex(
           inline
-            ? renderKatexSafe(tex.trim(), false)
-            : `<div class="my-2 overflow-x-auto">${renderKatexSafe(tex.trim(), true)}</div>`
-        )
+            ? renderKatexSafe(tex, false)
+            : `<div class="my-2 overflow-x-auto">${renderKatexSafe(tex, true)}</div>`
+        );
+      }
     );
 
-    working = working.replace(/\$([^$\n]+?)\$/g, (_match, tex: string) =>
-      putKatex(renderKatexSafe(tex.trim(), false))
+    working = working.replace(
+      /\$([^$\n]+?)\$|\\\(([^\n]+?)\\\)/g,
+      (_match, dollarTex?: string, parenTex?: string) => {
+        const tex = (dollarTex ?? parenTex ?? '').trim();
+        return putKatex(renderKatexSafe(tex, false));
+      }
     );
 
     working = working
@@ -3134,10 +3533,15 @@ function sanitizeSvgMarkup(rawSvg: string): string {
   return rawSvg
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/<(?:iframe|object|embed|style)\b[\s\S]*?<\/(?:iframe|object|embed|style)>/gi, '')
+    .replace(/<(?:iframe|object|embed)\b[^>]*\/?>/gi, '')
     .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
     .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
     .replace(/\son\w+\s*=\s*[^\s>]+/gi, '')
-    .replace(/(href|xlink:href)\s*=\s*["']\s*javascript:[^"']*["']/gi, '');
+    .replace(
+      /(?:href|xlink:href)\s*=\s*(?:"\s*(?:javascript|data):[^"]*"|'\s*(?:javascript|data):[^']*'|[^\s>]*javascript:[^\s>]*)/gi,
+      ''
+    );
 }
 
 function RawSvgBlock({ rawSvg }: { rawSvg: string }) {
@@ -3299,10 +3703,21 @@ function compileMathFn(expr: string): ((x: number) => number) | null {
       .replace(/([xt]|Math\.PI|Math\.E)([xt(]|Math\.)/g, '$1*$2')
       .replace(/([xt]|Math\.PI|Math\.E)(\d)/g, '$1*$2');
 
-    js = wrapUnaryMinusBeforePow(js.replace(/\^/g, '**'));
+      js = wrapUnaryMinusBeforePow(js.replace(/\^/g, '**'));
 
-    // eslint-disable-next-line no-new-func
-    const rawFn = Function('x', 't', `"use strict"; return (${js});`) as (
+      // Tillåt enbart siffror, operatorer, variablerna x/t och godkända Math-funktioner
+      const disallowedChars = js
+        .replace(
+          /\bMath\.(?:asin|acos|atan|sin|cos|tan|sqrt|abs|log10|log|exp|PI|E)\b/g,
+          ''
+        )
+        .replace(/[0-9+\-*/().xt\s]/g, '');
+      if (disallowedChars.length > 0) {
+        return null;
+      }
+  
+      // eslint-disable-next-line no-new-func
+      const rawFn = Function('x', 't', `"use strict"; return (${js});`) as (
       x: number,
       t: number
     ) => number;
@@ -5127,7 +5542,7 @@ export function CheckboxOptionsGrid({
     <div
       role="group"
       aria-label="Svarsalternativ"
-      className={`my-3 grid gap-2.5 ${
+      className={`my-3.5 grid gap-2.5 ${
         columns === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
       }`}
     >
@@ -5135,20 +5550,29 @@ export function CheckboxOptionsGrid({
         const isChecked = selectedValues.includes(opt.value);
 
         let cardStyle =
-          'border-slate-200 bg-white text-slate-900 hover:border-indigo-300 hover:bg-indigo-50/40';
+          'border-slate-200/90 bg-white text-slate-900 hover:border-indigo-300 hover:bg-indigo-50/30';
+        let boxStyle =
+          'border-slate-300 bg-white text-transparent group-hover:border-indigo-400';
+
         if (disabled) {
           cardStyle = isChecked
             ? 'border-indigo-300 bg-indigo-50/60 text-slate-900 cursor-default'
-            : 'border-slate-200 bg-slate-50/60 text-slate-800 cursor-default';
+            : 'border-slate-200 bg-slate-50/70 text-slate-700 cursor-default';
+          boxStyle = isChecked
+            ? 'border-indigo-600 bg-indigo-600 text-white'
+            : 'border-slate-300 bg-slate-100 text-transparent';
         } else if (isChecked && status === 'correct') {
           cardStyle =
-            'border-emerald-400 bg-emerald-50/80 text-emerald-950 ring-1 ring-emerald-400/40';
+            'border-emerald-400 bg-emerald-50/70 text-emerald-950 ring-2 ring-emerald-500/20';
+          boxStyle = 'border-emerald-600 bg-emerald-600 text-white';
         } else if (isChecked && status === 'wrong') {
           cardStyle =
-            'border-rose-300 bg-rose-50/60 text-rose-950 ring-1 ring-rose-300/40';
+            'border-rose-300 bg-rose-50/70 text-rose-950 ring-2 ring-rose-500/20';
+          boxStyle = 'border-rose-600 bg-rose-600 text-white';
         } else if (isChecked) {
           cardStyle =
-            'border-indigo-500 bg-indigo-50/80 text-indigo-950 ring-1 ring-indigo-500/30';
+            'border-indigo-500 bg-indigo-50/60 text-indigo-950 ring-2 ring-indigo-500/20';
+          boxStyle = 'border-indigo-600 bg-indigo-600 text-white';
         }
 
         return (
@@ -5159,21 +5583,14 @@ export function CheckboxOptionsGrid({
             aria-checked={isChecked}
             disabled={disabled}
             onClick={() => onToggle?.(opt.value)}
-            className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-[15px] shadow-2xs transition ${cardStyle}`}
+            className={`group flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-[15px] shadow-2xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${cardStyle}`}
           >
-            {isChecked ? (
-              <CheckSquare
-                className={`h-4 w-4 shrink-0 ${
-                  status === 'correct'
-                    ? 'text-emerald-600'
-                    : status === 'wrong'
-                      ? 'text-rose-600'
-                      : 'text-indigo-600'
-                }`}
-              />
-            ) : (
-              <Square className="h-4 w-4 shrink-0 text-slate-400" />
-            )}
+            <span
+              aria-hidden="true"
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${boxStyle}`}
+            >
+              <Check className="h-3.5 w-3.5 stroke-[2.75]" />
+            </span>
             <MathText text={opt.label} inline className="leading-snug" />
           </button>
         );
@@ -5220,15 +5637,30 @@ export default function TaskCard({
   const [showFormulaSheet, setShowFormulaSheet] = useState(false);
   const [showFullFormulaSheet, setShowFullFormulaSheet] = useState(false);
 
-  const displayTopicLabel = useMemo(
-    () => getTopicDisplayLabel(task.course, task.topic),
-    [task.course, task.topic]
-  );
+  const safeCourse = task.course || DEFAULT_COURSE;
+  const safeTopic = task.topic || '';
 
-  const formulaData = useMemo(
-    () => resolveFormulaSectionsForTask(task, displayTopicLabel),
-    [task, displayTopicLabel]
-  );
+  const displayTopicLabel = useMemo(() => {
+    try {
+      return getTopicDisplayLabel(safeCourse, safeTopic) || safeTopic;
+    } catch {
+      return safeTopic;
+    }
+  }, [safeCourse, safeTopic]);
+
+  const formulaData = useMemo(() => {
+    try {
+      return resolveFormulaSectionsForTask(
+        { ...task, course: safeCourse, topic: safeTopic },
+        displayTopicLabel
+      );
+    } catch {
+      return {
+        matchedSections: [],
+        allCourseSections: [],
+      } as unknown as FormulaSheetResult;
+    }
+  }, [task, safeCourse, safeTopic, displayTopicLabel]);
 
   const [showHint, setShowHint] = useState(
     !hideAnswers && Boolean(forceShowAnswers && task.hint)
@@ -5255,6 +5687,7 @@ export default function TaskCard({
   const [checkedProofSteps, setCheckedProofSteps] = useState<boolean[]>(() =>
     proofChecklist.map(() => isSolved)
   );
+
   // Kryssruteuppgifter (flera eller ett valbart alternativ)
   const parsedCheckboxes = useMemo(
     () => parseCheckboxPrompt(task.prompt),
@@ -5394,15 +5827,18 @@ export default function TaskCard({
   const allProofStepsChecked =
     proofChecklist.length > 0 && checkedProofCount === proofChecklist.length;
 
-  const displayPart = useMemo(
-    () => task.part || normalizeExamPart(task.part),
-    [task.part]
-  );
-
-  const calcAllowed = useMemo(
-    () => task.calculatorAllowed ?? isCalculatorAllowed(task),
-    [task]
-  );
+    const displayPart = useMemo(() => {
+      try {
+        return task.part || normalizeExamPart(task.part || 'Delprov A');
+      } catch {
+        return task.part || 'Delprov A';
+      }
+    }, [task.part]);
+  
+    const calcAllowed = useMemo(
+      () => task.calculatorAllowed ?? isCalculatorAllowed(task),
+      [task]
+    );
 
   const pointsSummary = useMemo(() => {
     const parts: string[] = [];
@@ -5412,9 +5848,36 @@ export default function TaskCard({
     return parts.length > 0 ? parts.join(', ') : `1 ${task.level}`;
   }, [task.points, task.level]);
 
+  const unifiedMetadataLine = useMemo(() => {
+    const items: string[] = [];
+    if (showCourseBadge && task.course) items.push(task.course);
+    if (displayPart) items.push(displayPart);
+    const topicPart = task.subtopic
+      ? `${displayTopicLabel} (${task.subtopic})`
+      : displayTopicLabel;
+    if (topicPart) items.push(topicPart);
+    return items.join(' · ');
+  }, [
+    showCourseBadge,
+    task.course,
+    displayPart,
+    displayTopicLabel,
+    task.subtopic,
+  ]);
+
+  const isTaskCompleted =
+    !hideAnswers && (checkStatus === 'correct' || Boolean(isSolved));
+  const hasScratchpadNotes = scratchpadText.trim().length > 0;
+  const hasOpenWorkspace =
+    showScratchpad || (calcAllowed && showCalculator) || showFormulaSheet;
+
+    const symbolSnippets = useMemo(() => INSERT_SNIPPETS.slice(0, 6), []);
+    const arrowSnippets = useMemo(() => INSERT_SNIPPETS.slice(6, 11), []);
+    const phraseSnippets = useMemo(() => INSERT_SNIPPETS.slice(11), []);
+
   const editCourseDef = useMemo(
     () =>
-      COURSE_CATALOG.find((c) => c.id === editCourse) ?? COURSE_CATALOG[3],
+      COURSE_CATALOG.find((c) => c.id === editCourse) ?? COURSE_CATALOG[0],
     [editCourse]
   );
 
@@ -5611,60 +6074,61 @@ export default function TaskCard({
 
   return (
     <article
-      className={`border border-slate-200 bg-white p-5 shadow-sm transition ${
-        hasTeacherControls ? 'rounded-b-2xl border-t-0' : 'rounded-2xl'
-      }`}
+      className={`border bg-white p-5 shadow-sm transition ${
+        isTaskCompleted
+          ? 'border-emerald-300/90 ring-1 ring-emerald-500/15'
+          : 'border-slate-200'
+      } ${hasTeacherControls ? 'rounded-b-2xl border-t-0' : 'rounded-2xl'}`}
     >
-      {/* Topprad: Uppgiftsnummer, uppgifts-ID, kurs, delprov, räknare & poäng */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white">
-            Uppgift {index + 1}
+      {/* Lugnare uppgiftshuvud: Samlad metadata-rad + två tydliga status-badges */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-white transition ${
+              isTaskCompleted ? 'bg-emerald-600' : 'bg-indigo-600'
+            }`}
+          >
+            {isTaskCompleted && (
+              <Check
+                className="h-3.5 w-3.5 stroke-[2.75]"
+                aria-label="Avklarad uppgift"
+              />
+            )}
+            <span>Uppgift {index + 1}</span>
           </span>
 
           <button
             type="button"
             onClick={handleCopyId}
             title={`Uppgifts-ID: ${task.id} (klicka för att kopiera)`}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-900"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200/90 bg-slate-50 px-2 py-1 font-mono text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-900"
           >
             <span>{copiedId ? 'Kopierat!' : shortId}</span>
             <Copy className="h-3 w-3 opacity-60" />
           </button>
 
-          {showCourseBadge && task.course && (
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-800">
-              {task.course}
+          {unifiedMetadataLine && (
+            <span className="text-xs font-medium text-slate-600">
+              {unifiedMetadataLine}
             </span>
           )}
+        </div>
 
-          <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">
-            {displayPart}
-          </span>
-
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold ${
               calcAllowed
-                ? 'bg-emerald-50 text-emerald-800'
-                : 'bg-amber-50 text-amber-800'
+                ? 'border-emerald-200/80 bg-emerald-50/80 text-emerald-800'
+                : 'border-amber-200/80 bg-amber-50/80 text-amber-800'
             }`}
           >
             <Calculator className="h-3.5 w-3.5" />
             <span>
-              {calcAllowed
-                ? 'Digitala verktyg tillåtna'
-                : 'Utan digitala verktyg'}
+              {calcAllowed ? 'Digitala verktyg' : 'Utan digitala verktyg'}
             </span>
           </span>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700">
-            {displayTopicLabel}
-            {task.subtopic ? ` · ${task.subtopic}` : ''}
-          </span>
-
-          <span className="rounded-lg bg-indigo-50 px-2.5 py-1 font-bold text-indigo-900">
+          <span className="rounded-full border border-indigo-200/80 bg-indigo-50/80 px-2.5 py-1 font-bold text-indigo-900">
             Nivå {task.level} ({pointsSummary})
           </span>
         </div>
@@ -6042,7 +6506,7 @@ export default function TaskCard({
             <PromptContent prompt={task.prompt} />
           )}
 
-          {/* Självrättning: Bevisläge (självskattning med checklista) eller standard svarsruta */}
+          {/* Självrättning: Bevisläge (självskattning med checklista), kryssruta eller standard svarsruta */}
           {!hideSelfCheck && !hideAnswers && (task.shortAnswer || task.solution) && (
             isProof ? (
               <div className="mt-4 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-3.5">
@@ -6188,14 +6652,26 @@ export default function TaskCard({
                 )}
 
                 {checkStatus === 'wrong' && (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-600">
-                      <X className="h-3.5 w-3.5" />
-                    </span>
-                    <span>
-                      Uppgiften har lagts i din repetitionslista så att du kan
-                      träna på beviset igen.
-                    </span>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-600">
+                        <X className="h-3.5 w-3.5" />
+                      </span>
+                      <span>
+                        Uppgiften har lagts i din repetitionslista så att du kan
+                        träna på beviset igen.
+                      </span>
+                    </div>
+                    {task.hint && !showHint && (
+                      <button
+                        type="button"
+                        onClick={() => setShowHint(true)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-purple-800 shadow-2xs transition hover:bg-purple-50"
+                      >
+                        <Lightbulb className="h-3 w-3 text-purple-600" />
+                        <span>Visa ledtråd</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -6251,14 +6727,40 @@ export default function TaskCard({
                 )}
 
                 {checkStatus === 'wrong' && (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-600">
-                      <X className="h-3.5 w-3.5" />
-                    </span>
-                    <span>
-                      Inte riktigt – kontrollera vilka alternativ som ska vara
-                      markerade. Uppgiften har lagts i din repetitionslista.
-                    </span>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-600">
+                        <X className="h-3.5 w-3.5" />
+                      </span>
+                      <span>
+                        Inte riktigt – kontrollera vilka alternativ som ska
+                        vara markerade.
+                      </span>
+                    </div>
+                    {(task.hint || task.shortAnswer) && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {task.hint && !showHint && (
+                          <button
+                            type="button"
+                            onClick={() => setShowHint(true)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-purple-800 shadow-2xs transition hover:bg-purple-50"
+                          >
+                            <Lightbulb className="h-3 w-3 text-purple-600" />
+                            <span>Visa ledtråd</span>
+                          </button>
+                        )}
+                        {task.shortAnswer && !showShortAnswer && (
+                          <button
+                            type="button"
+                            onClick={() => setShowShortAnswer(true)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50"
+                          >
+                            <Eye className="h-3 w-3 text-slate-600" />
+                            <span>Visa kortfacit</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -6285,7 +6787,7 @@ export default function TaskCard({
                       if (checkStatus !== 'idle') setCheckStatus('idle');
                     }}
                     placeholder="Skriv ditt svar här..."
-                    className="min-w-[220px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-500 focus:outline-none"
+                    className="min-w-[220px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-3 focus:ring-indigo-500/20"
                   />
 
                   <button
@@ -6298,22 +6800,53 @@ export default function TaskCard({
                   </button>
                 </form>
 
-                {/* Infoga-knappar */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-xs font-medium text-slate-500">
+                {/* Grupperade symbolknappar */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-slate-500">
                     Infoga:
                   </span>
-                  {INSERT_SNIPPETS.map((snip) => (
-                    <button
-                      key={snip.label}
-                      type="button"
-                      title={snip.title ?? snip.label}
-                      onClick={() => handleInsertSnippet(snip.value)}
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-900"
-                    >
-                      {snip.label}
-                    </button>
-                  ))}
+
+                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/90 bg-white p-1 shadow-2xs">
+                    {symbolSnippets.map((snip) => (
+                      <button
+                        key={snip.label}
+                        type="button"
+                        title={snip.title ?? snip.label}
+                        onClick={() => handleInsertSnippet(snip.value)}
+                        className="rounded-lg px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-900"
+                      >
+                        {snip.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/90 bg-white p-1 shadow-2xs">
+                    {arrowSnippets.map((snip) => (
+                      <button
+                        key={snip.label}
+                        type="button"
+                        title={snip.title ?? snip.label}
+                        onClick={() => handleInsertSnippet(snip.value)}
+                        className="rounded-lg px-2 py-0.5 font-mono text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-900"
+                      >
+                        {snip.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/90 bg-white p-1 shadow-2xs">
+                    {phraseSnippets.map((snip) => (
+                      <button
+                        key={snip.label}
+                        type="button"
+                        title={snip.title ?? snip.label}
+                        onClick={() => handleInsertSnippet(snip.value)}
+                        className="rounded-lg px-2.5 py-0.5 text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-900"
+                      >
+                        {snip.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Återkoppling vid rätt eller fel svar */}
@@ -6327,95 +6860,142 @@ export default function TaskCard({
                 )}
 
                 {checkStatus === 'wrong' && (
-                  <div className="mt-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-600">
-                      <X className="h-3.5 w-3.5" />
-                    </span>
-                    <span>
-                      Inte riktigt – uppgiften har lagts i din repetitionslista.
-                      Prova igen eller ta hjälp av ledtråden.
-                    </span>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-600">
+                        <X className="h-3.5 w-3.5" />
+                      </span>
+                      <span>
+                        Inte riktigt – uppgiften har lagts i din
+                        repetitionslista.
+                      </span>
+                    </div>
+
+                    {(task.hint || task.shortAnswer) && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {task.hint && !showHint && (
+                          <button
+                            type="button"
+                            onClick={() => setShowHint(true)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-purple-800 shadow-2xs transition hover:bg-purple-50"
+                          >
+                            <Lightbulb className="h-3 w-3 text-purple-600" />
+                            <span>Visa ledtråd</span>
+                          </button>
+                        )}
+                        {task.shortAnswer && !showShortAnswer && (
+                          <button
+                            type="button"
+                            onClick={() => setShowShortAnswer(true)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-2xs transition hover:bg-slate-50"
+                          >
+                            <Eye className="h-3 w-3 text-slate-600" />
+                            <span>Visa kortfacit</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             )
           )}
 
-          {/* Kladdblock, Miniräknare, Formelblad, Repetitionslista & Rapportera fel */}
-          <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => setShowScratchpad((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-slate-600 transition hover:text-slate-900"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              <span>Kladdblock (dina anteckningar)</span>
-            </button>
-
-            {calcAllowed && (
+          {/* Enhetlig verktygsrad för hjälpmedel & åtgärder */}
+          <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-2 text-xs font-semibold">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setShowCalculator((v) => !v)}
-                className={`inline-flex items-center gap-1.5 transition ${
-                  showCalculator
-                    ? 'text-emerald-800 underline'
-                    : 'text-emerald-700 hover:text-emerald-900'
+                onClick={() => setShowScratchpad((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                  showScratchpad
+                    ? 'border-amber-300 bg-amber-100/80 text-amber-950 shadow-2xs'
+                    : 'border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                 }`}
               >
-                <Calculator className="h-3.5 w-3.5" />
-                <span>{showCalculator ? 'Dölj miniräknare' : 'Miniräknare'}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setShowFormulaSheet((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-indigo-600 transition hover:text-indigo-800"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Formelblad ({displayTopicLabel})</span>
-            </button>
-
-            {onToggleReview && (
-              <button
-                type="button"
-                onClick={() => onToggleReview(task.id)}
-                className={`inline-flex items-center gap-1.5 transition ${
-                  isInReview
-                    ? 'text-amber-700 hover:text-amber-900'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {isInReview ? (
-                  <>
-                    <BookmarkCheck className="h-3.5 w-3.5 text-amber-600" />
-                    <span>I repetitionslistan</span>
-                  </>
-                ) : (
-                  <>
-                    <BookmarkPlus className="h-3.5 w-3.5" />
-                    <span>Spara i repetitionslista</span>
-                  </>
+                <Pencil className="h-3.5 w-3.5 text-amber-700" />
+                <span>Kladdblock</span>
+                {hasScratchpadNotes && (
+                  <span
+                    className="h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white"
+                    title="Du har anteckningar i kladdblocket"
+                  />
                 )}
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setShowReportForm((v) => !v);
-                setReportError('');
-              }}
-              title="Rapportera fel i uppgift, facit eller figur"
-              className={`ml-auto inline-flex items-center gap-1.5 transition ${
-                showReportForm || reportSent
-                  ? 'text-rose-700 hover:text-rose-900'
-                  : 'text-slate-500 hover:text-rose-700'
-              }`}
-            >
-              <Flag className="h-3.5 w-3.5" />
-              <span>{reportSent ? 'Felanmälan skickad' : 'Rapportera fel'}</span>
-            </button>
+              {calcAllowed && (
+                <button
+                  type="button"
+                  onClick={() => setShowCalculator((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                    showCalculator
+                      ? 'border-emerald-300 bg-emerald-100/80 text-emerald-950 shadow-2xs'
+                      : 'border-slate-200/90 bg-white text-emerald-800 hover:border-emerald-300 hover:bg-emerald-50/50'
+                  }`}
+                >
+                  <Calculator className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Miniräknare</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowFormulaSheet((v) => !v)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                  showFormulaSheet
+                    ? 'border-indigo-300 bg-indigo-100/80 text-indigo-950 shadow-2xs'
+                    : 'border-slate-200/90 bg-white text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50/50'
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5 text-indigo-600" />
+                <span>Formelblad ({displayTopicLabel})</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {onToggleReview && (
+                <button
+                  type="button"
+                  onClick={() => onToggleReview(task.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                    isInReview
+                      ? 'border-amber-300 bg-amber-50 text-amber-800'
+                      : 'border-transparent bg-transparent text-slate-600 hover:bg-white hover:text-slate-900'
+                  }`}
+                >
+                  {isInReview ? (
+                    <>
+                      <BookmarkCheck className="h-3.5 w-3.5 text-amber-600" />
+                      <span>I repetitionslistan</span>
+                    </>
+                  ) : (
+                    <>
+                      <BookmarkPlus className="h-3.5 w-3.5" />
+                      <span>Spara</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowReportForm((v) => !v);
+                  setReportError('');
+                }}
+                title="Rapportera fel i uppgift, facit eller figur"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                  showReportForm || reportSent
+                    ? 'border-rose-200 bg-rose-50 text-rose-700'
+                    : 'border-transparent bg-transparent text-slate-500 hover:bg-white hover:text-rose-700'
+                }`}
+              >
+                <Flag className="h-3.5 w-3.5" />
+                <span>
+                  {reportSent ? 'Felanmälan skickad' : 'Rapportera fel'}
+                </span>
+              </button>
+            </div>
           </div>
 
           {reportSent && !showReportForm && (
@@ -6526,148 +7106,184 @@ export default function TaskCard({
             </form>
           )}
 
-          {(showScratchpad || (calcAllowed && showCalculator)) && (
-            <div
-              className={`mt-2.5 grid gap-3 ${
-                showScratchpad && calcAllowed && showCalculator
-                  ? 'lg:grid-cols-[1fr_310px]'
-                  : 'grid-cols-1'
-              }`}
-            >
-              {showScratchpad && (
-                <div className="flex flex-col rounded-xl border border-slate-200 bg-amber-50/30 p-2.5">
-                  <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-                    <span className="text-[11px] font-bold text-slate-600">
-                      Kladdblock
-                    </span>
-                    {calcAllowed && (
+          {/* Samlad arbetsyta för aktiva hjälpmedel */}
+          {hasOpenWorkspace && (
+            <div className="mt-2.5 space-y-3 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3 shadow-2xs">
+              {(showScratchpad || (calcAllowed && showCalculator)) && (
+                <div
+                  className={`grid gap-3 ${
+                    showScratchpad && calcAllowed && showCalculator
+                      ? 'lg:grid-cols-[1fr_310px]'
+                      : 'grid-cols-1'
+                  }`}
+                >
+                  {showScratchpad && (
+                    <div className="flex flex-col rounded-xl border border-amber-200/80 bg-amber-50/40 p-2.5">
+                      <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-950">
+                          <Pencil className="h-3 w-3 text-amber-700" />
+                          <span>Kladdblock</span>
+                          {hasScratchpadNotes && (
+                            <span className="rounded-full bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                              Sparat lokalt
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {calcAllowed && (
+                            <button
+                              type="button"
+                              onClick={() => setShowCalculator((v) => !v)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                            >
+                              <Calculator className="h-3 w-3" />
+                              <span>
+                                {showCalculator
+                                  ? 'Dölj räknare'
+                                  : 'Miniräknare'}
+                              </span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setShowScratchpad(false)}
+                            className="rounded-lg p-1 text-slate-500 transition hover:bg-white hover:text-slate-800"
+                            title="Stäng kladdblock"
+                            aria-label="Stäng kladdblock"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <textarea
+                        rows={showCalculator ? 9 : 3}
+                        value={scratchpadText}
+                        onChange={(e) => setScratchpadText(e.target.value)}
+                        placeholder="Skriv dina mellanräkningar och anteckningar här..."
+                        className="w-full flex-1 rounded-lg border border-slate-200/80 bg-white/90 p-2.5 text-xs text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {calcAllowed && showCalculator && (
+                    <ScientificCalculatorPanel
+                      onClose={() => setShowCalculator(false)}
+                      onInsertToScratchpad={handleAppendCalcLineToScratchpad}
+                      onUseAsAnswer={
+                        !hideSelfCheck &&
+                        !hideAnswers &&
+                        !isProof &&
+                        !isCheckboxTask &&
+                        (task.shortAnswer || task.solution)
+                          ? handleUseCalcValueAsAnswer
+                          : undefined
+                      }
+                    />
+                  )}
+                </div>
+              )}
+
+              {showFormulaSheet && (
+                <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 text-xs text-indigo-950">
+                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2">
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>
+                        Formelblad –{' '}
+                        {showFullFormulaSheet
+                          ? task.course
+                          : `${displayTopicLabel} (${task.course})`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {formulaData.allCourseSections.length >
+                        formulaData.matchedSections.length && (
+                        <button
+                          type="button"
+                          onClick={() => setShowFullFormulaSheet((v) => !v)}
+                          className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                        >
+                          {showFullFormulaSheet
+                            ? 'Visa endast aktuellt område'
+                            : `Visa hela kursens formelblad (${formulaData.allCourseSections.length} avsnitt)`}
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setShowCalculator((v) => !v)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                        onClick={() => setShowFormulaSheet(false)}
+                        className="rounded-lg p-1 text-slate-500 transition hover:bg-white hover:text-slate-800"
+                        title="Stäng formelblad"
+                        aria-label="Stäng formelblad"
                       >
-                        <Calculator className="h-3 w-3" />
-                        <span>
-                          {showCalculator
-                            ? 'Dölj miniräknare'
-                            : 'Öppna miniräknare'}
-                        </span>
+                        <X className="h-3.5 w-3.5" />
                       </button>
-                    )}
-                  </div>
-                  <textarea
-                    rows={showCalculator ? 9 : 3}
-                    value={scratchpadText}
-                    onChange={(e) => setScratchpadText(e.target.value)}
-                    placeholder="Skriv dina mellanräkningar och anteckningar här..."
-                    className="w-full flex-1 rounded-lg border border-slate-200/80 bg-white/80 p-2.5 text-xs text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
-                  />
-                </div>
-              )}
-
-              {calcAllowed && showCalculator && (
-                <ScientificCalculatorPanel
-                  onClose={() => setShowCalculator(false)}
-                  onInsertToScratchpad={handleAppendCalcLineToScratchpad}
-                  onUseAsAnswer={
-                    !hideSelfCheck &&
-                    !hideAnswers &&
-                    !isProof &&
-                    !isCheckboxTask &&
-                    (task.shortAnswer || task.solution)
-                      ? handleUseCalcValueAsAnswer
-                      : undefined
-                  }
-                />
-              )}
-            </div>
-          )}
-
-          {showFormulaSheet && (
-            <div className="mt-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3.5 text-xs text-indigo-950">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-                  <span>
-                    Formelblad –{' '}
-                    {showFullFormulaSheet
-                      ? task.course
-                      : `${displayTopicLabel} (${task.course})`}
-                  </span>
-                </div>
-
-                {formulaData.allCourseSections.length >
-                  formulaData.matchedSections.length && (
-                  <button
-                    type="button"
-                    onClick={() => setShowFullFormulaSheet((v) => !v)}
-                    className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-50"
-                  >
-                    {showFullFormulaSheet
-                      ? 'Visa endast aktuellt område'
-                      : `Visa hela kursens formelblad (${formulaData.allCourseSections.length} avsnitt)`}
-                  </button>
-                )}
-              </div>
-
-              <div className="space-y-3">
-                {(showFullFormulaSheet
-                  ? formulaData.allCourseSections
-                  : formulaData.matchedSections
-                ).map((section) => (
-                  <div
-                    key={section.id}
-                    className="rounded-lg border border-indigo-100 bg-white p-3"
-                  >
-                    <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wide text-indigo-900">
-                      {section.title}
-                    </div>
-                    <div className="grid gap-2.5 sm:grid-cols-2">
-                      {section.items.map((item, idx) => {
-                        const equations = splitFormulaItemEquations(item.tex);
-                        const isWideCard =
-                          equations.length >= 3 || item.tex.length > 95;
-
-                        return (
-                          <div
-                            key={idx}
-                            className={`rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 ${
-                              isWideCard ? 'sm:col-span-2' : ''
-                            }`}
-                          >
-                            <div className="mb-1.5 text-[11px] font-semibold text-slate-600">
-                              <MathText text={item.label} inline />
-                            </div>
-
-                            {equations.length > 1 ? (
-                              <div className="flex flex-wrap items-center gap-2 text-[13px] leading-normal text-slate-950">
-                                {equations.map((eqTex, eqIdx) => (
-                                  <span
-                                    key={eqIdx}
-                                    className="inline-flex items-center rounded-md border border-slate-200/80 bg-white px-2.5 py-1 shadow-2xs"
-                                  >
-                                    <MathText text={eqTex} inline />
-                                  </span>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="text-[13px] leading-normal text-slate-950">
-                                <MathText text={item.tex} inline />
-                              </div>
-                            )}
-
-                            {item.note && (
-                              <div className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">
-                                <MathText text={item.note} inline />
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
                     </div>
                   </div>
-                ))}
-              </div>
+
+                  <div className="space-y-3">
+                    {(showFullFormulaSheet
+                      ? formulaData.allCourseSections
+                      : formulaData.matchedSections
+                    ).map((section) => (
+                      <div
+                        key={section.id}
+                        className="rounded-lg border border-indigo-100 bg-white p-3"
+                      >
+                        <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wide text-indigo-900">
+                          {section.title}
+                        </div>
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          {section.items.map((item, idx) => {
+                            const equations = splitFormulaItemEquations(
+                              item.tex
+                            );
+                            const isWideCard =
+                              equations.length >= 3 || item.tex.length > 95;
+
+                            return (
+                              <div
+                                key={idx}
+                                className={`rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 ${
+                                  isWideCard ? 'sm:col-span-2' : ''
+                                }`}
+                              >
+                                <div className="mb-1.5 text-[11px] font-semibold text-slate-600">
+                                  <MathText text={item.label} inline />
+                                </div>
+
+                                {equations.length > 1 ? (
+                                  <div className="flex flex-wrap items-center gap-2 text-[13px] leading-normal text-slate-950">
+                                    {equations.map((eqTex, eqIdx) => (
+                                      <span
+                                        key={eqIdx}
+                                        className="inline-flex items-center rounded-md border border-slate-200/80 bg-white px-2.5 py-1 shadow-2xs"
+                                      >
+                                        <MathText text={eqTex} inline />
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div className="text-[13px] leading-normal text-slate-950">
+                                    <MathText text={item.tex} inline />
+                                  </div>
+                                )}
+
+                                {item.note && (
+                                  <div className="mt-1.5 text-[10.5px] leading-relaxed text-slate-500">
+                                    <MathText text={item.note} inline />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -6679,7 +7295,11 @@ export default function TaskCard({
                   <button
                     type="button"
                     onClick={() => setShowHint((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50/70 px-3 py-1.5 text-xs font-semibold text-purple-900 transition hover:bg-purple-100"
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                      showHint
+                        ? 'border-purple-300 bg-purple-100/80 text-purple-950'
+                        : 'border-purple-200 bg-purple-50/70 text-purple-900 hover:bg-purple-100'
+                    }`}
                   >
                     <Lightbulb className="h-3.5 w-3.5 text-purple-600" />
                     <span>{showHint ? 'Dölj ledtråd' : 'Visa ledtråd'}</span>
@@ -6690,10 +7310,14 @@ export default function TaskCard({
                   <button
                     type="button"
                     onClick={() => setShowShortAnswer((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                      showShortAnswer
+                        ? 'border-emerald-300 bg-emerald-50/80 text-emerald-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
                   >
                     {showShortAnswer ? (
-                      <EyeOff className="h-3.5 w-3.5 text-slate-500" />
+                      <EyeOff className="h-3.5 w-3.5 text-emerald-600" />
                     ) : (
                       <Eye className="h-3.5 w-3.5 text-slate-500" />
                     )}
@@ -6706,10 +7330,14 @@ export default function TaskCard({
                 <button
                   type="button"
                   onClick={() => setShowSolution((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    showSolution
+                      ? 'border-indigo-300 bg-indigo-50/80 text-indigo-950'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
                 >
                   {showSolution ? (
-                    <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+                    <ChevronDown className="h-3.5 w-3.5 text-indigo-600" />
                   ) : (
                     <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
                   )}
@@ -6724,9 +7352,13 @@ export default function TaskCard({
                   <button
                     type="button"
                     onClick={() => setShowGrading((v) => !v)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                      showGrading
+                        ? 'border-amber-300 bg-amber-50/80 text-amber-950'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
                   >
-                    <ClipboardCheck className="h-3.5 w-3.5 text-slate-500" />
+                    <ClipboardCheck className="h-3.5 w-3.5 text-amber-600" />
                     <span>
                       {showGrading
                         ? 'Dölj bedömningsanvisning'
@@ -6736,38 +7368,86 @@ export default function TaskCard({
                 )}
               </div>
 
-              {/* Utfällda rutor */}
+              {/* Strukturerade kort för stöd och facit med vänsterställd färgmarkering & stängknapp */}
               {showHint && task.hint && (
-                <div className="mt-3 rounded-xl border border-purple-200 bg-purple-50/60 p-3.5 text-xs text-purple-950">
-                  <div className="mb-1 font-bold uppercase tracking-wide text-purple-800">
-                    Ledtråd
+                <div className="mt-3 rounded-xl border border-purple-200 border-l-4 border-l-purple-500 bg-purple-50/40 p-4 text-xs text-purple-950 shadow-2xs">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wide text-purple-800">
+                      <Lightbulb className="h-3.5 w-3.5 text-purple-600" />
+                      <span>Ledtråd</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowHint(false)}
+                      className="rounded-lg p-1 text-purple-700/70 transition hover:bg-purple-100 hover:text-purple-950"
+                      title="Stäng ledtråd"
+                      aria-label="Stäng ledtråd"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                   <PromptContent prompt={task.hint} className="leading-relaxed" />
                 </div>
               )}
 
               {showShortAnswer && task.shortAnswer && (
-                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-sm text-emerald-950">
-                  <div className="mb-1 text-xs font-bold uppercase tracking-wide text-emerald-800">
-                    Kortfacit
+                <div className="mt-3 rounded-xl border border-emerald-200 border-l-4 border-l-emerald-500 bg-emerald-50/40 p-4 text-sm text-emerald-950 shadow-2xs">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-800">
+                      <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>Kortfacit</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowShortAnswer(false)}
+                      className="rounded-lg p-1 text-emerald-700/70 transition hover:bg-emerald-100 hover:text-emerald-950"
+                      title="Stäng kortfacit"
+                      aria-label="Stäng kortfacit"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                   <MathText text={task.shortAnswer} />
                 </div>
               )}
 
               {showSolution && (
-                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-900">
-                  <div className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-600">
-                    Utförligt lösningsförslag
+                <div className="mt-3 rounded-xl border border-indigo-200/80 border-l-4 border-l-indigo-500 bg-slate-50/80 p-4 text-sm text-slate-900 shadow-2xs">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-indigo-900">
+                      <BookOpen className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>Utförligt lösningsförslag</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSolution(false)}
+                      className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-900"
+                      title="Stäng lösningsförslag"
+                      aria-label="Stäng lösningsförslag"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                   <PromptContent prompt={task.solution} className="leading-relaxed" />
                 </div>
               )}
 
               {showGrading && task.grading && (
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 text-xs text-amber-950">
-                  <div className="mb-1 font-bold uppercase tracking-wide text-amber-800">
-                    Bedömningsanvisning
+                <div className="mt-3 rounded-xl border border-amber-200 border-l-4 border-l-amber-500 bg-amber-50/40 p-4 text-xs text-amber-950 shadow-2xs">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wide text-amber-800">
+                      <ClipboardCheck className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Bedömningsanvisning</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowGrading(false)}
+                      className="rounded-lg p-1 text-amber-800/70 transition hover:bg-amber-100 hover:text-amber-950"
+                      title="Stäng bedömningsanvisning"
+                      aria-label="Stäng bedömningsanvisning"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                   <PromptContent prompt={task.grading} className="leading-relaxed" />
                 </div>

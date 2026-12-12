@@ -3,6 +3,7 @@ import { Calculator, Save, X } from 'lucide-react';
 import {
   COURSE_CATALOG,
   DEFAULT_COURSE,
+  getTopicDisplayLabel,
   isCalculatorAllowed,
   normalizeExamPart,
   type CourseName,
@@ -82,7 +83,7 @@ export default function TaskEditForm({
   );
 
   const editCourseObj =
-    COURSE_CATALOG.find((c) => c.id === editCourse) ?? COURSE_CATALOG[3];
+    COURSE_CATALOG.find((c) => c.id === editCourse) ?? COURSE_CATALOG[0];
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,7 +155,7 @@ export default function TaskEditForm({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div>
+      <div>
           <label className="mb-1 block text-[11px] font-semibold text-slate-700">
             Kurs
           </label>
@@ -164,10 +165,15 @@ export default function TaskEditForm({
               const nextCourse = e.target.value as CourseName;
               setEditCourse(nextCourse);
               const found = COURSE_CATALOG.find((c) => c.id === nextCourse);
-              if (found && !found.topics.some((t) => t.title === editTopic)) {
-                setEditTopic(found.topics[0]?.title ?? editTopic);
-                setEditSubtopicChoice(AUTO_SUBTOPIC_VALUE);
-                setEditCustomSubtopic('');
+              if (found) {
+                setEditCalculatorAllowed(
+                  found.hasNationalExam ? editPart === 'Delprov B' : true
+                );
+                if (!found.topics.some((t) => t.title === editTopic)) {
+                  setEditTopic(found.topics[0]?.title ?? editTopic);
+                  setEditSubtopicChoice(AUTO_SUBTOPIC_VALUE);
+                  setEditCustomSubtopic('');
+                }
               }
             }}
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
@@ -196,11 +202,13 @@ export default function TaskEditForm({
           >
             {editCourseObj.topics.map((t) => (
               <option key={t.title} value={t.title}>
-                {t.title}
+                {getTopicDisplayLabel(editCourse, t.title)}
               </option>
             ))}
             {!editCourseObj.topics.some((t) => t.title === editTopic) && (
-              <option value={editTopic}>{editTopic}</option>
+              <option value={editTopic}>
+                {getTopicDisplayLabel(editCourse, editTopic)}
+              </option>
             )}
           </select>
         </div>
@@ -247,12 +255,25 @@ export default function TaskEditForm({
               onChange={(e) => {
                 const nextPart = e.target.value as MathTask['part'];
                 setEditPart(nextPart);
-                setEditCalculatorAllowed(nextPart === 'Delprov B');
+                setEditCalculatorAllowed(
+                  editCourseObj.hasNationalExam
+                    ? nextPart === 'Delprov B'
+                    : true
+                );
               }}
               className="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium"
             >
-              <option value="Delprov A">Delprov A</option>
-              <option value="Delprov B">Delprov B</option>
+              {editCourseObj.hasNationalExam ? (
+                <>
+                  <option value="Delprov A">Delprov A</option>
+                  <option value="Delprov B">Delprov B</option>
+                </>
+              ) : (
+                <>
+                  <option value="Delprov A">Delprov A (kortsvar)</option>
+                  <option value="Delprov B">Delprov B (utförlig lösning)</option>
+                </>
+              )}
             </select>
             <select
               value={editLevel}
@@ -308,7 +329,9 @@ export default function TaskEditForm({
         <div className="flex items-center gap-2 text-xs text-slate-700">
           <Calculator className="h-4 w-4 text-teal-700" />
           <span className="font-semibold">
-            Hjälpmedel (miniräknare / grafritare):
+            {editCourseObj.hasNationalExam
+              ? 'Hjälpmedel (miniräknare / grafritare):'
+              : 'Hjälpmedel (miniräknare & formelsamling):'}
           </span>
         </div>
         <div className="flex gap-1.5">
@@ -358,7 +381,11 @@ export default function TaskEditForm({
             type="text"
             value={editHint}
             onChange={(e) => setEditHint(e.target.value)}
-            placeholder="t.ex. Använd kedjeregeln || Sätt y = f(g(x))..."
+            placeholder={
+              editCourseObj.hasNationalExam
+                ? 't.ex. Använd kedjeregeln || Sätt y = f(g(x))...'
+                : 't.ex. Använd Newtons andra lag || Ställ upp F_res = ma...'
+            }
             className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
           />
         </div>
