@@ -34,6 +34,7 @@ import TrainingView, {
 } from './components/TrainingView';
 import type { CustomExamLaunchPayload } from './components/ExamView';
 import type { SharedTaskSet } from './components/TaskSetView';
+import TaskCard, { formatTaskShortId } from './components/TaskCard';
 
 const HomeView = lazy(() => import('./components/HomeView'));
 const TaskSetView = lazy(() => import('./components/TaskSetView'));
@@ -353,6 +354,62 @@ export default function App() {
     setActiveTab('exam');
   };
 
+  const [qrParams, setQrParams] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      solId: params.get('sol')?.trim().replace(/^#/, '').toUpperCase() || null,
+      solData: params.get('solData') || null,
+    };
+  });
+
+  const qrResolvedTask = useMemo<MathTask | null>(() => {
+    if (qrParams.solData) {
+      try {
+        const parsed = JSON.parse(
+          decodeURIComponent(atob(qrParams.solData))
+        );
+        return {
+          id: 'qr-generated',
+          course: parsed.c || DEFAULT_COURSE,
+          part: 'Delprov B',
+          topic: parsed.t || 'Övrigt',
+          level: parsed.l || 'E',
+          prompt: parsed.p || '',
+          shortAnswer: parsed.a || '',
+          solution: parsed.s || '',
+        } as MathTask;
+      } catch {
+        return null;
+      }
+    }
+
+    if (qrParams.solId && sharedTasks.length > 0) {
+      return (
+        sharedTasks.find((t) => {
+          const fullShort = formatTaskShortId(t)
+            .replace(/^#/, '')
+            .toUpperCase();
+          const bareShort = formatTaskShortId(t.id)
+            .replace(/^#/, '')
+            .toUpperCase();
+          return (
+            fullShort === qrParams.solId ||
+            bareShort === qrParams.solId ||
+            fullShort.endsWith(`-${qrParams.solId}`)
+          );
+        }) ?? null
+      );
+    }
+
+    return null;
+  }, [qrParams, sharedTasks]);
+
+  const handleExitQrView = () => {
+    clearUrlSearchParams();
+    setQrParams({ solId: null, solData: null });
+    setActiveTab('home');
+  };
+
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
       <header className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-blue-600 text-white shadow-md no-print">
@@ -360,6 +417,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
+              if (qrParams.solId || qrParams.solData) {
+                clearUrlSearchParams();
+                setQrParams({ solId: null, solData: null });
+              }
               if (activeSet) {
                 setActiveSet(null);
                 clearUrlSearchParams();
@@ -590,7 +651,44 @@ export default function App() {
             </div>
           }
         >
-          {activeSet ? (
+          {qrParams.solId || qrParams.solData ? (
+            <div className="mx-auto max-w-3xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-white px-4 py-3 shadow-sm">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wide text-indigo-600">
+                    Lösningsförslag
+                  </span>
+                  {qrParams.solId && (
+                    <p className="font-mono text-sm font-bold text-slate-900">
+                      Uppgift #{qrParams.solId}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExitQrView}
+                  className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                >
+                  Öppna hela fysikappen
+                </button>
+              </div>
+
+              {!qrResolvedTask ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-sm">
+                  {syncing
+                    ? 'Hämtar lösningsförslag...'
+                    : `Kunde inte hitta lösningsförslaget för uppgift #${qrParams.solId ?? ''}.`}
+                </div>
+              ) : (
+                <TaskCard
+                  task={qrResolvedTask}
+                  index={0}
+                  showCourseBadge
+                  forceShowAnswers={true}
+                />
+              )}
+            </div>
+          ) : activeSet ? (
             <TaskSetView
               activeSet={activeSet}
               sharedTasks={sharedTasks}

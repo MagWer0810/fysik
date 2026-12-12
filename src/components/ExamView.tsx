@@ -19,6 +19,7 @@ import {
   Sparkles,
   KeyRound,
   Printer,
+  QrCode,
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
@@ -291,6 +292,7 @@ export default function ExamView({
     {}
   );
   const [revealAllForGrading, setRevealAllForGrading] = useState(false);
+  const [includeQrOnPrint, setIncludeQrOnPrint] = useState<boolean>(true);
   const [reviewQueueNotice, setReviewQueueNotice] = useState<string>('');
   const [progressMap, setProgressMap] = useState<
     Record<string, TaskProgressStatus>
@@ -1702,6 +1704,7 @@ export default function ExamView({
                     forceShowAnswers={
                       examPhase === 'grading' && revealAllForGrading
                     }
+                    showPrintQr={examPhase === 'grading' && includeQrOnPrint}
                     selectedCheckboxValues={examCheckboxAnswers[idx] ?? []}
                     onCheckboxChange={(values) =>
                       setExamCheckboxAnswers((prev) => ({
@@ -2065,6 +2068,17 @@ export default function ExamView({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                      <input
+                        type="checkbox"
+                        checked={includeQrOnPrint}
+                        onChange={(e) => setIncludeQrOnPrint(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <QrCode className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>QR-kod till lösning</span>
+                    </label>
+
                     <button
                       type="button"
                       onClick={() => window.print()}

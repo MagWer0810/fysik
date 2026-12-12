@@ -12,6 +12,7 @@ import {
   Check,
   CheckCircle2,
   Target,
+  QrCode
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
@@ -326,6 +327,7 @@ export default function TrainingView({
   const [weaknessMode, setWeaknessMode] = useState<boolean>(
     Boolean(initialState.weaknessMode)
   );
+  const [includeQrOnPrint, setIncludeQrOnPrint] = useState<boolean>(true);
   const [copiedTrainingLink, setCopiedTrainingLink] = useState<boolean>(false);
   const [activePresetBanner, setActivePresetBanner] = useState<string | null>(
     null
@@ -1271,14 +1273,27 @@ export default function TrainingView({
           </button>
 
           {tasks.length > 0 && (
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
-            >
-              <Printer className="h-4 w-4 text-emerald-600" />
-              <span>Skriv ut / Spara PDF</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                <input
+                  type="checkbox"
+                  checked={includeQrOnPrint}
+                  onChange={(e) => setIncludeQrOnPrint(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <QrCode className="h-3.5 w-3.5 text-indigo-600" />
+                <span>QR-kod till lösning</span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+              >
+                <Printer className="h-4 w-4 text-emerald-600" />
+                <span>Skriv ut / Spara PDF</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -1481,7 +1496,13 @@ export default function TrainingView({
             </div>
           )}
           {tasks.map((task, idx) => (
-            <TaskCard key={task.id} task={task} index={idx} />
+            <div key={task.id} className="print-task-wrapper print-clean-task">
+              <TaskCard
+                task={task}
+                index={idx}
+                showPrintQr={includeQrOnPrint}
+              />
+            </div>
           ))}
         </div>
       )}

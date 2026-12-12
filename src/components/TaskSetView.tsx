@@ -6,6 +6,7 @@ import {
   Link,
   Play,
   Printer,
+  QrCode,
 } from 'lucide-react';
 import type { CourseName, MathTask } from '../types';
 import { normalizeTask } from '../lib/taskParser';
@@ -55,6 +56,9 @@ export default function TaskSetView({
   onLaunchInSimulator,
 }: Props) {
   const [printTeacherKey, setPrintTeacherKey] = useState<boolean>(false);
+  const [includeQrOnPrint, setIncludeQrOnPrint] = useState<boolean>(
+    !activeSet.lockAnswers
+  );
   const [copiedSetLink, setCopiedSetLink] = useState<boolean>(false);
 
   const taskPool = useMemo(
@@ -210,6 +214,19 @@ export default function TaskSetView({
                 <Play className="h-3.5 w-3.5" />
                 <span>Kör i provsimulator</span>
               </button>
+            )}
+
+{(!activeSet.lockAnswers || activeSet.fromTeacherPreview) && (
+              <label className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                <input
+                  type="checkbox"
+                  checked={includeQrOnPrint}
+                  onChange={(e) => setIncludeQrOnPrint(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <QrCode className="h-3.5 w-3.5 text-indigo-600" />
+                <span>QR-kod till lösning</span>
+              </label>
             )}
 
             <button
@@ -471,6 +488,11 @@ export default function TaskSetView({
                     activeSet.lockAnswers && !activeSet.fromTeacherPreview
                   }
                   forceShowAnswers={printTeacherKey}
+                  showPrintQr={
+                    includeQrOnPrint &&
+                    (!activeSet.lockAnswers ||
+                      Boolean(activeSet.fromTeacherPreview))
+                  }
                 />
               </div>
             );
