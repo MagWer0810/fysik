@@ -48,3 +48,4 @@ export default function TaskSolutionQr({ task, isBuiltin }: Props) {
     </div>
   );
 }
+
