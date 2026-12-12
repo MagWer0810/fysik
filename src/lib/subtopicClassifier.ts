@@ -1,140 +1,121 @@
-import { DEFAULT_COURSE, type CourseName, type MathTask } from '../types';
+import type { CourseName, MathTask } from '../types';
 
 function buildSearchText(
-  task: Pick<MathTask, 'subtopic' | 'prompt' | 'solution' | 'shortAnswer'>
+  task: Pick<MathTask, 'prompt' | 'solution' | 'shortAnswer'>
 ): string {
-  return `${task.subtopic ?? ''} ${task.prompt ?? ''} ${task.solution ?? ''} ${task.shortAnswer ?? ''}`.toLowerCase();
+  return `${task.prompt ?? ''} ${task.solution ?? ''} ${task.shortAnswer ?? ''}`.toLowerCase();
 }
 
 const COURSE_TOPIC_SUBTOPICS: Partial<
   Record<CourseName, Record<string, string[]>>
 > = {
-  'Fysik 1b': {
+  'Fysik nivå 1b': {
     'Rörelse och krafter': [
-      'Likformig & likformigt accelererad rörelse',
-      'Newtons lagar, tyngd & friktion',
-      'Rörelsemängd & impuls',
-      'Vridmoment & statisk jämvikt',
-      'Tryck, Arkimedes princip & allmänna gaslagen',
+      'Likformig och likformigt föränderlig rörelse',
+      'Newtons lagar och krafter',
+      'Rörelsemängd och impuls',
+      'Tryck och Arkimedes princip',
     ],
-    'Energi och energiresurser': [
-      'Arbete, effekt & verkningsgrad',
-      'Kinetisk, potentiell & mekanisk energi',
-      'Energikällor, lagring & hållbar utveckling',
+    'Energi och arbete': [
+      'Mekaniskt arbete och effekt',
+      'Kinetisk och potentiell energi',
     ],
     Termodynamik: [
-      'Termisk energi, värme & temperatur',
-      'Fasomvandlingar & värmeutbyte',
+      'Värmekapacitet och fasövergångar',
+      'Ideala gaslagen',
     ],
-    Elektricitet: [
-      'Elektrisk laddning & homogena elektriska fält',
-      'Spänning, ström, resistans & elektriska kretsar',
-      'Elektrisk effekt, energi & polspänning',
-      'Elektromagnetiska spektrumet',
+    'Ellära och likströmskretsar': [
+      'Elektriska fält och laddning',
+      'Ohms lag och likströmskretsar',
     ],
-    'Atom- och kärnfysik': [
-      'Standardmodellen & materiens byggstenar',
-      'Radioaktivt sönderfall, halveringstid & aktivitet',
-      'Kärnreaktioner, bindningsenergi & stråldos',
+    'Kärnfysik och strålning': [
+      'Radioaktivt sönderfall och halveringstid',
+      'Kärnenergi och strålningsdos',
     ],
-    'Fysikens karaktär och arbetsmetoder': [
-      'Mätosäkerhet, enhetsanalys & grafer',
-      'Modeller, experiment & fysiken i omvärlden',
+    'Klimat och vetenskaplig metod': [
+      'Strålningsbalans och klimat',
+      'Mätosäkerhet, enheter och prefix',
     ],
   },
-  'Fysik 2': {
-    'Rörelse och krafter i två dimensioner': [
-      'Kaströrelse & tvådimensionell rörelse i fält',
-      'Centralrörelse & gravitationsfält',
+  'Fysik nivå 2': {
+    'Kaströrelse och centralrörelse': [
+      'Kaströrelse',
+      'Centralrörelse och gravitation',
+      'Vridmoment och jämvikt',
     ],
     'Svängningar och vågor': [
-      'Harmonisk svängning & resonans',
-      'Vågutbredning, brytning, diffraktion & interferens',
-      'Akustik & tekniska vågtillämpningar',
+      'Harmonisk svängning och pendel',
+      'Vågor, ljud och Dopplereffekten',
     ],
-    'Elektromagnetism och induktion': [
-      'Magnetfält & elektriska laddningars rörelse i fält',
-      'Elektromagnetisk induktion',
-      'Växelström, generatorer & transformatorer',
+    Elektromagnetism: [
+      'Magnetfält och magnetisk kraft',
+      'Induktion och transformator',
     ],
-    'Kvantfysik och relativitet': [
-      'Fotoelektrisk effekt, fotoner & våg-partikeldualism',
-      'Atomers elektronstruktur & spektra',
-      'Speciella relativitetsteorin',
+    'Ljus och optik': [
+      'Brytning och totalreflektion',
+      'Interferens och gitter',
     ],
-    'Astrofysik och kosmologi': [
-      'Temperaturstrålning & jordens strålningsbalans',
-      'Stjärnors strålning & undersökningsmetoder',
-      'Universums utveckling, stjärnbildning & exoplaneter',
-    ],
-    'Fysikens karaktär och arbetsmetoder': [
-      'Mätosäkerhet, felberäkningar & regressionsanalys',
-      'Modeller, experiment & fysiken i omvärlden',
+    'Kvant- och atomfysik': [
+      'Fotoner och fotoelektriska effekten',
+      'Atomfysik och spektra',
+      'Relativitetsteori',
     ],
   },
 };
 
 const GENERIC_TOPIC_SUBTOPICS: Record<string, string[]> = {
   'Rörelse och krafter': [
-    'Likformig & likformigt accelererad rörelse',
-    'Newtons lagar, tyngd & friktion',
-    'Rörelsemängd & impuls',
-    'Vridmoment & statisk jämvikt',
-    'Tryck, Arkimedes princip & allmänna gaslagen',
+    'Likformig och likformigt föränderlig rörelse',
+    'Newtons lagar och krafter',
+    'Rörelsemängd och impuls',
+    'Tryck och Arkimedes princip',
   ],
-  'Energi och energiresurser': [
-    'Arbete, effekt & verkningsgrad',
-    'Kinetisk, potentiell & mekanisk energi',
-    'Energikällor, lagring & hållbar utveckling',
+  'Energi och arbete': [
+    'Mekaniskt arbete och effekt',
+    'Kinetisk och potentiell energi',
   ],
   Termodynamik: [
-    'Termisk energi, värme & temperatur',
-    'Fasomvandlingar & värmeutbyte',
+    'Värmekapacitet och fasövergångar',
+    'Ideala gaslagen',
   ],
-  Elektricitet: [
-    'Elektrisk laddning & homogena elektriska fält',
-    'Spänning, ström, resistans & elektriska kretsar',
-    'Elektrisk effekt, energi & polspänning',
-    'Elektromagnetiska spektrumet',
+  'Ellära och likströmskretsar': [
+    'Elektriska fält och laddning',
+    'Ohms lag och likströmskretsar',
   ],
-  'Atom- och kärnfysik': [
-    'Standardmodellen & materiens byggstenar',
-    'Radioaktivt sönderfall, halveringstid & aktivitet',
-    'Kärnreaktioner, bindningsenergi & stråldos',
+  'Kärnfysik och strålning': [
+    'Radioaktivt sönderfall och halveringstid',
+    'Kärnenergi och strålningsdos',
   ],
-  'Rörelse och krafter i två dimensioner': [
-    'Kaströrelse & tvådimensionell rörelse i fält',
-    'Centralrörelse & gravitationsfält',
+  'Klimat och vetenskaplig metod': [
+    'Strålningsbalans och klimat',
+    'Mätosäkerhet, enheter och prefix',
+  ],
+  'Kaströrelse och centralrörelse': [
+    'Kaströrelse',
+    'Centralrörelse och gravitation',
+    'Vridmoment och jämvikt',
   ],
   'Svängningar och vågor': [
-    'Harmonisk svängning & resonans',
-    'Vågutbredning, brytning, diffraktion & interferens',
-    'Akustik & tekniska vågtillämpningar',
+    'Harmonisk svängning och pendel',
+    'Vågor, ljud och Dopplereffekten',
   ],
-  'Elektromagnetism och induktion': [
-    'Magnetfält & elektriska laddningars rörelse i fält',
-    'Elektromagnetisk induktion',
-    'Växelström, generatorer & transformatorer',
+  Elektromagnetism: [
+    'Magnetfält och magnetisk kraft',
+    'Induktion och transformator',
   ],
-  'Kvantfysik och relativitet': [
-    'Fotoelektrisk effekt, fotoner & våg-partikeldualism',
-    'Atomers elektronstruktur & spektra',
-    'Speciella relativitetsteorin',
+  'Ljus och optik': [
+    'Brytning och totalreflektion',
+    'Interferens och gitter',
   ],
-  'Astrofysik och kosmologi': [
-    'Temperaturstrålning & jordens strålningsbalans',
-    'Stjärnors strålning & undersökningsmetoder',
-    'Universums utveckling, stjärnbildning & exoplaneter',
-  ],
-  'Fysikens karaktär och arbetsmetoder': [
-    'Mätosäkerhet, enhetsanalys & grafer',
-    'Mätosäkerhet, felberäkningar & regressionsanalys',
-    'Modeller, experiment & fysiken i omvärlden',
+  'Kvant- och atomfysik': [
+    'Fotoner och fotoelektriska effekten',
+    'Atomfysik och spektra',
+    'Relativitetsteori',
   ],
 };
 
 /**
- * Returnerar momenten för ett givet ämnesområde och kurs (Gy25).
+ * Returnerar momenten för ett givet ämnesområde och kurs.
  */
 export function getSubtopicsForTopic(
   topic: string,
@@ -178,7 +159,7 @@ export function getSubtopicsForTopic(
 function classifyTaskText(
   task: Pick<
     MathTask,
-    'course' | 'topic' | 'subtopic' | 'prompt' | 'solution' | 'shortAnswer'
+    'course' | 'topic' | 'prompt' | 'solution' | 'shortAnswer'
   >,
   allowedSet?: Set<string>
 ): string {
@@ -188,239 +169,180 @@ function classifyTaskText(
   const isAllowed = (candidate: string) =>
     !allowedSet || allowedSet.has(candidate);
 
-  // --- RÖRELSE OCH KRAFTER I TVÅ DIMENSIONER (Fysik 2) ---
-  if (topicLower.includes('två dimensioner')) {
+  // --- RÖRELSE OCH KRAFTER ---
+  if (topicLower.includes('rörelse och krafter')) {
     if (
-      isAllowed('Centralrörelse & gravitationsfält') &&
-      /\b(?:centralrörelse|centripetal|cirkulär|kurva|krökningsradie|vinkelhastighet|loop|gravitation|satellit|omloppstid|banfart|kepler|planet|flykthastighet)\b/.test(
+      isAllowed('Rörelsemängd och impuls') &&
+      /\b(?:rörelsemängd|impuls|stöt|kollision|rekyl)/.test(text)
+    ) {
+      return 'Rörelsemängd och impuls';
+    }
+    if (
+      isAllowed('Tryck och Arkimedes princip') &&
+      /\b(?:tryck|densitet|arkimedes|lyftkraft|vätsk|pascal|barometer|flyter|sjunker)/.test(
         text
       )
     ) {
-      return 'Centralrörelse & gravitationsfält';
+      return 'Tryck och Arkimedes princip';
     }
-    return 'Kaströrelse & tvådimensionell rörelse i fält';
+    if (
+      isAllowed('Newtons lagar och krafter') &&
+      /\b(?:kraft|friktion|normalkraft|tyngdkraft|fjäder|hooke|newton|resultant|lutande plan|spännkraft)/.test(
+        text
+      )
+    ) {
+      return 'Newtons lagar och krafter';
+    }
+    return 'Likformig och likformigt föränderlig rörelse';
   }
 
-  // --- RÖRELSE OCH KRAFTER (Fysik 1b) ---
-  if (topicLower.includes('rörelse') || topicLower.includes('kraft')) {
+  // --- ENERGI OCH ARBETE ---
+  if (topicLower.includes('energi och arbete')) {
     if (
-      isAllowed('Vridmoment & statisk jämvikt') &&
-      /\b(?:vridmoment|momentjämvikt|hävarm|planka|tyngdpunkt|vippa)\b/.test(
+      isAllowed('Mekaniskt arbete och effekt') &&
+      /\b(?:arbete|effekt|verkningsgrad|watt|kilowatt|megawatt|kran|motor|hiss)/.test(
         text
       )
     ) {
-      return 'Vridmoment & statisk jämvikt';
+      return 'Mekaniskt arbete och effekt';
     }
-    if (
-      isAllowed('Rörelsemängd & impuls') &&
-      /\b(?:rörelsemängd|impuls|stöt|kollision)\b/.test(text)
-    ) {
-      return 'Rörelsemängd & impuls';
-    }
-    if (
-      isAllowed('Tryck, Arkimedes princip & allmänna gaslagen') &&
-      /\b(?:tryck|vätsketryck|arkimedes|lyftkraft|densitet|undanträngd|pascal|allmänna gaslagen|ideala gaslagen|ideal gas|gastryck|gasbehållare|boyle|charles|mol)\b/.test(
-        text
-      )
-    ) {
-      return 'Tryck, Arkimedes princip & allmänna gaslagen';
-    }
-    if (
-      isAllowed('Newtons lagar, tyngd & friktion') &&
-      /\b(?:newton|friktion|normalkraft|tyngd|tyngdkraft|tyngdacceleration|motkraft|dragkraft|spännkraft|kraftresultant|kraftdiagram|fjäderkraft|hooke)\b/.test(
-        text
-      )
-    ) {
-      return 'Newtons lagar, tyngd & friktion';
-    }
-    return 'Likformig & likformigt accelererad rörelse';
+    return 'Kinetisk och potentiell energi';
   }
 
-  // --- ENERGI OCH ENERGIRESURSER (Fysik 1b) ---
-  if (topicLower.includes('energi')) {
-    if (
-      isAllowed('Energikällor, lagring & hållbar utveckling') &&
-      /\b(?:energikälla|förnybar|kärnkraft|vattenkraft|vindkraft|solcell|energilagring|batterilagring|klimat|hållbar|fossila)\b/.test(
-        text
-      )
-    ) {
-      return 'Energikällor, lagring & hållbar utveckling';
-    }
-    if (
-      isAllowed('Kinetisk, potentiell & mekanisk energi') &&
-      /\b(?:kinetisk|potentiell|mekanisk energi|rörelseenergi|lägesenergi|fjäderenergi|energiprincipen)\b/.test(
-        text
-      )
-    ) {
-      return 'Kinetisk, potentiell & mekanisk energi';
-    }
-    return 'Arbete, effekt & verkningsgrad';
-  }
-
-  // --- TERMODYNAMIK (Fysik 1b) ---
+  // --- TERMODYNAMIK ---
   if (topicLower.includes('termodynamik')) {
     if (
-      isAllowed('Fasomvandlingar & värmeutbyte') &&
-      /\b(?:smält|ångbildning|fasomvandling|fasövergång|isbit|kokning|kondensation|kalorimet|värmeutbyte)\b/.test(
+      isAllowed('Ideala gaslagen') &&
+      /\b(?:gas|ideala gaslagen|tryck|volym|mol|kelvin|kolv|behållare|inre energi|tillståndsekvation)/.test(
         text
       )
     ) {
-      return 'Fasomvandlingar & värmeutbyte';
+      return 'Ideala gaslagen';
     }
-    return 'Termisk energi, värme & temperatur';
+    return 'Värmekapacitet och fasövergångar';
   }
 
-  // --- ELEKTROMAGNETISM OCH INDUKTION (Fysik 2) ---
+  // --- ELLÄRA OCH LIKSTRÖMSKRETSAR ---
+  if (topicLower.includes('ellära') || topicLower.includes('likström')) {
+    if (
+      isAllowed('Elektriska fält och laddning') &&
+      /\b(?:laddning|coulomb|elektriskt fält|elektriska fält|fältstyrka|elementarladdning|plattor|kondensator|elektron)/.test(
+        text
+      )
+    ) {
+      return 'Elektriska fält och laddning';
+    }
+    return 'Ohms lag och likströmskretsar';
+  }
+
+  // --- KÄRNFYSIK OCH STRÅLNING ---
+  if (topicLower.includes('kärnfysik')) {
+    if (
+      isAllowed('Kärnenergi och strålningsdos') &&
+      /\b(?:massdefekt|bindningsenergi|fission|fusion|gray|sievert|absorberad dos|ekvivalent dos|strålningsdos|mev|kärnenergi|kärnreaktion)/.test(
+        text
+      )
+    ) {
+      return 'Kärnenergi och strålningsdos';
+    }
+    return 'Radioaktivt sönderfall och halveringstid';
+  }
+
+  // --- KLIMAT OCH VETENSKAPLIG METOD ---
+  if (topicLower.includes('klimat') || topicLower.includes('metod')) {
+    if (
+      isAllowed('Mätosäkerhet, enheter och prefix') &&
+      /\b(?:mätosäkerhet|värdesiffr|gällande siffr|prefix|si-enhet|grundpotensform|tiopotens|modell)/.test(
+        text
+      )
+    ) {
+      return 'Mätosäkerhet, enheter och prefix';
+    }
+    return 'Strålningsbalans och klimat';
+  }
+
+  // --- KASTRÖRELSE OCH CENTRALRÖRELSE ---
   if (
-    topicLower.includes('elektromagnetism') ||
-    topicLower.includes('induktion')
+    topicLower.includes('kaströrelse') ||
+    topicLower.includes('centralrörelse')
   ) {
     if (
-      isAllowed('Växelström, generatorer & transformatorer') &&
-      /\b(?:transformator|växelström|växelspänning|effektivvärde|primärspole|sekundärspole|generator)\b/.test(
+      isAllowed('Vridmoment och jämvikt') &&
+      /\b(?:vridmoment|hävarmsprincip|jämvikt|tyngdpunkt|kraftmoment|hävstång)/.test(
         text
       )
     ) {
-      return 'Växelström, generatorer & transformatorer';
+      return 'Vridmoment och jämvikt';
     }
     if (
-      isAllowed('Elektromagnetisk induktion') &&
-      /\b(?:induktion|inducerad|faraday|lenz|magnetiskt flöde|flödesförändring)\b/.test(
+      isAllowed('Centralrörelse och gravitation') &&
+      /\b(?:centralrörelse|centripetal|cirkulär|kurva|satellit|planet|gravitation|omloppstid|banhastighet)/.test(
         text
       )
     ) {
-      return 'Elektromagnetisk induktion';
+      return 'Centralrörelse och gravitation';
     }
-    return 'Magnetfält & elektriska laddningars rörelse i fält';
+    return 'Kaströrelse';
   }
 
-  // --- ELEKTRICITET (Fysik 1b – utan magnetism i Gy25) ---
-  if (topicLower.includes('elektricitet')) {
+  // --- SVÄNGNINGAR OCH VÅGOR ---
+  if (topicLower.includes('svängningar') || topicLower.includes('vågor')) {
     if (
-      isAllowed('Elektromagnetiska spektrumet') &&
-      /\b(?:elektromagnetiska spektrumet|spektrum|radiovåg|mikrovåg|infraröd|ultraviolett|röntgenstrålning)\b/.test(
+      isAllowed('Harmonisk svängning och pendel') &&
+      /\b(?:pendel|fjäderkonstant|harmonisk|svängningstid|amplitud|svängning|resonans)/.test(
         text
       )
     ) {
-      return 'Elektromagnetiska spektrumet';
+      return 'Harmonisk svängning och pendel';
     }
-    if (
-      isAllowed('Elektrisk effekt, energi & polspänning') &&
-      /\b(?:effekt|polspänning|inre resistans|elektromotorisk|ems|kilowattimme|kwh)\b/.test(
-        text
-      )
-    ) {
-      return 'Elektrisk effekt, energi & polspänning';
-    }
-    if (
-      isAllowed('Elektrisk laddning & homogena elektriska fält') &&
-      /\b(?:coulomb|fältstyrka|laddning|elementarladdning|homogent elektriskt fält|elektriskt fält|plattkondensator)\b/.test(
-        text
-      )
-    ) {
-      return 'Elektrisk laddning & homogena elektriska fält';
-    }
-    return 'Spänning, ström, resistans & elektriska kretsar';
+    return 'Vågor, ljud och Dopplereffekten';
   }
 
-  // --- ATOM- OCH KÄRNFYSIK (Fysik 1b) ---
-  if (topicLower.includes('atom') || topicLower.includes('kärn')) {
+  // --- ELEKTROMAGNETISM ---
+  if (topicLower.includes('elektromagnetism')) {
     if (
-      isAllowed('Standardmodellen & materiens byggstenar') &&
-      /\b(?:standardmodell|kvark|lepton|boson|hadron|elementarpartikel|antimateria|neutrino)\b/.test(
+      isAllowed('Induktion och transformator') &&
+      /\b(?:induktion|inducera|flöde|lenz|faraday|transformator|generator|växelström|effektivvärde|toppvärde)/.test(
         text
       )
     ) {
-      return 'Standardmodellen & materiens byggstenar';
+      return 'Induktion och transformator';
     }
-    if (
-      isAllowed('Kärnreaktioner, bindningsenergi & stråldos') &&
-      /\b(?:massdefekt|massaenergiekvivalens|bindningsenergi|kärnreaktion|fission|fusion|kärnklyvning|stråldos|absorberad dos|ekvivalent dos|sievert|gray)\b/.test(
-        text
-      )
-    ) {
-      return 'Kärnreaktioner, bindningsenergi & stråldos';
-    }
-    return 'Radioaktivt sönderfall, halveringstid & aktivitet';
+    return 'Magnetfält och magnetisk kraft';
   }
 
-  // --- SVÄNGNINGAR OCH VÅGOR (Fysik 2) ---
-  if (topicLower.includes('svängning') || topicLower.includes('våg')) {
+  // --- LJUS OCH OPTIK ---
+  if (topicLower.includes('optik') || topicLower.includes('ljus')) {
     if (
-      isAllowed('Akustik & tekniska vågtillämpningar') &&
-      /\b(?:akustik|ljud|decibel|ljudnivå|doppler|ultraljud|resonanslåda)\b/.test(
+      isAllowed('Interferens och gitter') &&
+      /\b(?:interferens|gitter|dubbelspalt|gitterkonstant|maximum|minimum|diffraktion|böjning)/.test(
         text
       )
     ) {
-      return 'Akustik & tekniska vågtillämpningar';
+      return 'Interferens och gitter';
     }
-    if (
-      isAllowed('Vågutbredning, brytning, diffraktion & interferens') &&
-      /\b(?:gitter|brytning|interferens|diffraktion|dubbelspalt|laser|våglängd|totalreflektion|snell)\b/.test(
-        text
-      )
-    ) {
-      return 'Vågutbredning, brytning, diffraktion & interferens';
-    }
-    return 'Harmonisk svängning & resonans';
+    return 'Brytning och totalreflektion';
   }
 
-  // --- KVANTFYSIK OCH RELATIVITET (Fysik 2) ---
-  if (topicLower.includes('kvant') || topicLower.includes('relativitet')) {
+  // --- KVANT- OCH ATOMFYSIK ---
+  if (topicLower.includes('kvant') || topicLower.includes('atom')) {
     if (
-      isAllowed('Speciella relativitetsteorin') &&
-      /\b(?:relativitet|lorentzfaktor|tidsdilatation|längdkontraktion|egentid|ljusets hastighet|relativistisk)\b/.test(
+      isAllowed('Relativitetsteori') &&
+      /\b(?:relativitet|tidsdilatation|längdkontraktion|lorentz|vilomassa|ljushastighet|relativistisk)/.test(
         text
       )
     ) {
-      return 'Speciella relativitetsteorin';
+      return 'Relativitetsteori';
     }
     if (
-      isAllowed('Atomers elektronstruktur & spektra') &&
-      /\b(?:elektronstruktur|energinivå|spektra|spektrum|emissionsspektrum|absorptionsspektrum|bohr|kvanttal)\b/.test(
+      isAllowed('Atomfysik och spektra') &&
+      /\b(?:energinivå|spektr|emission|absorption|vätets|bohr|jonisation|de broglie|materievåg)/.test(
         text
       )
     ) {
-      return 'Atomers elektronstruktur & spektra';
+      return 'Atomfysik och spektra';
     }
-    return 'Fotoelektrisk effekt, fotoner & våg-partikeldualism';
-  }
-
-  // --- ASTROFYSIK OCH KOSMOLOGI (Fysik 2) ---
-  if (topicLower.includes('astro') || topicLower.includes('kosmologi')) {
-    if (
-      isAllowed('Temperaturstrålning & jordens strålningsbalans') &&
-      /\b(?:temperaturstrålning|strålningsbalans|växthuseffekt|albedo|solarkonstant|stefan-boltzmann|wien)\b/.test(
-        text
-      )
-    ) {
-      return 'Temperaturstrålning & jordens strålningsbalans';
-    }
-    if (
-      isAllowed('Universums utveckling, stjärnbildning & exoplaneter') &&
-      /\b(?:exoplanet|stjärnbildning|stjärnutveckling|rödförskjutning|hubble|kosmologi|big bang|bakgrundsstrålning|supernova|vit dvärg|svart hål|galax)\b/.test(
-        text
-      )
-    ) {
-      return 'Universums utveckling, stjärnbildning & exoplaneter';
-    }
-    return 'Stjärnors strålning & undersökningsmetoder';
-  }
-
-  // --- FYSIKENS KARAKTÄR OCH ARBETSMETODER (Fysik 1b & Fysik 2) ---
-  if (topicLower.includes('karaktär') || topicLower.includes('arbetsmetoder')) {
-    if (
-      isAllowed('Modeller, experiment & fysiken i omvärlden') &&
-      /\b(?:modell|hypotes|experiment|undersökning|etik|hållbar|omvärld|argumentation|vetenskaplig)\b/.test(
-        text
-      )
-    ) {
-      return 'Modeller, experiment & fysiken i omvärlden';
-    }
-    if (isAllowed('Mätosäkerhet, felberäkningar & regressionsanalys')) {
-      return 'Mätosäkerhet, felberäkningar & regressionsanalys';
-    }
-    return 'Mätosäkerhet, enhetsanalys & grafer';
+    return 'Fotoner och fotoelektriska effekten';
   }
 
   return topic || 'Allmänt';
@@ -436,23 +358,21 @@ export function getTaskSubtopic(
     'course' | 'topic' | 'subtopic' | 'prompt' | 'solution' | 'shortAnswer'
   >
 ): string {
-  const resolvedCourse = task.course || DEFAULT_COURSE;
   const topic = (task.topic ?? '').trim();
   const explicit = (task.subtopic ?? '').trim();
-  const courseAllowed = COURSE_TOPIC_SUBTOPICS[resolvedCourse]?.[topic];
+  const courseAllowed = task.course
+    ? COURSE_TOPIC_SUBTOPICS[task.course]?.[topic]
+    : undefined;
 
   if (courseAllowed && courseAllowed.length > 0) {
     if (explicit && courseAllowed.includes(explicit)) {
       return explicit;
     }
     const allowedSet = new Set(courseAllowed);
-    const classified = classifyTaskText(
-      { ...task, course: resolvedCourse },
-      allowedSet
-    );
+    const classified = classifyTaskText(task, allowedSet);
     return allowedSet.has(classified) ? classified : courseAllowed[0];
   }
 
   if (explicit) return explicit;
-  return classifyTaskText({ ...task, course: resolvedCourse });
+  return classifyTaskText(task);
 }

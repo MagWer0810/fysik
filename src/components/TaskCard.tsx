@@ -111,18 +111,16 @@ export function matchesTaskSearch(task: MathTask, rawQuery: string): boolean {
 
 const INSERT_SNIPPETS: Array<{ label: string; value: string; title?: string }> =
   [
-    { label: '·10^', value: '·10^', title: 'Tiopotens' },
     { label: '°', value: '°', title: 'Gradtecken' },
     { label: '√', value: '√', title: 'Kvadratrot' },
     { label: 'π', value: 'π', title: 'Pi' },
     { label: '±', value: '±', title: 'Plus/minus' },
     { label: '^', value: '^', title: 'Exponent' },
-    { label: 'Δ', value: 'Δ', title: 'Ändring / skillnad (Delta)' },
-    { label: 'λ', value: 'λ', title: 'Våglängd (lambda)' },
-    { label: 'μ', value: 'μ', title: 'Mikro / friktionstal (my)' },
-    { label: 'Ω', value: 'Ω', title: 'Ohm' },
-    { label: 'ρ', value: 'ρ', title: 'Densitet / resistivitet (rho)' },
-    { label: '°C', value: '°C', title: 'Grader Celsius' },
+    { label: '∞', value: '∞', title: 'Oändligheten' },
+    { label: '⇒', value: '⇒', title: 'Implikation (medför)' },
+    { label: '⇐', value: '⇐', title: 'Implikation (följer av)' },
+    { label: '⇔', value: '⇔', title: 'Ekvivalens' },
+    { label: 'Saknar lösning', value: 'Saknar lösning' },
   ];
 
 // ============================================================================
@@ -561,9 +559,7 @@ function evaluateCalculatorExpression(
       return inner;
     }
 
-    const numMatch = prepared
-      .slice(pos)
-      .match(/^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/);
+    const numMatch = prepared.slice(pos).match(/^\d+(?:\.\d+)?/);
     if (numMatch) {
       pos += numMatch[0].length;
       return Number(numMatch[0]);
@@ -1019,7 +1015,7 @@ export function buildProofChecklist(task: MathTask): string[] {
 function normalizeArrowsAndSymbols(raw: string): string {
   let s = raw.trim();
 
-  s = s.replace(/\$/g, '').replace(/\\[()[\]]/g, '');
+  s = s.replace(/\$/g, '');
   s = s.replace(/\{\s*,\s*\}/g, ',');
   s = s.replace(/\u02C6/g, '^');
 
@@ -1264,7 +1260,7 @@ function normalizeMathCore(raw: string): string {
 }
 
 const MULTI_CHAR_UNIT_RE =
-  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|m\/s\^2|m\/s2|n\/m|n·m|kwh|mwh|wh|gev|mev|kev|ev|kpa|mpa|hpa|pa|mbar|bar|kohm|mohm|ohm|kω|mω|ω|gbq|mbq|kbq|bq|msv|µsv|usv|sv|mgy|gy|ghz|mhz|khz|hz|kn|mn|n|mj|kj|j|gw|mw|kw|w|kv|mv|v|µa|ua|ma|a|µc|uc|mc|c|mt|t|k|µm|um|nm|db|mol|cd|u|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille)$/;
+  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille)$/;
 
 function canonicalizeUnit(unit: string): string {
   switch (unit) {
@@ -1430,110 +1426,14 @@ function canonicalizeUnit(unit: string): string {
     case 'grader':
     case 'grad':
       return '°';
-      case 'radianer':
-        return 'rad';
-      case 'procent':
-        return '%';
-      case 'm/s2':
-        return 'm/s^2';
-      case 'ohm':
-        return 'ω';
-      case 'kohm':
-        return 'kω';
-      case 'mohm':
-        return 'mω';
-      case 'um':
-        return 'µm';
-      case 'ua':
-        return 'µa';
-      case 'uc':
-        return 'µc';
-      case 'usv':
-        return 'µsv';
-      default:
-        return unit;
-    }
+    case 'radianer':
+      return 'rad';
+    case 'procent':
+      return '%';
+    default:
+      return unit;
   }
-  
-  const PHYSICS_UNIT_CONVERSIONS: Record<
-    string,
-    { baseUnit: string; factor: number }
-  > = {
-    nm: { baseUnit: 'm', factor: 1e-9 },
-    'µm': { baseUnit: 'm', factor: 1e-6 },
-    mm: { baseUnit: 'm', factor: 1e-3 },
-    cm: { baseUnit: 'm', factor: 1e-2 },
-    dm: { baseUnit: 'm', factor: 1e-1 },
-    m: { baseUnit: 'm', factor: 1 },
-    km: { baseUnit: 'm', factor: 1e3 },
-    mg: { baseUnit: 'kg', factor: 1e-6 },
-    g: { baseUnit: 'kg', factor: 1e-3 },
-    hg: { baseUnit: 'kg', factor: 1e-1 },
-    kg: { baseUnit: 'kg', factor: 1 },
-    ton: { baseUnit: 'kg', factor: 1e3 },
-    sek: { baseUnit: 'sek', factor: 1 },
-    min: { baseUnit: 'sek', factor: 60 },
-    tim: { baseUnit: 'sek', factor: 3600 },
-    'm/s': { baseUnit: 'm/s', factor: 1 },
-    'km/h': { baseUnit: 'm/s', factor: 1 / 3.6 },
-    n: { baseUnit: 'n', factor: 1 },
-    kn: { baseUnit: 'n', factor: 1e3 },
-    mn: { baseUnit: 'n', factor: 1e6 },
-    j: { baseUnit: 'j', factor: 1 },
-    kj: { baseUnit: 'j', factor: 1e3 },
-    mj: { baseUnit: 'j', factor: 1e6 },
-    wh: { baseUnit: 'j', factor: 3.6e3 },
-    kwh: { baseUnit: 'j', factor: 3.6e6 },
-    mwh: { baseUnit: 'j', factor: 3.6e9 },
-    ev: { baseUnit: 'ev', factor: 1 },
-    kev: { baseUnit: 'ev', factor: 1e3 },
-    mev: { baseUnit: 'ev', factor: 1e6 },
-    gev: { baseUnit: 'ev', factor: 1e9 },
-    w: { baseUnit: 'w', factor: 1 },
-    kw: { baseUnit: 'w', factor: 1e3 },
-    mw: { baseUnit: 'w', factor: 1e6 },
-    gw: { baseUnit: 'w', factor: 1e9 },
-    pa: { baseUnit: 'pa', factor: 1 },
-    hpa: { baseUnit: 'pa', factor: 1e2 },
-    kpa: { baseUnit: 'pa', factor: 1e3 },
-    mpa: { baseUnit: 'pa', factor: 1e6 },
-    mbar: { baseUnit: 'pa', factor: 1e2 },
-    bar: { baseUnit: 'pa', factor: 1e5 },
-    c: { baseUnit: 'c', factor: 1 },
-    mc: { baseUnit: 'c', factor: 1e-3 },
-    'µc': { baseUnit: 'c', factor: 1e-6 },
-    v: { baseUnit: 'v', factor: 1 },
-    mv: { baseUnit: 'v', factor: 1e-3 },
-    kv: { baseUnit: 'v', factor: 1e3 },
-    a: { baseUnit: 'a', factor: 1 },
-    ma: { baseUnit: 'a', factor: 1e-3 },
-    'µa': { baseUnit: 'a', factor: 1e-6 },
-    'ω': { baseUnit: 'ω', factor: 1 },
-    'kω': { baseUnit: 'ω', factor: 1e3 },
-    'mω': { baseUnit: 'ω', factor: 1e6 },
-    t: { baseUnit: 't', factor: 1 },
-    mt: { baseUnit: 't', factor: 1e-3 },
-    hz: { baseUnit: 'hz', factor: 1 },
-    khz: { baseUnit: 'hz', factor: 1e3 },
-    mhz: { baseUnit: 'hz', factor: 1e6 },
-    ghz: { baseUnit: 'hz', factor: 1e9 },
-    bq: { baseUnit: 'bq', factor: 1 },
-    kbq: { baseUnit: 'bq', factor: 1e3 },
-    mbq: { baseUnit: 'bq', factor: 1e6 },
-    gbq: { baseUnit: 'bq', factor: 1e9 },
-    gy: { baseUnit: 'gy', factor: 1 },
-    mgy: { baseUnit: 'gy', factor: 1e-3 },
-    sv: { baseUnit: 'sv', factor: 1 },
-    msv: { baseUnit: 'sv', factor: 1e-3 },
-    'µsv': { baseUnit: 'sv', factor: 1e-6 },
-  };
-  
-  function getPhysicsUnitInfo(unit: string): {
-    baseUnit: string;
-    factor: number;
-  } {
-    return PHYSICS_UNIT_CONVERSIONS[unit] ?? { baseUnit: unit, factor: 1 };
-  }
+}
 
 function areUnitsCompatible(studentUnit: string, facitUnit: string): boolean {
   if (!studentUnit || !facitUnit || studentUnit === facitUnit) {
@@ -1991,22 +1891,12 @@ function areAlgebraicallyEquivalent(
 }
 
 function getNumericTolerance(facitExpr: string, facitNum: number): number {
-  if (facitNum === 0) return 1e-9;
-
   let halfUlp = 0;
-  const sciDecMatch = facitExpr
-    .trim()
-    .match(/^-?\d+\.(\d+)(?:[eE]([+-]?\d+))?$/);
-  if (sciDecMatch) {
-    const decimals = sciDecMatch[1].length;
-    const exp = sciDecMatch[2] ? Number(sciDecMatch[2]) : 0;
-    halfUlp = 0.5 * Math.pow(10, exp - decimals);
+  const decMatch = facitExpr.trim().match(/^-?\d+\.(\d+)$/);
+  if (decMatch) {
+    halfUlp = 0.5 * Math.pow(10, -decMatch[1].length);
   }
-
-  const isDecimalOrSci =
-    Boolean(sciDecMatch) || /[eE]|·10\^|\*10\^/.test(facitExpr);
-  const relTol = Math.abs(facitNum) * (isDecimalOrSci ? 0.015 : 0.005);
-  return Math.max(relTol, halfUlp);
+  return Math.max(1e-4, Math.abs(facitNum) * 1e-3, halfUlp);
 }
 
 function extractSubItemValues(multiNormalized: string): string[] | null {
@@ -2091,33 +1981,16 @@ function areSingleMathItemsEquivalent(
     };
   }
 
-  const studentVal = stripOuterParens(studentWU.value);
-  const facitVal = stripOuterParens(facitWU.value);
-  const studentValNum = tryEvalSimpleNumeric(studentVal);
-  const facitValNum = tryEvalSimpleNumeric(facitVal);
-
   if (!areUnitsCompatible(studentWU.unit, facitWU.unit)) {
-    if (
-      studentWU.unit &&
-      facitWU.unit &&
-      studentValNum !== null &&
-      facitValNum !== null
-    ) {
-      const sInfo = getPhysicsUnitInfo(studentWU.unit);
-      const fInfo = getPhysicsUnitInfo(facitWU.unit);
-      if (sInfo.baseUnit === fInfo.baseUnit) {
-        const diff = Math.abs(
-          studentValNum * sInfo.factor - facitValNum * fInfo.factor
-        );
-        const tol = getNumericTolerance(facitVal, facitValNum) * fInfo.factor;
-        if (diff <= tol) return true;
-      }
-    }
     return false;
   }
 
+  const studentVal = stripOuterParens(studentWU.value);
+  const facitVal = stripOuterParens(facitWU.value);
   if (studentVal === facitVal) return true;
 
+  const studentValNum = tryEvalSimpleNumeric(studentVal);
+  const facitValNum = tryEvalSimpleNumeric(facitVal);
   if (studentValNum !== null && facitValNum !== null) {
     const diff = Math.abs(studentValNum - facitValNum);
     const tol = getNumericTolerance(facitVal, facitValNum);
@@ -2286,220 +2159,7 @@ function extractStudentSubSegments(studentRaw: string): string[] {
 
   return segments;
 }
-const INLINE_MEASUREMENT_RE =
-  /([+-]?\d+(?:\.\d+)?)\s*(kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|m\/s\^2|m\/s2|m\/s²|m\/sek|m\/s|km\/h|km\/tim|rad\/s|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|g\/cm³|kg\/m\^3|kg\/m3|kg\/m³|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|millimeter|centimeter|decimeter|kilometer|meter|µm|um|nm|mm|cm|dm|km|mil|å|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|u|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|kwh|mwh|wh|gev|mev|kev|ev|kpa|mpa|hpa|pa|mbar|bar|kohm|mohm|ohm|kω|mω|ω|gbq|mbq|kbq|bq|msv|µsv|usv|sv|mgy|gy|ghz|mhz|khz|hz|kn|mn|n|mj|kj|j|gw|mw|kw|wb|w|kv|mv|v|µa|ua|ma|a|µc|uc|mc|c|mt|t|k|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille|g|s|h)(?=$|[\s.,;:!?()[\]=≈+\-*/<>])/gi;
 
-interface ExtractedMeasurement {
-  num: number;
-  numStr: string;
-  unit: string;
-  start: number;
-  end: number;
-  inParens: boolean;
-}
-
-function normalizeProseUnit(rawUnit: string): string {
-  const lower = rawUnit.toLowerCase().replace(/^µ/, 'u');
-  if (lower === 'h') return 'tim';
-  if (lower === 's' || lower === 'sekunder') return 'sek';
-  if (lower === 'm/sek') return 'm/s';
-  if (lower === 'km/tim') return 'km/h';
-  if (lower === 'm/s2' || lower === 'm/s²') return 'm/s^2';
-  if (lower === 'g/cm³') return 'g/cm^3';
-  if (lower === 'kg/m³') return 'kg/m^3';
-  if (lower === 'ohm') return 'ω';
-  if (lower === 'kohm') return 'kω';
-  if (lower === 'mohm') return 'mω';
-  return canonicalizeUnit(lower);
-}
-
-function extractProseMeasurements(
-  normalizedText: string
-): ExtractedMeasurement[] {
-  const results: ExtractedMeasurement[] = [];
-  INLINE_MEASUREMENT_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-
-  while ((m = INLINE_MEASUREMENT_RE.exec(normalizedText)) !== null) {
-    const numStr = m[1];
-    const num = Number(numStr);
-    if (!Number.isFinite(num)) continue;
-
-    let depth = 0;
-    for (let i = 0; i < m.index; i++) {
-      if (normalizedText[i] === '(') depth++;
-      else if (normalizedText[i] === ')') depth = Math.max(0, depth - 1);
-    }
-
-    results.push({
-      num,
-      numStr,
-      unit: normalizeProseUnit(m[2]),
-      start: m.index,
-      end: m.index + m[0].length,
-      inParens: depth > 0,
-    });
-  }
-
-  return results;
-}
-
-function checkProseMeasurementGroups(
-  studentRaw: string,
-  facitRaw: string
-): boolean {
-  const facitNorm = normalizeArrowsAndSymbols(facitRaw)
-    .replace(/(\d),(\d)/g, '$1.$2')
-    .toLowerCase();
-  const studentNorm = normalizeArrowsAndSymbols(studentRaw)
-    .replace(/(\d),(\d)/g, '$1.$2')
-    .toLowerCase();
-
-  // Kräv att facit är en textmening (minst två ord utöver enheter)
-  const proseWords = (facitNorm.match(/[a-zåäö]{3,}/g) ?? []).filter(
-    (w) =>
-      ![
-        'mm',
-        'cm',
-        'dm',
-        'km',
-        'mil',
-        'mg',
-        'hg',
-        'kg',
-        'ton',
-        'ml',
-        'cl',
-        'dl',
-        'sek',
-        'sekunder',
-        'min',
-        'minuter',
-        'tim',
-        'timme',
-        'timmar',
-        'dygn',
-        'kronor',
-        'öre',
-        'grader',
-        'radianer',
-        'procent',
-        'promille',
-        'meter',
-        'centimeter',
-        'millimeter',
-        'kilometer',
-        'gram',
-        'kilogram',
-        'liter',
-        'deciliter',
-        'centiliter',
-        'milliliter',
-        'newton',
-        'joule',
-        'watt',
-        'volt',
-        'ampere',
-        'ohm',
-        'hertz',
-        'pascal',
-        'kelvin',
-        'celsius',
-        'tesla',
-        'weber',
-        'becquerel',
-        'sievert',
-        'gray',
-        'elektronvolt',
-      ].includes(w)
-  );
-  if (proseWords.length < 2) return false;
-
-  const facitMeas = extractProseMeasurements(facitNorm);
-  if (facitMeas.length < 2) return false;
-
-  // Gruppera likvärdiga alternativ (t.ex. "4 km ... (2 km före stugan)" eller "1.65 h = 99 minuter")
-  const groups: Array<Array<{ num: number; numStr: string; unit: string }>> = [
-    [{ num: facitMeas[0].num, numStr: facitMeas[0].numStr, unit: facitMeas[0].unit }],
-  ];
-
-  for (let i = 1; i < facitMeas.length; i++) {
-    const prev = facitMeas[i - 1];
-    const curr = facitMeas[i];
-    const between = facitNorm.slice(prev.end, curr.start);
-
-    const isParenAlt =
-      curr.inParens &&
-      !prev.inParens &&
-      !/[,;]|(?:\boch\b|\bsamt\b)/.test(between);
-    const isEqualityAlt = /^\s*(?:[=≈]|eller|alt\.?)\s*$/.test(between);
-
-    if (isParenAlt || isEqualityAlt) {
-      groups[groups.length - 1].push({
-        num: curr.num,
-        numStr: curr.numStr,
-        unit: curr.unit,
-      });
-    } else {
-      groups.push([
-        { num: curr.num, numStr: curr.numStr, unit: curr.unit },
-      ]);
-    }
-  }
-
-  if (groups.length < 2) return false;
-
-  const studentMeas = extractProseMeasurements(studentNorm);
-  const allStudentNums = Array.from(
-    studentNorm.matchAll(/(?<![a-z0-9_.])([+-]?\d+(?:\.\d+)?)(?![a-z0-9_.])/g)
-  )
-    .map((m) => Number(m[1]))
-    .filter((n) => Number.isFinite(n));
-
-  if (studentMeas.length === 0 && allStudentNums.length < groups.length) {
-    return false;
-  }
-
-  // Kontrollera att eleven inte angett något extra mått med fel värde/enhet
-  if (studentMeas.length > 0) {
-    const allStudentMeasValid = studentMeas.every((sm) =>
-      groups.some((grp) =>
-        grp.some(
-          (alt) =>
-            areUnitsCompatible(sm.unit, alt.unit) &&
-            Math.abs(sm.num - alt.num) <=
-              getNumericTolerance(alt.numStr, alt.num)
-        )
-      )
-    );
-    if (!allStudentMeasValid) return false;
-  }
-
-  // Varje efterfrågad storhet (grupp) måste ha minst en träff i elevsvaret
-  return groups.every((grp) => {
-    const matchedWithUnit = studentMeas.some((sm) =>
-      grp.some(
-        (alt) =>
-          areUnitsCompatible(sm.unit, alt.unit) &&
-          Math.abs(sm.num - alt.num) <=
-            getNumericTolerance(alt.numStr, alt.num)
-      )
-    );
-    if (matchedWithUnit) return true;
-
-    // Tillåt om eleven utelämnat enheten på ett av talen men skrivit rätt siffervärde
-    if (studentMeas.length >= 1) {
-      return allStudentNums.some((n) =>
-        grp.some(
-          (alt) =>
-            Math.abs(n - alt.num) <= getNumericTolerance(alt.numStr, alt.num)
-        )
-      );
-    }
-
-    return false;
-  });
-}
 function checkMultiFactProseAnswer(
   studentRaw: string,
   facitRaw: string
@@ -2931,32 +2591,14 @@ export function checkStudentAnswer(
     }
 
     const unitsCompatible = areUnitsCompatible(studentWU.unit, facitWU.unit);
-    const studentVal = stripOuterParens(studentWU.value);
-    const facitVal = stripOuterParens(facitWU.value);
-    const studentValNum = tryEvalSimpleNumeric(studentVal);
-    const facitValNum = tryEvalSimpleNumeric(facitVal);
-
-    if (
-      !unitsCompatible &&
-      studentWU.unit &&
-      facitWU.unit &&
-      studentValNum !== null &&
-      facitValNum !== null
-    ) {
-      const sInfo = getPhysicsUnitInfo(studentWU.unit);
-      const fInfo = getPhysicsUnitInfo(facitWU.unit);
-      if (sInfo.baseUnit === fInfo.baseUnit) {
-        const diff = Math.abs(
-          studentValNum * sInfo.factor - facitValNum * fInfo.factor
-        );
-        const tol = getNumericTolerance(facitVal, facitValNum) * fInfo.factor;
-        if (diff <= tol) return true;
-      }
-    }
 
     if (unitsCompatible) {
+      const studentVal = stripOuterParens(studentWU.value);
+      const facitVal = stripOuterParens(facitWU.value);
       if (studentVal === facitVal) return true;
 
+      const studentValNum = tryEvalSimpleNumeric(studentVal);
+      const facitValNum = tryEvalSimpleNumeric(facitVal);
       if (studentValNum !== null && facitValNum !== null) {
         const diff = Math.abs(studentValNum - facitValNum);
         const tol = getNumericTolerance(facitVal, facitValNum);
@@ -3023,11 +2665,7 @@ export function checkStudentAnswer(
       if (diff <= tol) return true;
     }
 
-    if (
-      depth === 0 &&
-      (checkMultiFactProseAnswer(studentTrimmed, candidate) ||
-        checkProseMeasurementGroups(studentTrimmed, candidate))
-    ) {
+    if (depth === 0 && checkMultiFactProseAnswer(studentTrimmed, candidate)) {
       return true;
     }
   }
@@ -3433,8 +3071,6 @@ function renderKatexSafe(tex: string, displayMode: boolean): string {
     return katex.renderToString(tex, {
       displayMode,
       throwOnError: false,
-      trust: false,
-      maxExpand: 100,
       strict: false,
     });
   } catch {
@@ -3468,23 +3104,17 @@ function MathText({
     };
 
     let working = cleanedText.replace(
-      /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g,
-      (_match, dollarTex?: string, bracketTex?: string) => {
-        const tex = (dollarTex ?? bracketTex ?? '').trim();
-        return putKatex(
+      /\$\$([\s\S]+?)\$\$/g,
+      (_match, tex: string) =>
+        putKatex(
           inline
-            ? renderKatexSafe(tex, false)
-            : `<div class="my-2 overflow-x-auto">${renderKatexSafe(tex, true)}</div>`
-        );
-      }
+            ? renderKatexSafe(tex.trim(), false)
+            : `<div class="my-2 overflow-x-auto">${renderKatexSafe(tex.trim(), true)}</div>`
+        )
     );
 
-    working = working.replace(
-      /\$([^$\n]+?)\$|\\\(([^\n]+?)\\\)/g,
-      (_match, dollarTex?: string, parenTex?: string) => {
-        const tex = (dollarTex ?? parenTex ?? '').trim();
-        return putKatex(renderKatexSafe(tex, false));
-      }
+    working = working.replace(/\$([^$\n]+?)\$/g, (_match, tex: string) =>
+      putKatex(renderKatexSafe(tex.trim(), false))
     );
 
     working = working
@@ -3533,15 +3163,10 @@ function sanitizeSvgMarkup(rawSvg: string): string {
   return rawSvg
     .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
-    .replace(/<(?:iframe|object|embed|style)\b[\s\S]*?<\/(?:iframe|object|embed|style)>/gi, '')
-    .replace(/<(?:iframe|object|embed)\b[^>]*\/?>/gi, '')
     .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
     .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
     .replace(/\son\w+\s*=\s*[^\s>]+/gi, '')
-    .replace(
-      /(?:href|xlink:href)\s*=\s*(?:"\s*(?:javascript|data):[^"]*"|'\s*(?:javascript|data):[^']*'|[^\s>]*javascript:[^\s>]*)/gi,
-      ''
-    );
+    .replace(/(href|xlink:href)\s*=\s*["']\s*javascript:[^"']*["']/gi, '');
 }
 
 function RawSvgBlock({ rawSvg }: { rawSvg: string }) {
@@ -3703,21 +3328,10 @@ function compileMathFn(expr: string): ((x: number) => number) | null {
       .replace(/([xt]|Math\.PI|Math\.E)([xt(]|Math\.)/g, '$1*$2')
       .replace(/([xt]|Math\.PI|Math\.E)(\d)/g, '$1*$2');
 
-      js = wrapUnaryMinusBeforePow(js.replace(/\^/g, '**'));
+    js = wrapUnaryMinusBeforePow(js.replace(/\^/g, '**'));
 
-      // Tillåt enbart siffror, operatorer, variablerna x/t och godkända Math-funktioner
-      const disallowedChars = js
-        .replace(
-          /\bMath\.(?:asin|acos|atan|sin|cos|tan|sqrt|abs|log10|log|exp|PI|E)\b/g,
-          ''
-        )
-        .replace(/[0-9+\-*/().xt\s]/g, '');
-      if (disallowedChars.length > 0) {
-        return null;
-      }
-  
-      // eslint-disable-next-line no-new-func
-      const rawFn = Function('x', 't', `"use strict"; return (${js});`) as (
+    // eslint-disable-next-line no-new-func
+    const rawFn = Function('x', 't', `"use strict"; return (${js});`) as (
       x: number,
       t: number
     ) => number;
@@ -5835,10 +5449,20 @@ export default function TaskCard({
       }
     }, [task.part]);
   
-    const calcAllowed = useMemo(
-      () => task.calculatorAllowed ?? isCalculatorAllowed(task),
-      [task]
-    );
+    const calcAllowed = useMemo(() => {
+      try {
+        return (
+          task.calculatorAllowed ??
+          isCalculatorAllowed({
+            ...task,
+            course: task.course || DEFAULT_COURSE,
+            part: task.part || 'Delprov A',
+          })
+        );
+      } catch {
+        return false;
+      }
+    }, [task]);
 
   const pointsSummary = useMemo(() => {
     const parts: string[] = [];
@@ -5871,13 +5495,13 @@ export default function TaskCard({
   const hasOpenWorkspace =
     showScratchpad || (calcAllowed && showCalculator) || showFormulaSheet;
 
-    const symbolSnippets = useMemo(() => INSERT_SNIPPETS.slice(0, 6), []);
-    const arrowSnippets = useMemo(() => INSERT_SNIPPETS.slice(6, 11), []);
-    const phraseSnippets = useMemo(() => INSERT_SNIPPETS.slice(11), []);
+  const symbolSnippets = useMemo(() => INSERT_SNIPPETS.slice(0, 6), []);
+  const arrowSnippets = useMemo(() => INSERT_SNIPPETS.slice(6, 9), []);
+  const phraseSnippets = useMemo(() => INSERT_SNIPPETS.slice(9), []);
 
   const editCourseDef = useMemo(
     () =>
-      COURSE_CATALOG.find((c) => c.id === editCourse) ?? COURSE_CATALOG[0],
+      COURSE_CATALOG.find((c) => c.id === editCourse) ?? COURSE_CATALOG[3],
     [editCourse]
   );
 

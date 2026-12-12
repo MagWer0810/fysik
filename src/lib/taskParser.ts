@@ -13,20 +13,38 @@ import {
 const FIGURE_BLOCK_REGEX =
   /(^[ \t]*```(?:figur(?:e)?|json)?[ \t]*\r?\n[\s\S]*?"type"\s*:\s*"(?:graph|triangle|unit-circle)"[\s\S]*?```[ \t]*$|^[ \t]*```figur(?:e)?[ \t]*\r?\n[\s\S]*?```[ \t]*$)/gim;
 
+function resolveCourseByIdOrTitle(pattern: RegExp): CourseName | null {
+  const match = COURSE_CATALOG.find(
+    (c) => pattern.test(c.id) || pattern.test(c.shortTitle)
+  );
+  return match ? match.id : null;
+}
+
 export function detectCourse(
   raw: string,
   fallback: CourseName = DEFAULT_COURSE
 ): CourseName {
-  if (/\bfysik\s*(?:nivå\s*)?2\b|\bfy\s*2\b/i.test(raw)) return 'Fysik 2';
-  if (/\bfysik\s*(?:nivå\s*)?1\s*b?\b|\bfy\s*1\s*b?\b/i.test(raw)) {
-    return 'Fysik 1b';
+  const lower = raw.toLowerCase();
+  const exactCatalog = COURSE_CATALOG.find(
+    (c) =>
+      lower.includes(c.id.toLowerCase()) ||
+      lower.includes(c.shortTitle.toLowerCase())
+  );
+  if (exactCatalog) return exactCatalog.id;
+
+  if (/fysik\s*(?:nivå\s*)?2\b|\bfys\s*2\b|\bnivå\s*2\b/i.test(raw)) {
+    return resolveCourseByIdOrTitle(/2\b/) ?? fallback;
   }
+  if (/fysik\s*(?:nivå\s*)?1\s*b?\b|\bfys\s*1\s*b?\b|\bnivå\s*1\s*b?\b/i.test(raw)) {
+    return resolveCourseByIdOrTitle(/1/) ?? fallback;
+  }
+
   return fallback;
 }
 
 function detectPart(raw: string): ExamPart {
-  if (/\bdelprov\s*a\b|\bdel\s*a\b/i.test(raw)) return 'Delprov A';
-  if (/\bdelprov\s*[bcd]\b|\bdel\s*[bcd]\b/i.test(raw)) return 'Delprov B';
+  if (/\bdelprov\s*a\b|\bdel\s*a\b|\bdelprov\s*1\b/i.test(raw)) return 'Delprov A';
+  if (/\bdelprov\s*[bcd2]\b|\bdel\s*[bcd2]\b/i.test(raw)) return 'Delprov B';
 
   if (/(?:digitala\s*verktyg|miniräknare|hjälpmedel)\s*:\s*ja/i.test(raw)) {
     return 'Delprov B';
@@ -38,123 +56,99 @@ function detectPart(raw: string): ExamPart {
   return 'Delprov A';
 }
 
+function matchCatalogTopic(
+  course: CourseName,
+  candidates: string[]
+): TopicArea | null {
+  const courseDef = COURSE_CATALOG.find((c) => c.id === course);
+  if (!courseDef) return null;
+
+  for (const candidate of candidates) {
+    const lower = candidate.toLowerCase();
+    const found = courseDef.topics.find((t) =>
+      t.title.toLowerCase().includes(lower)
+    );
+    if (found) return found.title;
+  }
+  return null;
+}
+
 function detectTopic(
   raw: string,
   course: CourseName = DEFAULT_COURSE
 ): TopicArea {
-  const courseDef =
-    COURSE_CATALOG.find((c) => c.id === course) ?? COURSE_CATALOG[0];
-  const lowerRaw = raw.toLowerCase();
-
-  // 1. Exakt träff på ämnesområdets titel i vald kurs
-  const exactMatch = courseDef.topics.find((t) =>
-    lowerRaw.includes(t.title.toLowerCase())
-  );
-  if (exactMatch) return exactMatch.title;
-
-  // 2. Nyckelordsmatchning för Fysik 2 (Gy25)
-  if (course === 'Fysik 2') {
-    if (
-      /fysikens\s*karaktär|arbetsmetod|mätosäkerhet|mätnoggrannhet|felberäkning|regressionsanalys|gällande\s*siffror|enhetsanalys|felkälla/i.test(
-        raw
-      )
-    ) {
-      return 'Fysikens karaktär och arbetsmetoder';
-    }
-    if (
-      /astrofysik|kosmologi|stjärn|strålningsbalans|temperaturstrålning|exoplanet|hr-diagram|wien|stefan-boltzmann|rödförskjutning|hubble|big\s*bang|universum|galax|supernova|vit\s*dvärg|svart\s*hål|parsec|ljusår/i.test(
-        raw
-      )
-    ) {
-      return 'Astrofysik och kosmologi';
-    }
-    if (
-      /kvant|relativitet|fotoelektrisk|foton|planck|utträdesarbete|tröskelfrekvens|de\s*broglie|dualism|dualitet|elektronstruktur|spektra|spektrum|bohr|compton|tidsdilatation|längdkontraktion|relativistisk/i.test(
-        raw
-      )
-    ) {
-      return 'Kvantfysik och relativitet';
-    }
-    if (
-      /elektromagnetism|induktion|magnet|magnetiskt\s*flöde|flödestäthet|lenz|faraday|transformator|växelström|växelspänning|lorentzkraft|generator|magnetfält/i.test(
-        raw
-      )
-    ) {
-      return 'Elektromagnetism och induktion';
-    }
-    if (
-      /svängning|våg|harmonisk|pendel|amplitud|frekvens|periodtid|våglängd|interferens|diffraktion|gitter|stående\s*våg|resonans|ljud|akustik|decibel|doppler|brytning|totalreflektion|snell/i.test(
-        raw
-      )
-    ) {
-      return 'Svängningar och vågor';
-    }
-    return 'Rörelse och krafter i två dimensioner';
+  const courseDef = COURSE_CATALOG.find((c) => c.id === course);
+  if (courseDef) {
+    const lowerRaw = raw.toLowerCase();
+    const exactMatch = courseDef.topics.find((t) =>
+      lowerRaw.includes(t.title.toLowerCase())
+    );
+    if (exactMatch) return exactMatch.title;
   }
 
-  // 3. Nyckelordsmatchning för Fysik 1b (Gy25)
-  if (
-    /fysikens\s*karaktär|arbetsmetod|mätosäkerhet|mätnoggrannhet|regressionsanalys|gällande\s*siffror|värdesiffror|enhetsanalys|si-enhet|felkälla/i.test(
-      raw
-    )
-  ) {
-    return 'Fysikens karaktär och arbetsmetoder';
+  // Fysik nivå 2-områden
+  if (/kast|centralrörelse|cirkulär|gravitation|vridmoment|jämvikt/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['kaströrelse', 'centralrörelse']);
+    if (t) return t;
   }
-  if (
-    /atom|kärnfysik|standardmodell|kvark|lepton|boson|radioaktiv|sönderfall|halveringstid|joniserande|strålning|stråldos|bindningsenergi|massaenergiekvivalens|fission|fusion|isotop|becquerel|sievert|gray/i.test(
-      raw
-    )
-  ) {
-    return 'Atom- och kärnfysik';
+  if (/svängning|pendel|harmonisk|våg|ljud|doppler|resonans/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['svängningar', 'vågor']);
+    if (t) return t;
   }
-  if (
-    /termodynamik|temperatur|värme|fasomvandling|fasövergång|termisk\s*energi|värmekapacitet|smältentalpi|ångbildningsentalpi|kalorimet|celsius/i.test(
-      raw
-    )
-  ) {
-    return 'Termodynamik';
+  if (/elektromagnetism|magnet|flöde|induktion|faraday|lenz|transformator|växelström/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['elektromagnetism']);
+    if (t) return t;
   }
-  if (
-    /elektricitet|elektrisk|laddning|spänning|ström|resistans|ohm|seriekoppl|parallellkoppl|krets|polspänning|coulomb|elektromagnetiska\s*spektrumet/i.test(
-      raw
-    )
-  ) {
-    return 'Elektricitet';
+  if (/optik|brytning|snell|totalreflektion|interferens|gitter|ljus/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['ljus', 'optik']);
+    if (t) return t;
   }
-  if (
-    /energi|arbete|kinetisk|lägesenergi|rörelseenergi|potentiell|verkningsgrad|energiprincip|energiresurs|energilagring|kraftverk|kärnkraft|vattenkraft|vindkraft|solcell/i.test(
-      raw
-    )
-  ) {
-    return 'Energi och energiresurser';
+  if (/kvant|foton|fotoelektrisk|utträdesarbete|atom|spektr|de\s*broglie|relativitet/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['kvant', 'atomfysik']);
+    if (t) return t;
   }
 
-  return courseDef.topics[0]?.title ?? 'Rörelse och krafter';
+  // Fysik nivå 1b-områden
+  if (/klimat|växthus|strålningsbalans|vetenskaplig|mätosäkerhet|prefix/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['klimat', 'vetenskaplig']);
+    if (t) return t;
+  }
+  if (/kärnfysik|radioaktiv|sönderfall|halveringstid|aktivitet|strålning|becquerel|gray|sievert|massdefekt/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['kärnfysik', 'strålning']);
+    if (t) return t;
+  }
+  if (/ellära|likström|ström|spänning|resistans|ohm|krets|coulomb|laddning|polspänning/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['ellära', 'likströmskretsar']);
+    if (t) return t;
+  }
+  if (/termodynamik|värme|temperatur|kelvin|smält|ångbildning|gaslag|entalpi/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['termodynamik']);
+    if (t) return t;
+  }
+  if (/energi|arbete|effekt|verkningsgrad|kinetisk|potentiell/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['energi', 'arbete']);
+    if (t) return t;
+  }
+  if (/rörelse|kraft|newton|friktion|acceleration|hastighet|rörelsemängd|impuls|tryck|densitet|arkimedes/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['rörelse', 'krafter']);
+    if (t) return t;
+  }
+
+  return courseDef?.topics[0]?.title ?? 'Rörelse och krafter';
 }
 
-function hasExplicitTopic(raw: string): boolean {
-  const lowerRaw = raw.toLowerCase();
-  const matchesCatalogTitle = COURSE_CATALOG.some((c) =>
-    c.topics.some((t) => lowerRaw.includes(t.title.toLowerCase()))
-  );
-  if (matchesCatalogTitle) return true;
+function hasExplicitTopic(raw: string, course: CourseName = DEFAULT_COURSE): boolean {
+  const courseDef = COURSE_CATALOG.find((c) => c.id === course);
+  if (courseDef) {
+    const lower = raw.toLowerCase();
+    if (courseDef.topics.some((t) => lower.includes(t.title.toLowerCase()))) {
+      return true;
+    }
+  }
 
-  return /rörelse|kraft|mekanik|hastighet|acceleration|friktion|newton|rörelsemängd|impuls|vridmoment|tryck|arkimedes|gaslagen|energi|arbete|verkningsgrad|termodynamik|temperatur|värme|fasomvandling|elektricitet|spänning|ström|resistans|ohm|spektrumet|atom|kärnfysik|standardmodell|radioaktiv|sönderfall|halveringstid|strålning|mätosäkerhet|gällande\s*siffror|kaströrelse|centralrörelse|centripetal|gravitation|svängning|våg|pendel|interferens|diffraktion|induktion|magnet|transformator|kvant|relativitet|fotoelektrisk|foton|astrofysik|kosmologi|stjärn|strålningsbalans|rödförskjutning/i.test(
+  return /rörelse|kraft|energi|arbete|termodynamik|värme|gas|ellära|ström|spänning|resistans|krets|kärnfysik|strålning|radioaktiv|halveringstid|klimat|vetenskaplig|kaströrelse|centralrörelse|gravitation|vridmoment|svängning|pendel|våg|ljud|doppler|elektromagnetism|magnet|induktion|transformator|ljus|optik|brytning|interferens|gitter|kvant|atom|foton|relativitet/i.test(
     raw
   );
-}
-
-function ensureCourseTopic(
-  topic: TopicArea,
-  course: CourseName,
-  contextText: string
-): TopicArea {
-  const courseDef =
-    COURSE_CATALOG.find((c) => c.id === course) ?? COURSE_CATALOG[0];
-  if (courseDef.topics.some((t) => t.title === topic)) {
-    return topic;
-  }
-  return detectTopic(`${topic} ${contextText}`, course);
 }
 
 function detectLevel(raw: string): GradeLevel {
@@ -166,7 +160,7 @@ function detectLevel(raw: string): GradeLevel {
 
 function detectCategory(raw: string): TaskCategory {
   if (/problemlösning/i.test(raw)) return 'Problemlösning';
-  if (/förståelse/i.test(raw)) return 'Förståelse';
+  if (/förståelse|begrepp/i.test(raw)) return 'Förståelse';
   if (/resonemang/i.test(raw)) return 'Resonemang';
   return 'Standard';
 }
@@ -394,7 +388,7 @@ function matchSectionHeader(
   }
 
   const headerMatch = working.match(
-    /^(Uppgift(?:stext)?|Kortfacit|Facit|Svar|Ledtråd|Steg-för-steg[-\s]?lösning|Lösningsförslag|Utförlig\s+lösning|Fullständig\s+lösning|Lösning|Bedömningsanvisning(?:ar)?|Bedömning(?:\s+E\/C\/A)?|Poäng(?:\s+och\s+nivå)?)\s*(?::\s*(.*))?$/i
+    /^(Uppgift(?:stext)?|Kortfacit|Facit|Svar|Ledtråd|Hint|Steg-för-steg[-\s]?lösning|Lösningsförslag|Utförlig\s+lösning|Fullständig\s+lösning|Lösning|Bedömningsanvisning(?:ar)?|Bedömning(?:\s+E\/C\/A)?|Poäng(?:\s+och\s+nivå)?)\s*(?::\s*(.*))?$/i
   );
 
   if (!headerMatch) return null;
@@ -411,7 +405,9 @@ function matchSectionHeader(
   if (rawLabel === 'kortfacit' || rawLabel === 'facit' || rawLabel === 'svar') {
     return { kind: 'shortAnswer', rest };
   }
-  if (rawLabel === 'ledtråd') return { kind: 'hint', rest };
+  if (rawLabel === 'ledtråd' || rawLabel === 'hint') {
+    return { kind: 'hint', rest };
+  }
   if (rawLabel.includes('lösning')) return { kind: 'solution', rest };
   if (rawLabel.startsWith('bedömning')) return { kind: 'grading', rest };
   if (rawLabel.startsWith('poäng')) return { kind: 'points', rest };
@@ -420,10 +416,10 @@ function matchSectionHeader(
 }
 
 const TOP_META_REGEX =
-  /^(?:Kurs|Delprov|Del|Provdel|Område|Moment|Nivå|Kategori|Poäng(?:\s+och\s+nivå)?|Metadata|Källa|Digitala\s+verktyg)\s*:/i;
+  /^(?:Kurs|Delprov|Del|Provdel|Område|Moment|Delmoment|Nivå|Kategori|Poäng(?:\s+och\s+nivå)?|Metadata|Källa|Digitala\s+verktyg)\s*:/i;
 
 const BULLET_META_REGEX =
-  /^\s*[-*•]\s*(?:\*\*)?(?:Kurs|Källa|Poäng(?:\s+och\s+nivå)?|Digitala\s+verktyg|Delprov|Del|Provdel|Område|Moment|Nivå|Kategori)\s*:(?:\*\*)?/i;
+  /^\s*[-*•]\s*(?:\*\*)?(?:Kurs|Källa|Poäng(?:\s+och\s+nivå)?|Digitala\s+verktyg|Delprov|Del|Provdel|Område|Moment|Delmoment|Nivå|Kategori)\s*:(?:\*\*)?/i;
 
 interface ExtractedFields {
   prompt: string;
@@ -431,6 +427,7 @@ interface ExtractedFields {
   hint: string;
   solution: string;
   grading: string;
+  subtopic: string;
   metaLines: string[];
   pointsRaw: string;
 }
@@ -466,6 +463,7 @@ function extractSections(rawBody: string): ExtractedFields {
 
   let currentSection: SectionKind = 'prompt';
   let inHeaderMeta = true;
+  let subtopic = '';
 
   for (const line of lines) {
     const trimmed = line.trim();
@@ -484,6 +482,12 @@ function extractSections(rawBody: string): ExtractedFields {
       ((inHeaderMeta && TOP_META_REGEX.test(cleanedMetaCandidate)) ||
         BULLET_META_REGEX.test(trimmed))
     ) {
+      const subtopicMatch = cleanedMetaCandidate.match(
+        /^(?:Moment|Delmoment)\s*:\s*(.+)$/i
+      );
+      if (subtopicMatch && !subtopic) {
+        subtopic = subtopicMatch[1].trim();
+      }
       metaLines.push(cleanedMetaCandidate);
       continue;
     }
@@ -529,6 +533,7 @@ function extractSections(rawBody: string): ExtractedFields {
     hint: restoreSvgs(buckets.hint.join('\n')).trim(),
     solution: restoreSvgs(buckets.solution.join('\n')).trim(),
     grading: restoreSvgs(buckets.grading.join('\n')).trim(),
+    subtopic,
     metaLines,
     pointsRaw: buckets.points.join('\n').trim(),
   };
@@ -538,46 +543,51 @@ function hasEmbeddedSections(text: string): boolean {
   return text.split(/\r?\n/).some((line) => matchSectionHeader(line) !== null);
 }
 
-function resolvePhysicsPartAndCalculator(
-  task: Pick<MathTask, 'part' | 'calculatorAllowed' | 'course'>
+function resolveGy25PartAndCalculator(
+  task: Pick<MathTask, 'part' | 'calculatorAllowed'>
 ): {
   part: ExamPart;
   calculatorAllowed: boolean;
 } {
-  const courseDef = COURSE_CATALOG.find(
-    (c) => c.id === (task.course || DEFAULT_COURSE)
-  );
-  const normalizedPart = normalizeExamPart(task.part);
+  const rawLower = (task.part ?? '').trim().toLowerCase();
   const hasExplicitCalc = typeof task.calculatorAllowed === 'boolean';
 
-  if (courseDef && !courseDef.hasNationalExam) {
-    return {
-      part: normalizedPart,
-      calculatorAllowed: hasExplicitCalc ? Boolean(task.calculatorAllowed) : true,
-    };
+  if (!hasExplicitCalc) {
+    if (rawLower === 'delprov b' || rawLower === 'del b') {
+      return { part: 'Delprov A', calculatorAllowed: false };
+    }
+    if (
+      rawLower === 'delprov c' ||
+      rawLower === 'del c' ||
+      rawLower === 'delprov d' ||
+      rawLower === 'del d'
+    ) {
+      return { part: 'Delprov B', calculatorAllowed: true };
+    }
+    return { part: 'Delprov A', calculatorAllowed: false };
   }
 
+  const normalizedPart = normalizeExamPart(task.part);
   return {
     part: normalizedPart,
-    calculatorAllowed: hasExplicitCalc
-      ? Boolean(task.calculatorAllowed)
-      : normalizedPart === 'Delprov B',
+    calculatorAllowed: Boolean(task.calculatorAllowed),
   };
 }
 
 export function normalizeTask(task: MathTask): MathTask {
   const resolvedCourse: CourseName = task.course || DEFAULT_COURSE;
   const { part: normalizedPart, calculatorAllowed: resolvedCalc } =
-    resolvePhysicsPartAndCalculator({ ...task, course: resolvedCourse });
+    resolveGy25PartAndCalculator(task);
   const cleanedPrompt = cleanRichText(task.prompt);
   const inlineFromPrompt = extractInlineSlashPoints(cleanedPrompt);
   const workingPrompt = inlineFromPrompt.cleanedText;
   const cleanedShortAnswer = cleanRichText(task.shortAnswer);
   const cleanedSolution = cleanRichText(task.solution);
   const cleanedGrading = cleanRichText(task.grading);
+  const cleanedHint = task.hint ? cleanRichText(task.hint) : undefined;
 
   const hasTopOrBulletMeta =
-    /^(?:#{1,6}\s+|[-*•]\s+)?(?:\*\*)?(?:Kurs|Nivå|Område|Moment|Poäng(?:\s+och\s+nivå)?|Kategori|Delprov|Del|Provdel|Metadata|Källa|Digitala\s+verktyg)(?:\*\*)?\s*:/im.test(
+    /^(?:#{1,6}\s+|[-*•]\s+)?(?:\*\*)?(?:Kurs|Nivå|Område|Moment|Delmoment|Poäng(?:\s+och\s+nivå)?|Kategori|Delprov|Del|Provdel|Metadata|Källa|Digitala\s+verktyg)(?:\*\*)?\s*:/im.test(
       workingPrompt
     ) || /^Samtliga\s+\d+\s+uppgifter\b|^##\s+Kategori\b/im.test(workingPrompt);
 
@@ -591,21 +601,16 @@ export function normalizeTask(task: MathTask): MathTask {
     const resolvedLevel = inlineFromPrompt.points
       ? deriveLevelFromPoints(inlineFromPrompt.points, task.level)
       : task.level;
-    const resolvedTopic = ensureCourseTopic(
-      task.topic,
-      resolvedCourse,
-      `${task.subtopic ?? ''} ${workingPrompt}`
-    );
 
     if (
       task.course === resolvedCourse &&
       task.part === normalizedPart &&
       task.calculatorAllowed === resolvedCalc &&
-      task.topic === resolvedTopic &&
       workingPrompt === task.prompt &&
       cleanedShortAnswer === task.shortAnswer &&
       cleanedSolution === task.solution &&
       cleanedGrading === task.grading &&
+      cleanedHint === task.hint &&
       resolvedLevel === task.level &&
       resolvedPoints.e === task.points.e &&
       resolvedPoints.c === task.points.c &&
@@ -619,11 +624,11 @@ export function normalizeTask(task: MathTask): MathTask {
       course: resolvedCourse,
       part: normalizedPart,
       calculatorAllowed: resolvedCalc,
-      topic: resolvedTopic,
       level: resolvedLevel,
       points: resolvedPoints,
       prompt: workingPrompt,
       shortAnswer: cleanedShortAnswer,
+      ...(cleanedHint ? { hint: cleanedHint } : {}),
       solution: cleanedSolution,
       grading: cleanedGrading,
     };
@@ -639,36 +644,19 @@ export function normalizeTask(task: MathTask): MathTask {
   const fallbackLevel = /nivå\s*:/i.test(metaJoined)
     ? detectLevel(metaJoined)
     : task.level;
-
-  const momentLine = extracted.metaLines.find((l) => /^moment\s*:/i.test(l));
-  const extractedSubtopic = momentLine
-    ? momentLine.replace(/^moment\s*:\s*/i, '').trim()
-    : undefined;
-  const subtopic = extractedSubtopic || task.subtopic;
-
-  const rawTopic = /(?:område|kategori)\s*:/i.test(metaJoined)
-    ? detectTopic(`${metaJoined} ${subtopic ?? ''}`, course)
+  const topic = /(?:område|kategori)\s*:/i.test(metaJoined)
+    ? detectTopic(metaJoined, course)
     : task.topic;
-  const topic = ensureCourseTopic(
-    rawTopic,
-    course,
-    `${metaJoined} ${subtopic ?? ''} ${inlineAfterExtract.cleanedText}`
-  );
-
+  const subtopic = extracted.subtopic || task.subtopic;
   const part = /(?:delprov|del|provdel|källa|digitala\s*verktyg)\s*:/i.test(
     metaJoined
   )
     ? detectPart(metaJoined)
     : normalizedPart;
-
-  const courseDef = COURSE_CATALOG.find((c) => c.id === course);
   const calculatorAllowed =
     typeof task.calculatorAllowed === 'boolean'
       ? task.calculatorAllowed
-      : courseDef && !courseDef.hasNationalExam
-        ? true
-        : part === 'Delprov B';
-
+      : part === 'Delprov B';
   const category = /kategori\s*:/i.test(metaJoined)
     ? detectCategory(metaJoined)
     : task.category;
@@ -689,9 +677,9 @@ export function normalizeTask(task: MathTask): MathTask {
     : fallbackLevel;
 
   let shortAnswer = extracted.shortAnswer || cleanedShortAnswer;
+  const hint = extracted.hint || cleanedHint;
   let solution = extracted.solution || cleanedSolution;
   let grading = extracted.grading || cleanedGrading;
-  const hint = extracted.hint || task.hint;
 
   if (hasEmbeddedSections(shortAnswer)) {
     const sub = extractSections(`Facit: ${shortAnswer}`);
@@ -713,12 +701,12 @@ export function normalizeTask(task: MathTask): MathTask {
     calculatorAllowed,
     topic,
     ...(subtopic ? { subtopic } : {}),
-    ...(hint ? { hint } : {}),
     level,
     category,
     points,
     prompt: inlineAfterExtract.cleanedText || workingPrompt,
     shortAnswer: shortAnswer || 'Se lösningsförslag.',
+    ...(hint ? { hint } : {}),
     solution: solution || shortAnswer,
     grading,
   };
@@ -838,42 +826,30 @@ export function parseMarkdownTasks(
       ? deriveLevelFromPoints(explicitPts, fallbackLevel)
       : fallbackLevel;
 
-    const momentLine = extracted.metaLines.find((l) => /^moment\s*:/i.test(l));
-    const subtopic = momentLine
-      ? momentLine.replace(/^moment\s*:\s*/i, '').trim()
-      : undefined;
-
     const headerAndMeta = `${headerLine} ${pipeMetaMatch ? pipeMetaMatch[0] : ''} ${extracted.metaLines.join(' ')}`;
-    const topic = hasExplicitTopic(headerAndMeta)
+    const topic = hasExplicitTopic(headerAndMeta, course)
       ? detectTopic(headerAndMeta, course)
-      : detectTopic(
-          `${sectionContext} ${headerAndMeta} ${inlinePromptPts.cleanedText}`,
-          course
-        );
+      : detectTopic(sectionContext || headerAndMeta, course);
 
     const part = detectPart(metaSource);
-    const courseDef = COURSE_CATALOG.find((c) => c.id === course);
-    const calculatorAllowed =
-      courseDef && !courseDef.hasNationalExam ? true : part === 'Delprov B';
-
     const shortAnswer = extracted.shortAnswer || 'Se lösningsförslag.';
     const solution = extracted.solution || shortAnswer;
     const grading =
       extracted.grading ||
-      'E: Korrekt metod och godtagbar ansats.\nC: Korrekt genomförd beräkning.\nA: Fullständig och välmotiverad lösning.';
+      'E: Korrekt fysikalisk ansats och godtagbar metod.\nC: Korrekt genomförd beräkning med rätt enhet och värdesiffror.\nA: Fullständig och välmotiverad fysikalisk lösning.';
 
     tasks.push({
       id: `imp-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
       course,
       part,
-      calculatorAllowed,
+      calculatorAllowed: part === 'Delprov B',
       topic,
-      ...(subtopic ? { subtopic } : {}),
-      ...(extracted.hint ? { hint: extracted.hint } : {}),
+      ...(extracted.subtopic ? { subtopic: extracted.subtopic } : {}),
       level,
       category: detectCategory(headerAndMeta),
       prompt: inlinePromptPts.cleanedText,
       shortAnswer,
+      ...(extracted.hint ? { hint: extracted.hint } : {}),
       solution,
       grading,
       points,
@@ -889,20 +865,20 @@ export function buildAiPromptTemplate(
 ): string {
   const courseDef =
     COURSE_CATALOG.find((c) => c.id === course) ?? COURSE_CATALOG[0];
-  const sampleTopic = courseDef.topics[0]?.title ?? 'Rörelse och krafter';
-  const allowedTopicsList = courseDef.topics
-    .map((t) => `"${t.title}"`)
-    .join(', ');
+  const sampleTopic = courseDef?.topics[0]?.title ?? 'Rörelse och krafter';
+  const availableTopicsList =
+    courseDef?.topics.map((t) => `"${t.title}"`).join(', ') ??
+    '"Rörelse och krafter"';
 
-  return `Skapa 5 fullständiga fysikuppgifter för kursen ${courseDef.id} (Skolverket Gy25).
-Använd provindelningen: Delprov A (kortsvar – begrepp, förståelse och kortare beräkningar) och Delprov B (utförlig lösning – större beräknings-, problemlösnings- och resonemangsuppgifter). Miniräknare och formelsamling är tillåtna på båda delarna.
-Använd ENDAST något av följande exakta ämnesområden i rubriken: ${allowedTopicsList}.
-Använd exakt detta Markdown-format för varje uppgift (och använd $...$ eller $$...$$ runt all matematik och SI-enheter).
+  return `Skapa 5 fysikuppgifter för kursen ${courseDef?.id ?? course} (Skolverket Gy25).
+Använd indelningen: Delprov A (utan digitala verktyg / miniräknare) och Delprov B (med digitala verktyg / miniräknare).
+Använd endast godkända ämnesområden för kursen: ${availableTopicsList}.
+Använd exakt detta Markdown-format för varje uppgift (och använd $...$ eller $$...$$ runt all matematik och SI-enheter, t.ex. $v = 12\\text{ m/s}$ och $9{,}82\\text{ m/s}^2$).
 
-VIKTIGT OM FIGURER (GRAFER/DIAGRAM & TRIANGLAR):
-När en uppgift kräver en graf (t.ex. s-t-, v-t- eller F-s-diagram) eller en geometrisk triangel/krafttriangel, skriv ALDRIG rå SVG eller ASCII-konst. Använd i stället ett \`\`\`figur-kodblock i giltig JSON (utan trailing commas) direkt i uppgiftstexten enligt dessa exempel:
+VIKTIGT OM FIGURER (RÖRELSEGRAFER, KRAFTDIAGRAM & FASVINKLAR):
+När en uppgift kräver en rörelsegraf ($s$-$t$, $v$-$t$, $F$-$s$), en rätvinklig eller snedvinklig kraft-/geometritriangel eller en fas-/enhetscirkel, skriv ALDRIG rå SVG eller ASCII-konst. Använd i stället ett \`\`\`figur-kodblock i giltig JSON (utan trailing commas) direkt i uppgiftstexten enligt dessa exempel:
 
-1. Graf med markerad punkt eller skuggad yta:
+1. Rörelsegraf (t.ex. hastighet som funktion av tiden där skuggad area motsvarar sträckan):
 \`\`\`figur
 {
   "type": "graph",
@@ -911,43 +887,51 @@ När en uppgift kräver en graf (t.ex. s-t-, v-t- eller F-s-diagram) eller en ge
   "yMin": 0,
   "yMax": 20,
   "functions": [
-    { "fn": "2.5*x", "label": "v(t) = 2,5t" }
+    { "fn": "2*x + 4", "label": "v(t) (m/s)" }
   ],
   "shaded": [
-    { "upper": "2.5*x", "lower": "0", "from": 0, "to": 4, "label": "s" }
+    { "upper": "2*x + 4", "lower": "0", "from": 0, "to": 5, "label": "s" }
   ],
   "points": [
-    { "x": 4, "y": 10, "label": "(4; 10)" }
+    { "x": 5, "y": 14, "label": "(5; 14)" }
   ]
 }
 \`\`\`
 
-2. Triangel med sidor och vinklar:
+2. Kraft- eller geometritriangel (t.ex. komposantuppdelning på sluttande plan, använd "right": true vid rät vinkel):
 \`\`\`figur
 {
   "type": "triangle",
-  "sas": { "b": 7, "c": 9, "angleA": 42 },
-  "sideLabels": { "b": "7,0 m", "c": "9,0 m", "a": "x" },
+  "sas": { "b": 6, "c": 8, "angleA": 30 },
+  "sideLabels": { "b": "F_1", "c": "F_g", "a": "F_2" },
   "angles": [
-    { "vertex": "A", "label": "42°" },
-    { "vertex": "B", "label": "v" }
+    { "vertex": "A", "label": "30°" }
   ]
+}
+\`\`\`
+
+3. Fasvinkel / cirkulär rörelse:
+\`\`\`figur
+{
+  "type": "unit-circle",
+  "angleDeg": 60,
+  "angleLabel": "φ",
+  "pointLabel": "P"
 }
 \`\`\`
 
 Uppgiftsmall:
-### Uppgift 1 | Delprov B | ${sampleTopic} | C | Standard
-Kurs: ${courseDef.id}
-Moment: Specifikt centralt innehåll i kursen
-Skriv uppgiftstexten här...
+### Uppgift 1 | Delprov B | ${sampleTopic} | Nivå C (1 E, 1 C)
+Kurs: ${courseDef?.id ?? course}
+Moment: Specifikt fysikmoment
+Skriv uppgiftstexten här med tydliga mätvärden och SI-enheter...
 
-Kortfacit: Svaret med rätt enhet och gällande siffror...
-Ledtråd: En kort puff i rätt riktning...
-Lösning: Steg-för-steg-lösning här...
-Bedömning E/C/A:
-E: Godtagbar ansats (+1 E).
-C: Korrekt genomförd beräkning och svar med enhet (+1 C).
-Poäng: E 1 · C 1 · A 0`;
+Kortfacit: Svaret med korrekt enhet och antal värdesiffror...
+Ledtråd: En kort fysikalisk puff utan att avslöja svaret...
+Lösning: Steg-för-steg-lösning med storhetsberäkningar och KaTeX...
+Bedömning:
++1 E för godtagbar fysikalisk ansats och val av samband.
++1 C för korrekt genomförd beräkning med rätt enhet och värdesiffror.`;
 }
 
 export const AI_PROMPT_TEMPLATE = buildAiPromptTemplate(DEFAULT_COURSE);

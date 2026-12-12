@@ -1,6 +1,8 @@
-export type CourseName = 'Fysik 1b' | 'Fysik 2';
+export type CourseName =
+  | 'Fysik nivå 1b'
+  | 'Fysik nivå 2';
 
-export const DEFAULT_COURSE: CourseName = 'Fysik 1b';
+export const DEFAULT_COURSE: CourseName = 'Fysik nivå 1b';
 
 export interface CourseTopicInfo {
   title: string;
@@ -18,70 +20,66 @@ export interface CourseDefinition {
 
 export const COURSE_CATALOG: CourseDefinition[] = [
   {
-    id: 'Fysik 1b',
-    shortTitle: 'Fysik 1b',
-    badge: 'Fysik 1b',
+    id: 'Fysik nivå 1b',
+    shortTitle: 'Fysik nivå 1b',
+    badge: 'Nivå 1b',
     hasNationalExam: false,
     description:
-      'Krafter och rörelse, vridmoment, tryck, allmänna gaslagen, energi och termodynamik, elektricitet, standardmodellen samt kärnfysik.',
+      'Rörelse och krafter, energi och arbete, termodynamik, likströmskretsar, kärnfysik, klimat samt vetenskaplig metod.',
     topics: [
       {
         title: 'Rörelse och krafter',
-        desc: 'Likformig och likformigt accelererad rätlinjig rörelse, krafter, impuls och rörelsemängd, vridmoment och jämvikt, tryck, Arkimedes princip samt allmänna gaslagen.',
+        desc: 'Likformig och likformigt föränderlig rätlinjig rörelse, fritt fall, Newtons lagar, kraftresultant, friktion, tyngdkraft, tryck och Arkimedes princip.',
       },
       {
-        title: 'Energi och energiresurser',
-        desc: 'Mekanisk energi, energiprincipen, arbete, effekt och verkningsgrad samt omvandling, nyttjande, lagring och hållbar energiresursanvändning.',
+        title: 'Energi och arbete',
+        desc: 'Mekaniskt arbete, kinetisk och potentiell energi, energiprincipen, effekt samt verkningsgrad.',
       },
       {
         title: 'Termodynamik',
-        desc: 'Termisk energi, värme, temperatur, specifik värmekapacitet och fasomvandlingar.',
+        desc: 'Temperatur, inre energi, specifik värmekapacitet, fasövergångar, ideala gaslagen samt termodynamikens huvudsatser.',
       },
       {
-        title: 'Elektricitet',
-        desc: 'Elektrisk laddning, homogena elektriska fält, spänning, ström, resistans, elektriska kretsar samt huvuddragen inom det elektromagnetiska spektrumet.',
+        title: 'Ellära och likströmskretsar',
+        desc: 'Elektrisk laddning, fältstyrka, spänning, ström, resistans, Ohms och Kirchhoffs lagar, elektrisk effekt samt serie- och parallellkoppling.',
       },
       {
-        title: 'Atom- och kärnfysik',
-        desc: 'Huvuddragen i standardmodellen, kärnreaktioner, fusion och fission, bindningsenergi, massaenergiekvivalensen, radioaktivt sönderfall, halveringstid, aktivitet och stråldos.',
+        title: 'Kärnfysik och strålning',
+        desc: 'Atomkärnans uppbyggnad, isotoper, radioaktivt sönderfall, halveringstid, bindningsenergi, fission, fusion och joniserande strålning.',
       },
       {
-        title: 'Fysikens karaktär och arbetsmetoder',
-        desc: 'Experiment, regressionsanalys, analys av grafer, storleksuppskattningar, enhetsanalys, mätnoggrannhet, modeller samt fysiken i omvärlden.',
+        title: 'Klimat och vetenskaplig metod',
+        desc: 'Energikällor, strålningsbalans och växthuseffekten samt mätosäkerhet, SI-enheter, värdesiffror och modelltänkande.',
       },
     ],
   },
   {
-    id: 'Fysik 2',
-    shortTitle: 'Fysik 2',
-    badge: 'Fysik 2',
+    id: 'Fysik nivå 2',
+    shortTitle: 'Fysik nivå 2',
+    badge: 'Nivå 2',
     hasNationalExam: false,
     description:
-      'Tvådimensionell rörelse, svängningar och vågor, elektromagnetism och induktion, kvantfysik och relativitet samt astrofysik och strålningsbalans.',
+      'Tvådimensionell rörelse, svängningar och vågor, elektromagnetism, optik samt kvant- och atomfysik.',
     topics: [
       {
-        title: 'Rörelse och krafter i två dimensioner',
-        desc: 'Centralrörelse samt tvådimensionell rörelse i gravitationsfält och i elektriska fält.',
+        title: 'Kaströrelse och centralrörelse',
+        desc: 'Tvådimensionell rörelse, kaströrelse i tyngdfält, likformig cirkulär centralrörelse, centripetalkraft, vridmoment och gravitation.',
       },
       {
         title: 'Svängningar och vågor',
-        desc: 'Harmonisk svängning, vågrörelsers utbredning, brytning, diffraktion, interferens, stående vågor, resonans och akustik.',
+        desc: 'Harmonisk svängningsrörelse, fjäder- och matematisk pendel, mekaniska vågor, interferens, diffraktion, stående vågor, ljud och Dopplereffekten.',
       },
       {
-        title: 'Elektromagnetism och induktion',
-        desc: 'Elektriska och magnetiska fält, laddade partiklars rörelse i fält, elektromagnetisk induktion samt växelström i generatorer och transformatorer.',
+        title: 'Elektromagnetism',
+        desc: 'Magnetfält kring ledare och spolar, magnetisk kraft på laddning och strömförande ledare, elektromagnetisk induktion, Lenz lag, generatorer och transformatorer.',
       },
       {
-        title: 'Kvantfysik och relativitet',
-        desc: 'Fotoelektrisk effekt, fotoner, våg-partikeldualism, atomers elektronstruktur, absorptions- och emissionsspektra samt speciella relativitetsteorin.',
+        title: 'Ljus och optik',
+        desc: 'Reflektion, brytningslagen, totalreflektion, interferens i dubbelspalt och gitter samt det elektromagnetiska spektrumet.',
       },
       {
-        title: 'Astrofysik och kosmologi',
-        desc: 'Temperaturstrålning och jordens strålningsbalans, elektromagnetisk strålning från stjärnor, stjärnbildning, exoplaneter och universums utveckling.',
-      },
-      {
-        title: 'Fysikens karaktär och arbetsmetoder',
-        desc: 'Experiment, regressionsanalys, analys av grafer, storleksuppskattningar, enhetsanalys, mätnoggrannhet, felberäkningar, modeller samt fysiken i omvärlden.',
+        title: 'Kvant- och atomfysik',
+        desc: 'Fotoelektriska effekten, våg-partikeldualism, de Broglie-våglängd, atomens energinivåer, spektrallinjer samt introduktion till relativitetsteori.',
       },
     ],
   },
@@ -95,11 +93,7 @@ export type TopicArea = string;
 
 export type GradeLevel = 'E' | 'C' | 'A';
 
-export type TaskCategory =
-  | 'Standard'
-  | 'Problemlösning'
-  | 'Förståelse'
-  | 'Resonemang';
+export type TaskCategory = 'Standard' | 'Problemlösning' | 'Förståelse' | 'Resonemang';
 
 export interface PointsBreakdown {
   e: number;
@@ -125,6 +119,8 @@ export interface MathTask {
   source?: 'builtin' | 'supabase' | 'local';
   createdAt?: string;
 }
+
+export type PhysicsTask = MathTask;
 
 export function getTopicDisplayLabel(
   _course: CourseName | undefined,
@@ -154,6 +150,9 @@ export function normalizeExamPart(raw?: string): ExamPart {
 export function isCalculatorAllowed(
   task: Pick<MathTask, 'part' | 'calculatorAllowed'>
 ): boolean {
-  void task;
-  return true;
+  if (typeof task.calculatorAllowed === 'boolean') {
+    return task.calculatorAllowed;
+  }
+  const normalized = normalizeExamPart(task.part);
+  return normalized === 'Delprov B' || normalized === 'Delprov C';
 }

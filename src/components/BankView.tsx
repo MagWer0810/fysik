@@ -305,7 +305,7 @@ export default function BankView({
   const [examSetTitle, setExamSetTitle] = useState('');
   const [lockSetAnswers, setLockSetAnswers] = useState(false);
   const [examDurationMinutes, setExamDurationMinutes] = useState<number>(90);
-  const [examCalcMode, setExamCalcMode] = useState<ExamCalculatorMode>('allowed');
+  const [examCalcMode, setExamCalcMode] = useState<ExamCalculatorMode>('auto');
   const [gradeOverrides, setGradeOverrides] = useState<
     Partial<Record<ExamGradeStep, Partial<GradeThresholdRow>>>
   >({});
@@ -1144,36 +1144,10 @@ export default function BankView({
     taskListSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const filteredCourseVisits = useMemo(() => {
-    const allowedIds = new Set<string>(COURSE_CATALOG.map((c) => c.id));
-    const map = new Map<
-      string,
-      { course: string; todayVisits: number; totalVisits: number }
-    >();
-
-    for (const c of COURSE_CATALOG) {
-      map.set(c.id, { course: c.id, todayVisits: 0, totalVisits: 0 });
-    }
-
-    for (const row of visitStats?.byCourse ?? []) {
-      const normalizedCourse =
-        row.course === 'Fysik nivå 1b' ? 'Fysik 1b' : row.course;
-      if (!allowedIds.has(normalizedCourse)) continue;
-
-      const existing = map.get(normalizedCourse)!;
-      existing.todayVisits += row.todayVisits;
-      existing.totalVisits += row.totalVisits;
-    }
-
-    return Array.from(map.values()).sort(
-      (a, b) => b.totalVisits - a.totalVisits
-    );
-  }, [visitStats]);
-
   const maxCourseVisits = useMemo(() => {
-    if (!filteredCourseVisits.length) return 0;
-    return Math.max(...filteredCourseVisits.map((c) => c.totalVisits));
-  }, [filteredCourseVisits]);
+    if (!visitStats?.byCourse?.length) return 0;
+    return Math.max(...visitStats.byCourse.map((c) => c.totalVisits));
+  }, [visitStats]);
 
   // Tillgängliga moment utifrån valt ämnesområde i databaslistan längst ner
   const availableSubtopics = useMemo(() => {
@@ -1479,7 +1453,11 @@ export default function BankView({
         part: nextPart,
         topic: nextTopic,
         ...(nextSubtopic ? { subtopic: nextSubtopic } : {}),
-        ...(batchPart !== 'NO_CHANGE' ? { calculatorAllowed: true } : {}),
+        ...(batchPart === 'Delprov A'
+          ? { calculatorAllowed: false }
+          : batchPart === 'Delprov B'
+            ? { calculatorAllowed: true }
+            : {}),
       };
       tasksToUpdate.push(updated);
     }
@@ -2104,7 +2082,7 @@ export default function BankView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredCourseVisits.map((row) => {
+                {visitStats.byCourse.map((row) => {
                   const barPct =
                     maxCourseVisits > 0
                       ? Math.round((row.totalVisits / maxCourseVisits) * 100)
@@ -2221,7 +2199,7 @@ export default function BankView({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-              <select
+                <select
                   value={coveragePartFilter}
                   onChange={(e) =>
                     setCoveragePartFilter(e.target.value as ExamPart | 'ALL')
@@ -2229,9 +2207,9 @@ export default function BankView({
                   aria-label="Filtrera täckningsmatris på delprov"
                   className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="ALL">Alla delar</option>
-                  <option value="Delprov A">Delprov A (kortsvar)</option>
-                  <option value="Delprov B">Delprov B (utförlig lösning)</option>
+                  <option value="ALL">Alla delprov</option>
+                  <option value="Delprov A">Endast Delprov A</option>
+                  <option value="Delprov B">Endast Delprov B</option>
                 </select>
 
                 {builtinCourseTasks.length > 0 && (
@@ -2714,7 +2692,7 @@ export default function BankView({
               </div>
               <p className="text-xs text-slate-700">
                 Kontrollera tolkad kurs, delprov, auto-klassificerat moment och
-                renderade formler innan uppgifterna sparas i databasen. Du kan
+                renderad matematik innan uppgifterna sparas i databasen. Du kan
                 justera metadata direkt per uppgift.
               </p>
             </div>
@@ -2890,13 +2868,13 @@ export default function BankView({
                           const nextPart = e.target.value as ExamPart;
                           handleUpdatePreviewTask(item.tempId, {
                             part: nextPart,
-                            calculatorAllowed: true,
+                            calculatorAllowed: nextPart === 'Delprov B',
                           });
                         }}
                         className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
                       >
-                        <option value="Delprov A">Delprov A (kortsvar)</option>
-                        <option value="Delprov B">Delprov B (utförlig lösning)</option>
+                        <option value="Delprov A">Delprov A (ej räknare)</option>
+                        <option value="Delprov B">Delprov B (med räknare)</option>
                       </select>
                     </div>
 
@@ -3187,9 +3165,9 @@ export default function BankView({
                 }}
                 className="w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
               >
-                <option value="ALL">Alla delar</option>
-                <option value="Delprov A">Delprov A (kortsvar)</option>
-                <option value="Delprov B">Delprov B (utförlig lösning)</option>
+                <option value="ALL">Alla delprov (A + B)</option>
+                <option value="Delprov A">Delprov A (utan räknare)</option>
+                <option value="Delprov B">Delprov B (med räknare)</option>
               </select>
             </div>
           </div>
@@ -3361,12 +3339,12 @@ export default function BankView({
                   }
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
                 >
-                  <option value="allowed">
-                    Miniräknare tillåten (hela provet)
-                  </option>
                   <option value="auto">Enligt respektive uppgift</option>
                   <option value="forbidden">
                     Ej miniräknare (hela provet)
+                  </option>
+                  <option value="allowed">
+                    Miniräknare tillåten (hela provet)
                   </option>
                 </select>
               </div>
@@ -3552,7 +3530,7 @@ export default function BankView({
                   <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-900">
-                      <span>Betygsmatris & poänggränser (förslag)</span>
+                      <span>Betygsmatris & NP-poänggränser (förslag)</span>
                       <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-slate-700 ring-1 ring-slate-200">
                         Max: {examSetTotals.total} p (varav {examSetTotals.ca}{' '}
                         C/A · {examSetTotals.a} A)
@@ -4187,9 +4165,9 @@ export default function BankView({
                     }}
                     className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
                   >
-                    <option value="ALL">Alla delar</option>
-                    <option value="Delprov A">Delprov A (kortsvar)</option>
-                    <option value="Delprov B">Delprov B (utförlig lösning)</option>
+                    <option value="ALL">Alla delprov</option>
+                    <option value="Delprov A">Delprov A</option>
+                    <option value="Delprov B">Delprov B</option>
                   </select>
 
                   <select
@@ -4339,7 +4317,7 @@ export default function BankView({
 
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-indigo-950">
-                  Delprov
+                  Delprov & räknare
                 </label>
                 <select
                   value={batchPart}
@@ -4350,8 +4328,8 @@ export default function BankView({
                   className="w-full rounded-xl border border-indigo-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
                 >
                   <option value="NO_CHANGE">— Behåll befintligt delprov —</option>
-                  <option value="Delprov A">Delprov A (kortsvar)</option>
-                  <option value="Delprov B">Delprov B (utförlig lösning)</option>
+                  <option value="Delprov A">Delprov A (ej räknare)</option>
+                  <option value="Delprov B">Delprov B (med räknare)</option>
                 </select>
               </div>
 

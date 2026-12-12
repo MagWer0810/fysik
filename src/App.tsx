@@ -10,6 +10,7 @@ import {
   HelpCircle,
   Home,
   Lock,
+  User,
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
@@ -49,14 +50,6 @@ type Tab = 'home' | 'training' | 'diagnos' | 'exam' | 'progress' | 'bank';
 
 const COURSE_STORAGE_KEY = 'np_fy_selected_course_v1';
 
-const SAFE_PARAM_TOKEN_RE = /^[a-zA-Z0-9_-]{1,64}$/;
-
-function sanitizeUrlToken(raw: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  return SAFE_PARAM_TOKEN_RE.test(trimmed) ? trimmed : null;
-}
-
 const STUDY_CODE_PARAM_KEYS = [
   'study',
   'code',
@@ -70,16 +63,16 @@ function extractStudyCodeFromUrl(): string | null {
   try {
     const searchParams = new URLSearchParams(window.location.search);
     for (const key of STUDY_CODE_PARAM_KEYS) {
-      const safeVal = sanitizeUrlToken(searchParams.get(key));
-      if (safeVal) return safeVal;
+      const val = searchParams.get(key);
+      if (val && val.trim()) return val.trim();
     }
 
     const rawHash = window.location.hash.replace(/^#/, '');
     if (rawHash) {
       const hashParams = new URLSearchParams(rawHash);
       for (const key of STUDY_CODE_PARAM_KEYS) {
-        const safeVal = sanitizeUrlToken(hashParams.get(key));
-        if (safeVal) return safeVal;
+        const val = hashParams.get(key);
+        if (val && val.trim()) return val.trim();
       }
     }
   } catch {
@@ -135,14 +128,12 @@ function getInitialTaskSet(): SharedTaskSet | null {
     if (!rawSet) return null;
     const shortIds = rawSet
       .split(',')
-      .map((s) => sanitizeUrlToken(s)?.toUpperCase() ?? '')
-      .filter(Boolean)
-      .slice(0, 100);
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
     if (shortIds.length === 0) return null;
-    const rawTitle = (params.get('title') || '').trim().slice(0, 120);
     return {
       shortIds,
-      title: rawTitle,
+      title: params.get('title') || '',
       lockAnswers: params.get('lock') === '1',
       fromTeacherPreview: false,
     };
@@ -154,8 +145,10 @@ function getInitialTaskSet(): SharedTaskSet | null {
 function getInitialExamCode(): string | null {
   try {
     const params = new URLSearchParams(window.location.search);
-    const safeExam = sanitizeUrlToken(params.get('exam'));
-    return safeExam ? safeExam.toUpperCase() : null;
+    const rawExam = params.get('exam');
+    if (!rawExam) return null;
+    const clean = rawExam.trim().toUpperCase();
+    return clean || null;
   } catch {
     return null;
   }
@@ -303,12 +296,6 @@ export default function App() {
       COURSE_CATALOG.find((c) => c.id === selectedCourse) ?? COURSE_CATALOG[0],
     [selectedCourse]
   );
-  useEffect(() => {
-    document.title =
-      activeTab === 'home'
-        ? 'Fysik 1b & 2 – Träning & prov'
-        : `${currentCourseDef.shortTitle} – Träning & prov`;
-  }, [activeTab, currentCourseDef.shortTitle]);
 
   const taskCountsByCourse = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -369,7 +356,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
       <header className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-blue-600 text-white shadow-md no-print">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:flex-nowrap">
           <button
             type="button"
             onClick={() => {
@@ -384,31 +371,33 @@ export default function App() {
               }
               setActiveTab('home');
             }}
-            className="flex items-center gap-3 text-left transition hover:opacity-90"
+            className="flex min-w-0 items-center gap-3 text-left transition hover:opacity-90"
             title="Gå till startsidan"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white font-bold text-indigo-700 shadow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white font-bold text-indigo-700 shadow-sm">
               Fy
             </div>
-            <div>
-              <h1 className="text-base font-bold text-white sm:text-lg">
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold text-white">
                 {activeSet
-                  ? activeSet.title || 'Uppgiftspaket · Fysik'
+                  ? activeSet.title || 'Uppgiftspaket · Gy25'
                   : dedicatedExamCode
                     ? `Lärarprov · ${currentCourseDef.shortTitle}`
                     : activeTab === 'home'
-                      ? 'Fysik – Gymnasiet'
+                      ? 'Fysik – Gy25'
                       : currentCourseDef.id}
               </h1>
-              <div className="flex items-center gap-2 text-xs text-indigo-100">
+              <div className="flex items-center gap-2 whitespace-nowrap text-xs text-indigo-100">
                 <span>
                   {activeSet
                     ? 'Utvalt uppgiftspaket från lärare'
                     : dedicatedExamCode
                       ? `Provkod ${dedicatedExamCode} · ${currentCourseDef.id}`
                       : activeTab === 'home'
-                        ? 'Tränings- & provplattform för Fysik 1b och Fysik 2'
-                        : 'Gymnasiekurs · Fysik'}
+                        ? 'Gymnasiet · Gy25'
+                        : currentCourseDef.hasNationalExam
+                          ? 'Nationella provet · Gy25'
+                          : 'Gymnasiekurs · Gy25'}
                 </span>
                 <span>·</span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5">
@@ -431,10 +420,14 @@ export default function App() {
                   )}
                 </span>
               </div>
+              <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-indigo-200/85">
+                <User className="h-3 w-3 opacity-80" />
+                <span>Magnus Werley</span>
+              </div>
             </div>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
             {!isLockedStudentMode && (
               <nav className="flex flex-wrap rounded-xl bg-indigo-900/40 p-1">
                 <button
@@ -486,7 +479,7 @@ export default function App() {
                   }`}
                 >
                   <GraduationCap className="h-3.5 w-3.5" />
-                  <span>Övningsprov</span>
+                  <span>Slutprov</span>
                 </button>
 
                 <button
@@ -532,11 +525,7 @@ export default function App() {
               type="button"
               onClick={() => setGuideOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/15 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/25"
-              title={
-                activeTab === 'bank'
-                  ? 'Lathund för lärare'
-                  : 'Snabbguide för elever'
-              }
+              title="Snabbguide för elever"
             >
               <HelpCircle className="h-3.5 w-3.5" />
               <span>Lathund</span>
@@ -553,7 +542,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Kursväljare för Fysik 1b och Fysik 2 */}
+        {/* Kursväljare för gymnasiekurserna */}
         {!isLockedStudentMode && (
           <div className="border-t border-white/15 bg-indigo-950/30">
             <div className="mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
@@ -711,7 +700,9 @@ export default function App() {
                       title,
                       lockAnswers,
                       fromTeacherPreview: true,
-                      meta,
+                      durationMinutes: meta?.durationMinutes,
+                      calculatorMode: meta?.calculatorMode,
+                      gradeMatrix: meta?.gradeMatrix,
                     })
                   }
                 />
@@ -736,7 +727,7 @@ export default function App() {
           <GuideModal
             isOpen={guideOpen}
             onClose={() => setGuideOpen(false)}
-            role={activeTab === 'bank' ? 'teacher' : 'student'}
+            role="student"
           />
         </Suspense>
       )}

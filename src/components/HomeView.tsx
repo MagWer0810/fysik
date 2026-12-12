@@ -50,17 +50,17 @@ export default function HomeView({
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-              Gymnasiets fysik · Fysik 1b & Fysik 2
+              Gymnasiets fysik · Ämnesplan Gy25
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              En samlad plattform för att träna och simulera prov i fysik
+              En samlad plattform för att träna inför proven i fysik
             </h2>
             <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
               Den här sidan är byggd för både elever och lärare på gymnasiet.
-              Här kan du öva på provliknande uppgifter uppdelade efter kurs,
-              delprov och betygsnivå (E, C och A), arbeta i det inbyggda
-              kladdblocket med vetenskaplig miniräknare och formelblad samt
-              genomföra tidsbegränsade övningsprov med bedömningsanvisningar.
+              Här kan du öva på prov- och NP-liknande uppgifter uppdelade efter
+              kurs, delprov och betygsnivå (E, C och A), arbeta i det inbyggda
+              kladdblocket med digitala verktyg och genomföra tidsbegränsade
+              slutprov med bedömningsanvisningar.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
@@ -101,12 +101,12 @@ export default function HomeView({
               {sharedTasksCount + TASK_TEMPLATES.length}
             </div>
             <div className="mt-1 text-xs font-medium text-indigo-900/80">
-              Provliknande uppgifter tillgängliga
+              Provuppgifter tillgängliga
             </div>
             <div className="mt-3 space-y-1 border-t border-indigo-200/70 pt-2.5 text-[11px] text-indigo-900/80">
               <div className="flex justify-between">
                 <span>Kurser i plattformen:</span>
-                <span className="font-bold">2 st (Fysik 1b & 2)</span>
+                <span className="font-bold">2 st (Nivå 1b & Nivå 2)</span>
               </div>
               <div className="flex justify-between">
                 <span>Provdelar:</span>
@@ -127,7 +127,7 @@ export default function HomeView({
             1. Riktad mängdträning
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Filtrera uppgifter på specifikt fysikområde, delprov (med eller utan
+            Filtrera uppgifter på specifikt ämnesområde, delprov (med eller utan
             digitala verktyg) samt kravnivå E, C eller A. Perfekt inför prov
             eller omprov.
           </p>
@@ -138,11 +138,11 @@ export default function HomeView({
             <PenTool className="h-5 w-5" />
           </div>
           <h3 className="text-sm font-bold text-slate-900">
-            2. Inbyggt kladdblock & miniräknare
+            2. Inbyggt kladdblock & formeleditor
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            Varje uppgift har ett digitalt kladdblock, kontextmatchat formelblad
-            och vetenskaplig miniräknare. På delprov utan räknare döljs de
+            Varje uppgift har ett digitalt kladdblock med formeleditor,
+            skissblock och grafritare. På delprov utan räknare döljs de
             digitala hjälpmedlen automatiskt.
           </p>
         </div>
@@ -152,25 +152,25 @@ export default function HomeView({
             <GraduationCap className="h-5 w-5" />
           </div>
           <h3 className="text-sm font-bold text-slate-900">
-            3. Diagnos, övningsprov & bedömningsstöd
+            3. Diagnos, slutprov & bedömningsstöd
           </h3>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
             Kör en kursdiagnos för att hitta kunskapsluckor eller simulera hela
-            prov med nedräkningstimer, steg-för-steg-lösningar och tydliga
+            delprov med nedräkningstimer, steg-för-steg-lösningar och tydliga
             E/C/A-poäng.
           </p>
         </div>
       </section>
 
-      {/* Alla fysikkurser */}
+      {/* Kurser i fysik */}
       <section ref={coursesSectionRef} className="space-y-4">
         <div>
           <h3 className="text-lg font-bold text-slate-900">
             Välj kurs att träna i
           </h3>
           <p className="text-xs text-slate-600">
-            Klicka på Fysik 1b eller Fysik 2 nedan för att öppna träningsläget,
-            göra en kursdiagnos eller starta ett simulerat prov.
+            Klicka på en kurs nedan för att öppna träningsläget, göra en
+            kursdiagnos eller starta ett simulerat slutprov.
           </p>
         </div>
 
@@ -188,7 +188,7 @@ export default function HomeView({
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                      {course.badge} · Gymnasiet
+                      {course.badge} · Gy25
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${

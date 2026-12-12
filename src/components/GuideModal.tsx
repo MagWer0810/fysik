@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   BookOpen,
   Calculator,
@@ -5,6 +6,7 @@ import {
   ClipboardCheck,
   FileDown,
   GraduationCap,
+  PenTool,
   Share2,
   Sparkles,
   Users,
@@ -22,6 +24,15 @@ export default function GuideModal({
   onClose,
   role = 'student',
 }: GuideModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const isTeacher = role === 'teacher';
@@ -60,7 +71,7 @@ export default function GuideModal({
               <p className="text-xs text-slate-500">
                 {isTeacher
                   ? 'Kort översikt över hur du skapar och delar fysikuppgifter'
-                  : 'Kort genomgång för att komma igång med träning och prov i fysik'}
+                  : 'Kort genomgång för att komma igång med träning och prov'}
               </p>
             </div>
           </div>
@@ -89,9 +100,9 @@ export default function GuideModal({
                       Välj kurs överst på sidan
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Välj <strong>Fysik 1b</strong> eller{' '}
-                      <strong>Fysik 2</strong> så att alla uppgifter, moment,
-                      konstanter och formler stämmer.
+                      Klicka på rätt kurs (<strong>Fysik nivå 1b</strong> eller{' '}
+                      <strong>Fysik nivå 2</strong>) så att alla uppgifter,
+                      moment och formler stämmer.
                     </p>
                   </div>
                 </div>
@@ -106,7 +117,7 @@ export default function GuideModal({
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
                       Under <strong>Träning</strong> väljer du delprov,
-                      fysikområde, moment och betygsnivå (E/C/A). Vill du se vad
+                      ämnesområde, moment och betygsnivå (E/C/A). Vill du se vad
                       du behöver repetera mest? Kör en <strong>Diagnos</strong>{' '}
                       och följ din utveckling under <strong>Statistik</strong>.
                     </p>
@@ -122,10 +133,12 @@ export default function GuideModal({
                       Rätta direkt & se bedömningen
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Skriv in ditt svar med rätt enhet för att rätta direkt. Kör
-                      du fast finns <strong>Ledtråd</strong>, och efteråt kan
-                      du fälla ut <strong>Lösning & bedömning</strong> för att
-                      se hur E-, C- och A-poäng delas ut.
+                      Skriv in ditt svar med rätt <strong>SI-enhet</strong> och
+                      rimligt antal <strong>värdesiffror</strong> för att rätta
+                      direkt. Kör du fast finns <strong>Ledtråd</strong>, och
+                      efteråt kan du fälla ut{' '}
+                      <strong>Lösning & bedömning</strong> för att se hur E-,
+                      C- och A-poäng delas ut.
                     </p>
                   </div>
                 </div>
@@ -136,14 +149,13 @@ export default function GuideModal({
                   </span>
                   <div>
                     <p className="font-semibold text-slate-900">
-                      Testa dig under Övningsprov
+                      Testa dig under Slutprov
                     </p>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Under <strong>Övningsprov</strong> kan du göra ett
-                      komplett fysikprov med tidsgräns (Delprov A med kortsvar
-                      och Delprov B med utförlig lösning – miniräknare och
-                      formelblad är tillåtna på hela provet) eller öppna ett
-                      prov med kod från din lärare.
+                      Under <strong>Slutprov</strong> kan du göra ett komplett
+                      prov med tidsgräns (Delprov A utan digitala verktyg och
+                      Delprov B med digitala verktyg) eller öppna ett prov med
+                      kod från din lärare.
                     </p>
                   </div>
                 </div>
@@ -178,22 +190,22 @@ export default function GuideModal({
                   <div className="flex items-start gap-2">
                     <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
                     <span>
-                      <strong>Formelblad:</strong> Sökbara fysikformler och
-                      konstanter för din kurs.
+                      <strong>Formelblad:</strong> Sökbara fysikformler,
+                      SI-prefix och naturkonstanter för din kurs.
                     </span>
                   </div>
                   <div className="flex items-start gap-2">
-                    <PenToolIcon />
+                    <PenTool className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
                     <span>
-                      <strong>Klotterplank:</strong> Rita kraftpilar,
-                      kopplingsscheman och beräkningar.
+                      <strong>Klotterplank:</strong> Rita kraftpilar och
+                      skissa beräkningar direkt på skärmen.
                     </span>
                   </div>
                   <div className="flex items-start gap-2">
                     <Calculator className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
                     <span>
-                      <strong>Hjälpmedel:</strong> Miniräknare och formelblad
-                      är tillåtna på alla uppgifter.
+                      <strong>Hjälpmedel:</strong> Märkningen visar om digitala
+                      verktyg är tillåtna.
                     </span>
                   </div>
                 </div>
@@ -223,10 +235,11 @@ export default function GuideModal({
                     Skapa nya fysikuppgifter med AI
                   </p>
                   <p className="mt-0.5 text-xs text-slate-600">
-                    Välj kurs, fysikområde och antal uppgifter i{' '}
+                    Välj kurs, ämnesområde, moment och antal uppgifter i{' '}
                     <strong>AI-promptbyggaren</strong> och kopiera prompten
                     till ChatGPT eller Gemini. Klistra sedan in svaret för
-                    automatisk formel- och figurkontroll innan du sparar.
+                    automatisk formel-, SI-enhets- och figurkontroll innan du
+                    sparar.
                   </p>
                 </div>
               </div>
@@ -239,8 +252,8 @@ export default function GuideModal({
                   </p>
                   <p className="mt-0.5 text-xs text-slate-600">
                     Under fliken <strong>Skapa manuellt & figurbyggare</strong>{' '}
-                    kan du skriva egna fysikuppgifter med bedömningsmatris (E/C/A)
-                    och rita grafer, kraftdiagram eller geometriska skisser med
+                    kan du skriva egna uppgifter med bedömningsmatris (E/C/A)
+                    och rita rörelsegrafer, krafttrianglar eller fasvinklar med
                     förhandsgranskning i realtid.
                   </p>
                 </div>
@@ -281,25 +294,5 @@ export default function GuideModal({
         </div>
       </div>
     </div>
-  );
-}
-
-function PenToolIcon() {
-  return (
-    <svg
-      className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 19l7-7 3 3-7 7-3-3z" />
-      <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-      <path d="M2 2l7.586 7.586" />
-      <circle cx="11" cy="11" r="2" />
-    </svg>
   );
 }
