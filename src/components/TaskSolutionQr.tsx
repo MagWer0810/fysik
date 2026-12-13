@@ -37,10 +37,10 @@ export default function TaskSolutionQr({ task, isBuiltin }: Props) {
   const shortId = formatTaskShortId(task);
 
   return (
-    <div className="print-only print-only-flex shrink-0 flex-col items-center gap-0.5 rounded-lg border border-slate-300 bg-white p-1.5 text-center">
+    <div className="hidden print:flex shrink-0 flex-col items-center gap-0.5 rounded-lg border border-slate-300 bg-white p-1.5 text-center">
       <QRCodeSVG value={solutionUrl} size={56} level="M" />
       <span className="font-mono text-[8px] font-bold text-slate-700">
-        #{shortId}
+        {shortId}
       </span>
       <span className="text-[7px] leading-none text-slate-500">
         Skanna för lösning

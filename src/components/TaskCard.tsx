@@ -1,3 +1,4 @@
+import TaskSolutionQr from './TaskSolutionQr';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import {
@@ -61,6 +62,7 @@ export interface TaskCardProps {
   selectedCheckboxValues?: string[];
   onCheckboxChange?: (taskId: string, values: string[]) => void;
   disableCheckboxInput?: boolean;
+  showSolutionQr?: boolean;
 }
 
 const REPORT_REASONS = [
@@ -5238,6 +5240,7 @@ export default function TaskCard({
   selectedCheckboxValues,
   onCheckboxChange,
   disableCheckboxInput = false,
+  showSolutionQr = false,
 }: TaskCardProps) {
   const [studentAnswer, setStudentAnswer] = useState('');
   const [checkStatus, setCheckStatus] = useState<'idle' | 'correct' | 'wrong'>(
@@ -5755,6 +5758,8 @@ export default function TaskCard({
           <span className="rounded-full border border-indigo-200/80 bg-indigo-50/80 px-2.5 py-1 font-bold text-indigo-900">
             Nivå {task.level} ({pointsSummary})
           </span>
+
+          {showSolutionQr && <TaskSolutionQr task={task} />}
         </div>
       </div>
 
