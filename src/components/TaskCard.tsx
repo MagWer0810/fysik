@@ -62,7 +62,7 @@ export interface TaskCardProps {
   selectedCheckboxValues?: string[];
   onCheckboxChange?: (taskId: string, values: string[]) => void;
   disableCheckboxInput?: boolean;
-  showSolutionQr?: boolean;
+  showPrintQr?: boolean;
 }
 
 const REPORT_REASONS = [
@@ -5240,7 +5240,7 @@ export default function TaskCard({
   selectedCheckboxValues,
   onCheckboxChange,
   disableCheckboxInput = false,
-  showSolutionQr = false,
+  showPrintQr = false,
 }: TaskCardProps) {
   const [studentAnswer, setStudentAnswer] = useState('');
   const [checkStatus, setCheckStatus] = useState<'idle' | 'correct' | 'wrong'>(
@@ -5759,7 +5759,7 @@ export default function TaskCard({
             Nivå {task.level} ({pointsSummary})
           </span>
 
-          {showSolutionQr && <TaskSolutionQr task={task} />}
+          {showPrintQr && <TaskSolutionQr task={task} />}
         </div>
       </div>
 
