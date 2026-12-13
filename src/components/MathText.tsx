@@ -81,10 +81,155 @@ function renderWithKatex(input: string): string {
   return html;
 }
 
+type ColumnAlign = 'left' | 'center' | 'right';
+
+const TABLE_SEPARATOR_RE =
+  /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/;
+
+function splitMarkdownTableRow(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith('|') && !trimmed.endsWith('\\|')) {
+    trimmed = trimmed.slice(0, -1);
+  }
+
+  const cells: string[] = [];
+  let current = '';
+  let inMath = false;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    const prev = i > 0 ? trimmed[i - 1] : '';
+
+    if (ch === '$' && prev !== '\\') {
+      inMath = !inMath;
+      current += ch;
+    } else if (ch === '|' && !inMath && prev !== '\\') {
+      cells.push(current.replace(/\\\|/g, '|').trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+
+  cells.push(current.replace(/\\\|/g, '|').trim());
+  return cells;
+}
+
+function parseTableAlignments(separatorLine: string): ColumnAlign[] {
+  return splitMarkdownTableRow(separatorLine).map((cell) => {
+    const clean = cell.trim();
+    const left = clean.startsWith(':');
+    const right = clean.endsWith(':');
+    if (left && right) return 'center';
+    if (right) return 'right';
+    return 'left';
+  });
+}
+
+function getAlignmentClasses(align: ColumnAlign): string {
+  if (align === 'right') return 'text-right tabular-nums';
+  if (align === 'center') return 'text-center';
+  return 'text-left';
+}
+
+function buildHtmlTable(
+  headers: string[],
+  alignments: ColumnAlign[],
+  rows: string[][]
+): string {
+  const colCount = Math.max(
+    headers.length,
+    alignments.length,
+    ...rows.map((r) => r.length)
+  );
+
+  const theadCells = Array.from({ length: colCount }, (_, colIdx) => {
+    const alignClass = getAlignmentClasses(alignments[colIdx] ?? 'left');
+    const content = renderWithKatex(headers[colIdx] ?? '');
+    return `<th class="border-r border-slate-200/80 px-3.5 py-2 font-bold last:border-r-0 ${alignClass} print:border-slate-400 print:px-2.5 print:py-1.5">${content}</th>`;
+  }).join('');
+
+  const tbodyRows = rows
+    .map((row) => {
+      const cells = Array.from({ length: colCount }, (_, colIdx) => {
+        const alignClass = getAlignmentClasses(alignments[colIdx] ?? 'left');
+        const content = renderWithKatex(row[colIdx] ?? '');
+        return `<td class="border-r border-slate-200/60 px-3.5 py-2 last:border-r-0 ${alignClass} print:border-slate-300 print:px-2.5 print:py-1.5">${content}</td>`;
+      }).join('');
+
+      return `<tr class="transition-colors odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/30 print:even:bg-slate-50/70">${cells}</tr>`;
+    })
+    .join('');
+
+  return (
+    `<div class="my-3.5 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-2xs print:my-2.5 print:overflow-visible print:rounded-lg print:border-slate-400 print:shadow-none">` +
+    `<table class="w-full border-collapse text-sm text-slate-800 print:text-xs print:text-slate-950">` +
+    `<thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-700 print:border-slate-400 print:bg-slate-100 print:text-slate-900"><tr>${theadCells}</tr></thead>` +
+    `<tbody class="divide-y divide-slate-200/80 print:divide-slate-300">${tbodyRows}</tbody>` +
+    `</table>` +
+    `</div>`
+  );
+}
+
+function renderRichContent(input: string): string {
+  const lines = input.replace(/\r\n/g, '\n').split('\n');
+  let html = '';
+  let textBuffer: string[] = [];
+  let afterTable = false;
+
+  const flushText = (trimTrailingBreaks: boolean) => {
+    if (textBuffer.length === 0) return;
+    let joined = textBuffer.join('\n');
+    if (trimTrailingBreaks) {
+      joined = joined.replace(/\n+$/, '');
+    }
+    if (joined) {
+      html += renderWithKatex(joined);
+    }
+    textBuffer = [];
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const currentLine = lines[i];
+    const nextLine = i + 1 < lines.length ? lines[i + 1] : '';
+
+    if (currentLine.includes('|') && TABLE_SEPARATOR_RE.test(nextLine)) {
+      flushText(true);
+
+      const headers = splitMarkdownTableRow(currentLine);
+      const alignments = parseTableAlignments(nextLine);
+      const rows: string[][] = [];
+
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim() !== '' && lines[j].includes('|')) {
+        rows.push(splitMarkdownTableRow(lines[j]));
+        j++;
+      }
+
+      html += buildHtmlTable(headers, alignments, rows);
+      i = j - 1;
+      afterTable = true;
+      continue;
+    }
+
+    if (afterTable && currentLine.trim() === '') {
+      continue;
+    }
+
+    afterTable = false;
+    textBuffer.push(currentLine);
+  }
+
+  flushText(false);
+  return html;
+}
+
 export default function MathText({ text, block = false, className = '' }: Props) {
   if (!text) return null;
-  const html = renderWithKatex(text);
-  if (block) {
+  const html = renderRichContent(text);
+  const containsTable = html.includes('<table');
+  if (block || containsTable) {
     return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
   }
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
