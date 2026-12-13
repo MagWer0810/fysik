@@ -83,11 +83,18 @@ function renderWithKatex(input: string): string {
 
 type ColumnAlign = 'left' | 'center' | 'right';
 
+const TABLE_PIPE_RE = /[|│｜¦]/g;
 const TABLE_SEPARATOR_RE =
-  /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/;
+  /^\s*\|?\s*:?[-–—−‐‑‒―─]+:?\s*(?:\|\s*:?[-–—−‐‑‒―─]+:?\s*)+\|?\s*$/;
+
+function normalizeTableLine(line: string): string {
+  return line
+    .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+    .replace(TABLE_PIPE_RE, '|');
+}
 
 function splitMarkdownTableRow(line: string): string[] {
-  let trimmed = line.trim();
+  let trimmed = normalizeTableLine(line).trim();
   if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
   if (trimmed.endsWith('|') && !trimmed.endsWith('\\|')) {
     trimmed = trimmed.slice(0, -1);
@@ -147,7 +154,7 @@ function buildHtmlTable(
   const theadCells = Array.from({ length: colCount }, (_, colIdx) => {
     const alignClass = getAlignmentClasses(alignments[colIdx] ?? 'left');
     const content = renderWithKatex(headers[colIdx] ?? '');
-    return `<th class="border-r border-slate-200/80 px-3.5 py-2 font-bold last:border-r-0 ${alignClass} print:border-slate-400 print:px-2.5 print:py-1.5">${content}</th>`;
+    return `<th class="border-r border-slate-200/80 px-4 py-2 font-bold last:border-r-0 ${alignClass} print:border-slate-400 print:px-2.5 print:py-1.5">${content}</th>`;
   }).join('');
 
   const tbodyRows = rows
@@ -155,17 +162,17 @@ function buildHtmlTable(
       const cells = Array.from({ length: colCount }, (_, colIdx) => {
         const alignClass = getAlignmentClasses(alignments[colIdx] ?? 'left');
         const content = renderWithKatex(row[colIdx] ?? '');
-        return `<td class="border-r border-slate-200/60 px-3.5 py-2 last:border-r-0 ${alignClass} print:border-slate-300 print:px-2.5 print:py-1.5">${content}</td>`;
+        return `<td class="border-r border-slate-200/60 px-4 py-2 last:border-r-0 ${alignClass} print:border-slate-300 print:px-2.5 print:py-1.5">${content}</td>`;
       }).join('');
 
-      return `<tr class="transition-colors odd:bg-white even:bg-slate-50/50 hover:bg-indigo-50/30 print:even:bg-slate-50/70">${cells}</tr>`;
+      return `<tr class="transition-colors odd:bg-white even:bg-slate-50/60 hover:bg-indigo-50/30 print:even:bg-slate-50/70">${cells}</tr>`;
     })
     .join('');
 
   return (
     `<div class="my-3.5 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-2xs print:my-2.5 print:overflow-visible print:rounded-lg print:border-slate-400 print:shadow-none">` +
     `<table class="w-full border-collapse text-sm text-slate-800 print:text-xs print:text-slate-950">` +
-    `<thead class="border-b border-slate-200 bg-slate-50 text-xs text-slate-700 print:border-slate-400 print:bg-slate-100 print:text-slate-900"><tr>${theadCells}</tr></thead>` +
+    `<thead class="border-b border-slate-200 bg-slate-50/90 text-xs text-slate-800 print:border-slate-400 print:bg-slate-100 print:text-slate-950"><tr>${theadCells}</tr></thead>` +
     `<tbody class="divide-y divide-slate-200/80 print:divide-slate-300">${tbodyRows}</tbody>` +
     `</table>` +
     `</div>`
@@ -192,18 +199,22 @@ function renderRichContent(input: string): string {
 
   for (let i = 0; i < lines.length; i++) {
     const currentLine = lines[i];
-    const nextLine = i + 1 < lines.length ? lines[i + 1] : '';
+    const normCurrent = normalizeTableLine(currentLine);
+    const normNext =
+      i + 1 < lines.length ? normalizeTableLine(lines[i + 1]) : '';
 
-    if (currentLine.includes('|') && TABLE_SEPARATOR_RE.test(nextLine)) {
+    if (normCurrent.includes('|') && TABLE_SEPARATOR_RE.test(normNext)) {
       flushText(true);
 
-      const headers = splitMarkdownTableRow(currentLine);
-      const alignments = parseTableAlignments(nextLine);
+      const headers = splitMarkdownTableRow(normCurrent);
+      const alignments = parseTableAlignments(normNext);
       const rows: string[][] = [];
 
       let j = i + 2;
-      while (j < lines.length && lines[j].trim() !== '' && lines[j].includes('|')) {
-        rows.push(splitMarkdownTableRow(lines[j]));
+      while (j < lines.length) {
+        const normRow = normalizeTableLine(lines[j]);
+        if (normRow.trim() === '' || !normRow.includes('|')) break;
+        rows.push(splitMarkdownTableRow(normRow));
         j++;
       }
 
