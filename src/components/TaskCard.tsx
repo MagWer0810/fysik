@@ -3086,6 +3086,157 @@ function stripBrokenSvgCssLeftovers(text: string): string {
     .trim();
 }
 
+type MarkdownTableAlign = 'left' | 'center' | 'right';
+
+const MD_TABLE_PIPE_RE = /[|│｜¦]/g;
+const MD_TABLE_SEPARATOR_RE =
+  /^\s*\|?\s*:?[-–—−‐‑‒―─]+:?\s*(?:\|\s*:?[-–—−‐‑‒―─]+:?\s*)+\|?\s*$/;
+
+function normalizeMarkdownTableLine(line: string): string {
+  return line
+    .replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '')
+    .replace(MD_TABLE_PIPE_RE, '|');
+}
+
+function splitMarkdownTableRow(line: string): string[] {
+  let trimmed = normalizeMarkdownTableLine(line).trim();
+  if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith('|') && !trimmed.endsWith('\\|')) {
+    trimmed = trimmed.slice(0, -1);
+  }
+
+  const cells: string[] = [];
+  let current = '';
+  let inMath = false;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    const prev = i > 0 ? trimmed[i - 1] : '';
+
+    if (ch === '$' && prev !== '\\') {
+      inMath = !inMath;
+      current += ch;
+    } else if (ch === '|' && !inMath && prev !== '\\') {
+      cells.push(current.replace(/\\\|/g, '|').trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+
+  cells.push(current.replace(/\\\|/g, '|').trim());
+  return cells;
+}
+
+function parseMarkdownTableAlignments(
+  separatorLine: string
+): MarkdownTableAlign[] {
+  return splitMarkdownTableRow(separatorLine).map((cell) => {
+    const clean = cell.trim();
+    const left = clean.startsWith(':');
+    const right = clean.endsWith(':');
+    if (left && right) return 'center';
+    if (right) return 'right';
+    return 'left';
+  });
+}
+
+function getMarkdownTableAlignClass(align: MarkdownTableAlign): string {
+  if (align === 'right') return 'text-right tabular-nums';
+  if (align === 'center') return 'text-center';
+  return 'text-left';
+}
+
+function renderInlineMarkdownAndKatex(
+  segment: string,
+  inline: boolean
+): string {
+  if (!segment) return '';
+  const katexBlocks: string[] = [];
+  const putKatex = (rendered: string): string => {
+    const token = `@@KATEX_${katexBlocks.length}@@`;
+    katexBlocks.push(rendered);
+    return token;
+  };
+
+  let working = segment.replace(
+    /\$\$([\s\S]+?)\$\$/g,
+    (_match, tex: string) =>
+      putKatex(
+        inline
+          ? renderKatexSafe(tex.trim(), false)
+          : `<div class="my-2 overflow-x-auto">${renderKatexSafe(tex.trim(), true)}</div>`
+      )
+  );
+
+  working = working.replace(/\$([^$\n]+?)\$/g, (_match, tex: string) =>
+    putKatex(renderKatexSafe(tex.trim(), false))
+  );
+
+  working = working
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  working = working
+    .replace(
+      /\*\*([^*\n]+?)\*\*/g,
+      '<strong class="font-semibold text-slate-950">$1</strong>'
+    )
+    .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>')
+    .replace(
+      /`([^`\n]+?)`/g,
+      '<code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] text-slate-800">$1</code>'
+    );
+
+  working = working.replace(/\n/g, inline ? ' ' : '<br />');
+
+  return working.replace(/@@KATEX_(\d+)@@/g, (_match, idxStr: string) => {
+    return katexBlocks[Number(idxStr)] ?? '';
+  });
+}
+
+function buildMarkdownHtmlTable(
+  headers: string[],
+  alignments: MarkdownTableAlign[],
+  rows: string[][]
+): string {
+  const colCount = Math.max(
+    headers.length,
+    alignments.length,
+    ...rows.map((r) => r.length)
+  );
+
+  const theadCells = Array.from({ length: colCount }, (_, colIdx) => {
+    const alignClass = getMarkdownTableAlignClass(alignments[colIdx] ?? 'left');
+    const content = renderInlineMarkdownAndKatex(headers[colIdx] ?? '', true);
+    return `<th class="border-r border-slate-200 px-3.5 py-2 font-bold last:border-r-0 ${alignClass} print:border-slate-400 print:px-2.5 print:py-1.5">${content}</th>`;
+  }).join('');
+
+  const tbodyRows = rows
+    .map((row) => {
+      const cells = Array.from({ length: colCount }, (_, colIdx) => {
+        const alignClass = getMarkdownTableAlignClass(
+          alignments[colIdx] ?? 'left'
+        );
+        const content = renderInlineMarkdownAndKatex(row[colIdx] ?? '', true);
+        return `<td class="border-r border-slate-200/80 px-3.5 py-2 last:border-r-0 ${alignClass} print:border-slate-300 print:px-2.5 print:py-1.5">${content}</td>`;
+      }).join('');
+
+      return `<tr class="transition-colors odd:bg-white even:bg-slate-50/60 hover:bg-indigo-50/30 print:even:bg-slate-50/70">${cells}</tr>`;
+    })
+    .join('');
+
+  return (
+    `<div class="my-3.5 overflow-x-auto rounded-xl border border-slate-300/90 bg-white shadow-2xs print:my-2.5 print:break-inside-avoid print:overflow-visible print:rounded-none print:border-slate-400 print:shadow-none">` +
+    `<table class="w-full border-collapse text-sm text-slate-800 print:text-xs print:text-slate-950">` +
+    `<thead class="border-b-2 border-slate-300 bg-slate-100/90 text-xs font-bold text-slate-900 print:border-slate-500 print:bg-slate-100 print:text-slate-950"><tr>${theadCells}</tr></thead>` +
+    `<tbody class="divide-y divide-slate-200 print:divide-slate-300">${tbodyRows}</tbody>` +
+    `</table>` +
+    `</div>`
+  );
+}
+
 function MathText({
   text,
   className = '',
@@ -3098,48 +3249,65 @@ function MathText({
   const html = useMemo(() => {
     if (!text) return '';
     const cleanedText = stripBrokenSvgCssLeftovers(text);
-    const katexBlocks: string[] = [];
-    const putKatex = (rendered: string): string => {
-      const token = `@@KATEX_${katexBlocks.length}@@`;
-      katexBlocks.push(rendered);
-      return token;
+
+    if (inline) {
+      return renderInlineMarkdownAndKatex(cleanedText, true);
+    }
+
+    const lines = cleanedText.replace(/\r\n/g, '\n').split('\n');
+    let resultHtml = '';
+    let textBuffer: string[] = [];
+    let afterTable = false;
+
+    const flushText = (trimTrailingBreaks: boolean) => {
+      if (textBuffer.length === 0) return;
+      let joined = textBuffer.join('\n');
+      if (trimTrailingBreaks) {
+        joined = joined.replace(/\n+$/, '');
+      }
+      if (joined) {
+        resultHtml += renderInlineMarkdownAndKatex(joined, false);
+      }
+      textBuffer = [];
     };
 
-    let working = cleanedText.replace(
-      /\$\$([\s\S]+?)\$\$/g,
-      (_match, tex: string) =>
-        putKatex(
-          inline
-            ? renderKatexSafe(tex.trim(), false)
-            : `<div class="my-2 overflow-x-auto">${renderKatexSafe(tex.trim(), true)}</div>`
-        )
-    );
+    for (let i = 0; i < lines.length; i++) {
+      const currentLine = lines[i];
+      const normCurrent = normalizeMarkdownTableLine(currentLine);
+      const normNext =
+        i + 1 < lines.length ? normalizeMarkdownTableLine(lines[i + 1]) : '';
 
-    working = working.replace(/\$([^$\n]+?)\$/g, (_match, tex: string) =>
-      putKatex(renderKatexSafe(tex.trim(), false))
-    );
+      if (normCurrent.includes('|') && MD_TABLE_SEPARATOR_RE.test(normNext)) {
+        flushText(true);
 
-    working = working
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+        const headers = splitMarkdownTableRow(normCurrent);
+        const alignments = parseMarkdownTableAlignments(normNext);
+        const rows: string[][] = [];
 
-    working = working
-      .replace(
-        /\*\*([^*\n]+?)\*\*/g,
-        '<strong class="font-semibold text-slate-950">$1</strong>'
-      )
-      .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>')
-      .replace(
-        /`([^`\n]+?)`/g,
-        '<code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] text-slate-800">$1</code>'
-      );
+        let j = i + 2;
+        while (j < lines.length) {
+          const normRow = normalizeMarkdownTableLine(lines[j]);
+          if (normRow.trim() === '' || !normRow.includes('|')) break;
+          rows.push(splitMarkdownTableRow(normRow));
+          j++;
+        }
 
-    working = working.replace(/\n/g, inline ? ' ' : '<br />');
+        resultHtml += buildMarkdownHtmlTable(headers, alignments, rows);
+        i = j - 1;
+        afterTable = true;
+        continue;
+      }
 
-    return working.replace(/@@KATEX_(\d+)@@/g, (_match, idxStr: string) => {
-      return katexBlocks[Number(idxStr)] ?? '';
-    });
+      if (afterTable && currentLine.trim() === '') {
+        continue;
+      }
+
+      afterTable = false;
+      textBuffer.push(currentLine);
+    }
+
+    flushText(false);
+    return resultHtml;
   }, [text, inline]);
 
   if (!html) return null;
