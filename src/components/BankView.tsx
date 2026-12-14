@@ -603,9 +603,26 @@ export default function BankView({
     [allTasks, sharedTasks]
   );
 
-  // Förbyggt sökindex så sökning inte kör regex/subtopic-klassning vid varje knapptryckning
+  // Instanser av alla inbyggda uppgiftsmallar (så även de går att söka fram vid felrapporter)
+  const builtinAllTasks = useMemo(
+    () => TASK_TEMPLATES.map((tpl) => tpl.generate()),
+    []
+  );
+
+  const builtinTaskIdSet = useMemo(
+    () => new Set(builtinAllTasks.map((t) => t.id)),
+    [builtinAllTasks]
+  );
+
+  // Förbyggt sökindex (databasuppgifter + inbyggda uppgiftsmallar)
   const searchableIndex = useMemo(() => {
-    return searchablePool.map((task) => {
+    const dbIds = new Set(searchablePool.map((t) => t.id));
+    const combinedPool = [
+      ...searchablePool,
+      ...builtinAllTasks.filter((t) => !dbIds.has(t.id)),
+    ];
+
+    return combinedPool.map((task) => {
       const shortId = formatTaskShortId(task).toLowerCase();
       const rawShortId = formatTaskShortId(task.id)
         .replace(/^#/, '')
@@ -627,14 +644,13 @@ export default function BankView({
 
       return { task, haystack };
     });
-  }, [searchablePool]);
+  }, [searchablePool, builtinAllTasks]);
 
   // Instanser av inbyggda uppgiftsmallar i vald kurs (för täckningsmatrisen)
-  const builtinCourseTasks = useMemo(() => {
-    return TASK_TEMPLATES.filter((tpl) => tpl.course === activeCourse).map(
-      (tpl) => tpl.generate()
-    );
-  }, [activeCourse]);
+  const builtinCourseTasks = useMemo(
+    () => builtinAllTasks.filter((t) => t.course === activeCourse),
+    [builtinAllTasks, activeCourse]
+  );
 
   // Kvalitetsstatistik för snabbfiltren i vald kurs
   const qualityCounts = useMemo(() => {
@@ -1130,6 +1146,7 @@ export default function BankView({
 
   const handleInspectReportedTask = (shortId: string) => {
     setShowOnlyExamTasksInBank(false);
+    setVisibilityFilter('ALL');
     setSearchQuery(shortId);
     setQualityFilter('ALL');
     setVisibleLimit(25);
@@ -4816,17 +4833,30 @@ export default function BankView({
           </div>
         )}
 
-        {displayedTasks.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            {isSearching
-              ? `Inga uppgifter matchade "${trimmedSearch}".`
-              : `Inga uppgifter matchade det valda filtret under ${activeCourseDef.id}.`}
+{displayedTasks.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+            {isSearching ? (
+              <div className="space-y-1">
+                <p className="font-semibold text-slate-800">
+                  Inga uppgifter matchade ”{trimmedSearch}” i databasen eller
+                  bland de inbyggda uppgiftsmallarna.
+                </p>
+                <p className="text-xs text-slate-500">
+                  Om sökningen kommer från en felrapport har uppgiften redan
+                  tagits bort eller ersatts – du kan då klarmarkera rapporten
+                  med <strong>Åtgärdad</strong>.
+                </p>
+              </div>
+            ) : (
+              `Inga uppgifter matchade det valda filtret under ${activeCourseDef.id}.`
+            )}
           </div>
         ) : (
           <div className="space-y-4">
             {displayedTasks.map((task, idx) => {
               const sid = formatTaskShortId(task);
               const clean = normalizeTask(task);
+              const isBuiltin = builtinTaskIdSet.has(task.id);
               const isSelected = selectedIdSet.has(task.id);
               const inExam = isTaskInExamSet(task);
               const examPos = examPositionByTaskId.get(task.id);
@@ -4940,19 +4970,26 @@ export default function BankView({
                   </div>
 
                   <div className="print-task-wrapper print-clean-task">
+                    {isBuiltin && (
+                      <div className="border-x border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-medium text-amber-900 no-print">
+                        Inbyggd uppgiftsmall i koden (kan inte redigeras direkt
+                        här – klicka på <strong>Skapa AI-parallell</strong> om
+                        du vill skapa en redigerbar databasversion).
+                      </div>
+                    )}
                     <TaskCard
                       task={task}
                       index={idx}
-                      onDelete={handleDeleteCloudTask}
+                      onDelete={isBuiltin ? undefined : handleDeleteCloudTask}
                       deleting={deletingId === task.id}
-                      onEdit={handleEditTask}
+                      onEdit={isBuiltin ? undefined : handleEditTask}
                       showCourseBadge={true}
                       isInExamSet={inExam}
                       onToggleExamSet={handleToggleExamSet}
                       showPrintQr={includeQrOnPrint}
                     />
                   </div>
-                </div>
+                  </div>
               );
             })}
 
