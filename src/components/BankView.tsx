@@ -5,6 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import katex from 'katex';
 import {
   Cloud,
   Lock,
@@ -335,7 +336,49 @@ class PreviewCardErrorBoundary extends React.Component<
     return this.props.children;
   }
 }
+function renderReportMath(text: string): React.ReactNode {
+  if (!text) return null;
+  const tokens = text.split(/(\$\$[\s\S]+?\$\$|\$(?:\\.|[^$\\\n])+?\$)/g);
 
+  return tokens.map((token, idx) => {
+    if (token.startsWith('$$') && token.endsWith('$$') && token.length > 4) {
+      try {
+        const html = katex.renderToString(token.slice(2, -2).trim(), {
+          displayMode: true,
+          throwOnError: false,
+        });
+        return (
+          <span
+            key={idx}
+            className="my-1 block overflow-x-auto"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        );
+      } catch {
+        return <span key={idx}>{token}</span>;
+      }
+    }
+
+    if (token.startsWith('$') && token.endsWith('$') && token.length > 2) {
+      try {
+        const html = katex.renderToString(token.slice(1, -1).trim(), {
+          displayMode: false,
+          throwOnError: false,
+        });
+        return (
+          <span
+            key={idx}
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        );
+      } catch {
+        return <span key={idx}>{token}</span>;
+      }
+    }
+
+    return <React.Fragment key={idx}>{token}</React.Fragment>;
+  });
+}
 export default function BankView({
   sharedTasks,
   allTasks,
@@ -2477,21 +2520,21 @@ export default function BankView({
                         </p>
                       )}
 
-                      {(cleanedPrompt || shortAnswer) && (
-                        <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50/90 p-2.5 text-[11px] text-slate-700">
+{(cleanedPrompt || shortAnswer) && (
+                        <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/90 p-2.5 text-xs text-slate-700">
                           {cleanedPrompt && (
-                            <p className="whitespace-pre-line leading-relaxed">
+                            <div className="whitespace-pre-line leading-relaxed">
                               <span className="font-semibold text-slate-900">
                                 Uppgift:{' '}
                               </span>
-                              {cleanedPrompt}
-                            </p>
+                              {renderReportMath(cleanedPrompt)}
+                            </div>
                           )}
                           {shortAnswer && (
-                            <p className="text-emerald-900">
+                            <div className="text-emerald-900">
                               <span className="font-semibold">Facit: </span>
-                              <span className="font-mono">{shortAnswer}</span>
-                            </p>
+                              <span>{renderReportMath(shortAnswer)}</span>
+                            </div>
                           )}
                         </div>
                       )}
