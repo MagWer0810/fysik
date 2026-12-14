@@ -116,6 +116,7 @@ export interface MathTask {
   grading: string;
   points: PointsBreakdown;
   calculatorAllowed?: boolean;
+  isExamOnly?: boolean;
   source?: 'builtin' | 'supabase' | 'local';
   createdAt?: string;
 }

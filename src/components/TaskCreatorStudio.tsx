@@ -1,5 +1,12 @@
-import React, { lazy, Suspense, useMemo, useState } from 'react';
-import { FileText, HelpCircle, PenTool, Sparkles } from 'lucide-react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import {
+  EyeOff,
+  FileText,
+  HelpCircle,
+  PenTool,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { COURSE_CATALOG, type CourseName, type MathTask } from '../types';
 import AiPromptBuilderTab from './AiPromptBuilderTab';
 import ManualTaskBuilderTab from './ManualTaskBuilderTab';
@@ -29,6 +36,11 @@ interface Props {
   ) => void;
   onPreviewTextImport: () => void;
   onFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  parallelLaunchRequest?: {
+    seq: number;
+    sourceShortId: string;
+    course: CourseName;
+  } | null;
 }
 
 export default function TaskCreatorStudio({
@@ -48,14 +60,36 @@ export default function TaskCreatorStudio({
   onImportCalculatorModeChange,
   onPreviewTextImport,
   onFileUpload,
+  parallelLaunchRequest,
 }: Props) {
   const [activeTab, setActiveTab] = useState<CreatorTab>('ai');
   const [teacherGuideOpen, setTeacherGuideOpen] = useState(false);
+  const [dismissedParallelSeq, setDismissedParallelSeq] = useState<
+    number | null
+  >(null);
+
+  useEffect(() => {
+    if (!parallelLaunchRequest) return;
+    setActiveTab('ai');
+    onMarkdownInputChange('');
+  }, [parallelLaunchRequest?.seq]);
+
+  const isParallelBannerVisible = Boolean(
+    parallelLaunchRequest && dismissedParallelSeq !== parallelLaunchRequest.seq
+  );
+
+  const handleSendParsedWithParallelDefault = (tasks: MathTask[]) => {
+    if (isParallelBannerVisible && parallelLaunchRequest) {
+      onSendParsedToPreview(tasks.map((t) => ({ ...t, isExamOnly: true })));
+      setDismissedParallelSeq(parallelLaunchRequest.seq);
+    } else {
+      onSendParsedToPreview(tasks);
+    }
+  };
 
   const targetCourseDef = useMemo(
     () =>
-      COURSE_CATALOG.find((c) => c.id === targetCourse) ??
-      COURSE_CATALOG[0],
+      COURSE_CATALOG.find((c) => c.id === targetCourse) ?? COURSE_CATALOG[0],
     [targetCourse]
   );
 
@@ -137,6 +171,34 @@ export default function TaskCreatorStudio({
         </div>
       </div>
 
+      {/* Informationsruta när en AI-parallell har startats från uppgiftsbanken */}
+      {isParallelBannerVisible && parallelLaunchRequest && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-300 bg-purple-50 px-4 py-3 text-xs text-purple-950">
+          <div className="flex items-start gap-2.5">
+            <EyeOff className="mt-0.5 h-4 w-4 shrink-0 text-purple-700" />
+            <div>
+              <div className="font-bold">
+                Parallelluppgift till {parallelLaunchRequest.sourceShortId}{' '}
+                förberedd ({parallelLaunchRequest.course})
+              </div>
+              <p className="mt-0.5 text-purple-900/90">
+                1. Klistra in prompten från urklipp i ChatGPT eller Gemini. 2.
+                Kopiera AI-svaret och klistra in det nedan – uppgiften läggs
+                automatiskt i <strong>provbanken</strong> (dold för elever).
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDismissedParallelSeq(parallelLaunchRequest.seq)}
+            aria-label="Stäng informationsruta"
+            className="rounded-lg p-1 text-purple-700 hover:bg-purple-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {activeTab === 'ai' && (
         <AiPromptBuilderTab
           targetCourse={targetCourse}
@@ -146,7 +208,7 @@ export default function TaskCreatorStudio({
           busy={busy}
           markdownInput={markdownInput}
           onMarkdownInputChange={onMarkdownInputChange}
-          onSendParsedToPreview={onSendParsedToPreview}
+          onSendParsedToPreview={handleSendParsedWithParallelDefault}
           onSwitchToMarkdownTab={() => setActiveTab('markdown')}
           onStatusMsg={onStatusMsg}
           onErrorMsg={onErrorMsg}

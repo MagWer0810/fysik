@@ -40,6 +40,9 @@ import {
   SlidersHorizontal,
   Layers,
   Database,
+  Printer,
+  QrCode,
+  Sparkles,
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
@@ -118,6 +121,8 @@ export type QualityFilter =
   | 'AUTO_SUBTOPIC'
   | 'MISSING_GRADING';
 
+export type BankVisibilityFilter = 'ALL' | 'STUDENT_VISIBLE' | 'EXAM_ONLY';
+
 interface ImportPreviewItem {
   tempId: string;
   task: MathTask;
@@ -187,13 +192,13 @@ function buildParallelExamTitle(
   if (!trimmed) {
     return `Parallellprov (B-prov) – ${fallbackCourse}`;
   }
-  if (!/\(\s*A-prov\s*\)/i.test(trimmed)) {
-    if (/\bA-prov\b/i.test(trimmed)) {
-      return trimmed.replace(/\bA-prov\b/i, 'B-prov');
-    }
-    return `${trimmed} (B-prov)`;
+  if (/\(\s*A-prov\s*\)/i.test(trimmed)) {
+    return trimmed.replace(/\(\s*A-prov\s*\)/i, '(B-prov)');
   }
-  return trimmed.replace(/\(\s*A-prov\s*\)/i, '(B-prov)');
+  if (/\bA-prov\b/i.test(trimmed)) {
+    return trimmed.replace(/\bA-prov\b/i, 'B-prov');
+  }
+  return `${trimmed} (B-prov)`;
 }
 
 function getInitialExamSet(): string[] {
@@ -232,6 +237,78 @@ export function buildShareableExamCodeUrl(code: string): string {
   url.searchParams.set('exam', code.trim().toUpperCase());
   return url.toString();
 }
+
+async function copyTextSafely(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function buildParallelTaskAiPrompt(
+  task: MathTask,
+  fallbackCourse: CourseName
+): string {
+  const clean = normalizeTask(task);
+  const resolvedCourse = task.course || fallbackCourse;
+  const subtopic = getTaskSubtopic(task);
+  const pointParts: string[] = [];
+  if (clean.points.e > 0) pointParts.push(`${clean.points.e} E`);
+  if (clean.points.c > 0) pointParts.push(`${clean.points.c} C`);
+  if (clean.points.a > 0) pointParts.push(`${clean.points.a} A`);
+  const pointsLabel =
+    pointParts.length > 0 ? pointParts.join(', ') : `1 ${clean.level}`;
+
+  const calcRule = isCalculatorAllowed(task)
+    ? 'Miniräknare/digitala verktyg är TILLÅTNA (Delprov B).'
+    : 'UTAN miniräknare/digitala verktyg (Delprov A – välj mätvärden så att alla steg går att räkna ut exakt för hand).';
+
+  const originalMarkdown = [
+    `### Uppgift 1 | ${clean.part} | ${clean.topic} | Nivå ${clean.level} (${pointsLabel})`,
+    subtopic ? `Moment: ${subtopic}` : '',
+    '',
+    clean.prompt.trim(),
+    '',
+    clean.shortAnswer ? `Kortfacit: ${clean.shortAnswer.trim()}` : '',
+    clean.hint ? `Ledtråd: ${clean.hint.trim()}` : '',
+    `Lösning: ${clean.solution.trim()}`,
+    clean.grading ? `Bedömning: ${clean.grading.trim()}` : '',
+  ]
+    .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+    .join('\n');
+
+  return [
+    `UPPDRAG: Skapa 1 st helt ny PARALLELLUPPGIFT (B-variant för provbank) baserad på originaluppgiften nedan för kursen ${resolvedCourse}.`,
+    '',
+    '### KRAV PÅ PARALLELLUPPGIFTEN',
+    `- **Samma fysikaliska innehåll & nivå:** Pröva exakt samma fysikaliska begrepp/samband (${clean.topic} – ${subtopic}) med samma poängprofil (${pointsLabel}) och samma hjälpmedelsregel: ${calcRule}`,
+    '- **Nya värden och ny fysikalisk situation:** Byt ut mätvärden, givna storheter, funktioner/grafer och eventuell vardags- eller laborationskontext (behåll naturkonstanter som $g$, $c$, $h$ osv. om de ingår) så att elever som har räknat originaluppgiften inte känner igen denna uppgift.',
+    '- **Ny uträkning i alla fält:** Räkna om hela uppgiften noggrant i två steg med korrekta SI-enheter och värdesiffror så att `Kortfacit`, `Ledtråd`, steg-för-steg-`Lösning` och `Bedömning` stämmer 100 % med de nya värdena.',
+    '- **Eventuell figur:** Om originaluppgiften innehåller ett ```` ```figur ````-block (t.ex. `graph`, `diagram` eller vektor-/kraftfigur), ska du behålla exakt samma JSON-struktur men uppdatera funktioner, koordinater, axelgränser, etiketter eller vinklar så att figuren stämmer med den nya uppgiften.',
+    '- **KaTeX-hygien:** Använd `$ ... $` för inline-matematik/fysik och `$$ ... $$` för fristående ekvationer. Blanda aldrig svensk text inuti `$ ... $` utan `\\text{...}`.',
+    '- **Format:** Omslut HELA svaret i ett enda yttre kodblock med fyra grav-tecken (````markdown överst och ```` längst ner) så att hela uppgiften inklusive ```figur-blocket kopieras med ett enda klick. Börja direkt med `### Uppgift 1 | ...` inuti kodblocket utan småprat.',
+    '',
+    '---',
+    '### ORIGINALUPPGIFT ATT SKAPA PARALLELL TILL',
+    originalMarkdown,
+  ].join('\n');
+}
+
 class PreviewCardErrorBoundary extends React.Component<
   { children: React.ReactNode },
   { error: Error | null }
@@ -246,7 +323,9 @@ class PreviewCardErrorBoundary extends React.Component<
     if (this.state.error) {
       return (
         <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">
-          <div className="font-bold">Kunde inte rita ut förhandsgranskning av uppgiften:</div>
+          <div className="font-bold">
+            Kunde inte rita ut förhandsgranskning av uppgiften:
+          </div>
           <pre className="mt-1 whitespace-pre-wrap font-mono text-[11px]">
             {this.state.error.message}
           </pre>
@@ -347,8 +426,12 @@ export default function BankView({
     partial: boolean;
   } | null>(null);
 
-  // Sök, snabbfilter (kvalitetsgranskning), ämnesfilter, momentfilter, nivå, delprov i databaslistan längst ner
+  // Sök, provbanksfilter, kvalitetsgranskning, ämnesfilter, momentfilter, nivå, delprov i databaslistan längst ner
   const [showOnlyExamTasksInBank, setShowOnlyExamTasksInBank] =
+    useState<boolean>(false);
+  const [visibilityFilter, setVisibilityFilter] =
+    useState<BankVisibilityFilter>('ALL');
+  const [builderOnlyExamBank, setBuilderOnlyExamBank] =
     useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
   const deferredSearchQuery = useDeferredValue(searchQuery);
@@ -357,6 +440,7 @@ export default function BankView({
   const [topicFilter, setTopicFilter] = useState<string>('ALL');
   const [subtopicFilter, setSubtopicFilter] = useState<string>('ALL');
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('Alla');
+  const [includeQrOnPrint, setIncludeQrOnPrint] = useState<boolean>(true);
   const [copiedTrainingUrl, setCopiedTrainingUrl] = useState(false);
 
   // Batch-markering & massredigering av uppgifter
@@ -370,6 +454,9 @@ export default function BankView({
   const [batchTopic, setBatchTopic] = useState<string>('NO_CHANGE');
   const [batchSubtopic, setBatchSubtopic] = useState<string>('NO_CHANGE');
   const [batchCustomSubtopic, setBatchCustomSubtopic] = useState<string>('');
+  const [batchVisibility, setBatchVisibility] = useState<
+    'NO_CHANGE' | 'EXAM_ONLY' | 'STUDENT_VISIBLE'
+  >('NO_CHANGE');
   const [batchSaving, setBatchSaving] = useState<boolean>(false);
 
   // Täckningsmatris (E/C/A-luckanalys)
@@ -384,6 +471,12 @@ export default function BankView({
   >({});
 
   const [visibleLimit, setVisibleLimit] = useState<number>(25);
+  const [parallelLaunchRequest, setParallelLaunchRequest] = useState<{
+    seq: number;
+    sourceShortId: string;
+    course: CourseName;
+  } | null>(null);
+  const creatorStudioSectionRef = useRef<HTMLDivElement | null>(null);
   const taskListSectionRef = useRef<HTMLDivElement | null>(null);
   const examBuilderSectionRef = useRef<HTMLDivElement | null>(null);
   const importPreviewSectionRef = useRef<HTMLDivElement | null>(null);
@@ -440,6 +533,8 @@ export default function BankView({
     setBuilderSubtopic('ALL');
     setBuilderPart('ALL');
     setShowOnlyExamTasksInBank(false);
+    setVisibilityFilter('ALL');
+    setBuilderOnlyExamBank(false);
     setQualityFilter('ALL');
     setPartFilter('ALL');
     setTopicFilter('ALL');
@@ -453,6 +548,7 @@ export default function BankView({
     setBatchTopic('NO_CHANGE');
     setBatchSubtopic('NO_CHANGE');
     setBatchCustomSubtopic('');
+    setBatchVisibility('NO_CHANGE');
     setVisibleLimit(25);
     setRandomSetFeedback(null);
     setDuplicateResult(null);
@@ -644,6 +740,7 @@ export default function BankView({
 
   const builderFilteredPool = useMemo(() => {
     return builderCourseTasks.filter((t) => {
+      if (builderOnlyExamBank && !t.isExamOnly) return false;
       if (builderTopic !== 'ALL' && t.topic !== builderTopic) return false;
       if (builderSubtopic !== 'ALL' && getTaskSubtopic(t) !== builderSubtopic) {
         return false;
@@ -653,7 +750,13 @@ export default function BankView({
       }
       return true;
     });
-  }, [builderCourseTasks, builderTopic, builderSubtopic, builderPart]);
+  }, [
+    builderCourseTasks,
+    builderOnlyExamBank,
+    builderTopic,
+    builderSubtopic,
+    builderPart,
+  ]);
 
   const builderAvailableLevelCounts = useMemo(() => {
     let e = 0;
@@ -1167,6 +1270,16 @@ export default function BankView({
   const trimmedSearch = deferredSearchQuery.trim();
   const isSearching = trimmedSearch.length > 0;
 
+  const examOnlyCount = useMemo(
+    () => sharedTasks.filter((t) => Boolean(t.isExamOnly)).length,
+    [sharedTasks]
+  );
+  const totalExamOnlyCount = useMemo(
+    () => searchablePool.filter((t) => Boolean(t.isExamOnly)).length,
+    [searchablePool]
+  );
+  const studentVisibleCount = sharedTasks.length - examOnlyCount;
+
   const filteredTasks = useMemo(() => {
     if (showOnlyExamTasksInBank && examSetTasks.length > 0) {
       return examSetTasks;
@@ -1177,11 +1290,18 @@ export default function BankView({
       const cleanedIdQuery = trimmedSearch.replace(/^#/, '').toLowerCase();
 
       return searchableIndex
-        .filter(
-          ({ haystack }) =>
+        .filter(({ task, haystack }) => {
+          if (visibilityFilter === 'EXAM_ONLY' && !task.isExamOnly) {
+            return false;
+          }
+          if (visibilityFilter === 'STUDENT_VISIBLE' && task.isExamOnly) {
+            return false;
+          }
+          return (
             haystack.includes(rawQuery) ||
             (cleanedIdQuery.length > 0 && haystack.includes(cleanedIdQuery))
-        )
+          );
+        })
         .map(({ task }) => task);
     }
 
@@ -1189,6 +1309,12 @@ export default function BankView({
       levelFilter === 'Alla' ? null : levelFilter.split(',');
 
     return sharedTasks.filter((t) => {
+      if (visibilityFilter === 'EXAM_ONLY' && !t.isExamOnly) {
+        return false;
+      }
+      if (visibilityFilter === 'STUDENT_VISIBLE' && t.isExamOnly) {
+        return false;
+      }
       if (qualityFilter !== 'ALL') {
         const clean = normalizeTask(t);
         if (
@@ -1235,6 +1361,7 @@ export default function BankView({
     isSearching,
     trimmedSearch,
     searchableIndex,
+    visibilityFilter,
     sharedTasks,
     qualityFilter,
     partFilter,
@@ -1419,7 +1546,8 @@ export default function BankView({
     batchPart !== 'NO_CHANGE' ||
     batchTopic !== 'NO_CHANGE' ||
     batchSubtopic !== 'NO_CHANGE' ||
-    batchCustomSubtopic.trim().length > 0;
+    batchCustomSubtopic.trim().length > 0 ||
+    batchVisibility !== 'NO_CHANGE';
 
   const handleApplyBatchUpdate = async () => {
     if (!isUnlocked || selectedTaskIds.length === 0 || !hasBatchChanges) return;
@@ -1446,12 +1574,19 @@ export default function BankView({
       const nextTopic = batchTopic !== 'NO_CHANGE' ? batchTopic : orig.topic;
       const nextSubtopic =
         resolvedNewSubtopic !== undefined ? resolvedNewSubtopic : orig.subtopic;
+      const nextExamOnly =
+        batchVisibility === 'EXAM_ONLY'
+          ? true
+          : batchVisibility === 'STUDENT_VISIBLE'
+            ? false
+            : orig.isExamOnly;
 
       const updated: MathTask = {
         ...orig,
         course: nextCourse,
         part: nextPart,
         topic: nextTopic,
+        isExamOnly: Boolean(nextExamOnly),
         ...(nextSubtopic ? { subtopic: nextSubtopic } : {}),
         ...(batchPart === 'Delprov A'
           ? { calculatorAllowed: false }
@@ -1476,6 +1611,7 @@ export default function BankView({
       setBatchTopic('NO_CHANGE');
       setBatchSubtopic('NO_CHANGE');
       setBatchCustomSubtopic('');
+      setBatchVisibility('NO_CHANGE');
       setStatusMsg(
         `Massuppdaterade ${tasksToUpdate.length} uppgift(er) i Supabase!`
       );
@@ -1490,6 +1626,64 @@ export default function BankView({
     }
   };
 
+  const handleToggleExamOnlySingle = async (task: MathTask) => {
+    if (!isUnlocked) return;
+    const nextExamOnly = !Boolean(task.isExamOnly);
+    setBusy(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const updatedTask: MathTask = {
+        ...task,
+        isExamOnly: nextExamOnly,
+      };
+      const updatedList = await saveTasksToCloud([updatedTask], teacherPin);
+      onTasksUpdated(updatedList);
+      setStatusMsg(
+        nextExamOnly
+          ? `Uppgift ${formatTaskShortId(task)} flyttades till provbanken (dold för elever).`
+          : `Uppgift ${formatTaskShortId(task)} frisläpptes till eleverna i övningsbanken!`
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Kunde inte ändra synlighet i Supabase.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCreateAiParallelTask = async (task: MathTask) => {
+    const shortId = formatTaskShortId(task);
+    const taskCourse = task.course || activeCourse;
+    const promptText = buildParallelTaskAiPrompt(task, activeCourse);
+
+    const copied = await copyTextSafely(promptText);
+    setTargetCourse(taskCourse);
+    setParallelLaunchRequest({
+      seq: Date.now(),
+      sourceShortId: shortId,
+      course: taskCourse,
+    });
+
+    setErrorMsg('');
+    if (copied) {
+      setStatusMsg(
+        `AI-prompt för parallelluppgift till ${shortId} är kopierad! Klistra in i ChatGPT/Gemini, kopiera svaret och hämta in det i AI-studion nedan (förinställd på provbanken).`
+      );
+    } else {
+      setErrorMsg(
+        'Webbläsaren blockerade automatisk kopiering till urklipp. Öppna appen i en egen flik och försök igen.'
+      );
+    }
+
+    setTimeout(() => {
+      creatorStudioSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  };
+
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
     const candidate = pinInput.trim();
@@ -1502,8 +1696,9 @@ export default function BankView({
       await verifyTeacherPin(candidate);
       setStoredTeacherPin(candidate);
       setTeacherPin(candidate);
+      await onSyncNow();
       setStatusMsg(
-        'Lärarläge upplåst. Nya uppgifter sparas nu direkt i Supabase.'
+        'Lärarläge upplåst. Provbank och övningsbank är nu inlästa från Supabase.'
       );
     } catch (err) {
       setStoredTeacherPin('');
@@ -1518,13 +1713,14 @@ export default function BankView({
     }
   };
 
-  const handleLock = () => {
+  const handleLock = async () => {
     setStoredTeacherPin('');
     setTeacherPin('');
     setPinInput('');
     setStatusMsg('');
     setErrorMsg('');
     setImportPreviewItems([]);
+    await onSyncNow();
   };
 
   const handleEditTask = async (updatedTask: MathTask) => {
@@ -1580,6 +1776,7 @@ export default function BankView({
         const preparedTask: MathTask = {
           ...normalized,
           course: normalized.course || targetCourse,
+          ...(rawTask.isExamOnly ? { isExamOnly: true } : {}),
           ...(importCalculatorMode === 'allowed'
             ? { calculatorAllowed: true }
             : importCalculatorMode === 'forbidden'
@@ -1918,7 +2115,7 @@ export default function BankView({
   return (
     <div className="space-y-6">
       {/* Supabase-status & Lärarläge */}
-      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5">
+      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 no-print">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -2014,6 +2211,31 @@ export default function BankView({
               <span className="font-medium">Felrapporter:</span>
               <span className="font-bold">{taskReports.length}</span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowOnlyExamTasksInBank(false);
+                setVisibilityFilter('EXAM_ONLY');
+                setVisibleLimit(25);
+                taskListSectionRef.current?.scrollIntoView({
+                  behavior: 'smooth',
+                });
+              }}
+              title="Visa uppgifterna i provbanken"
+              className="inline-flex items-center gap-2 rounded-xl border border-purple-200 bg-white px-3.5 py-2 text-xs transition hover:border-purple-300 hover:bg-purple-50/70"
+            >
+              <EyeOff className="h-3.5 w-3.5 text-purple-600" />
+              <span className="font-medium text-slate-600">
+                Provbanken totalt:
+              </span>
+              <span className="font-bold text-purple-900">
+                {totalExamOnlyCount} st
+              </span>
+              <span className="text-[11px] text-slate-500">
+                ({examOnlyCount} i {activeCourseDef.shortTitle})
+              </span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -2534,28 +2756,31 @@ export default function BankView({
       </div>
 
       {/* Uppgiftsstudio: Generera med AI, Skapa manuellt & Importera Markdown */}
-      <TaskCreatorStudio
-        activeCourse={activeCourse}
-        targetCourse={targetCourse}
-        onTargetCourseChange={setTargetCourse}
-        teacherPin={teacherPin}
-        searchablePool={searchablePool}
-        busy={busy}
-        onBusyChange={setBusy}
-        onStatusMsg={setStatusMsg}
-        onErrorMsg={setErrorMsg}
-        onTasksUpdated={onTasksUpdated}
-        onSendParsedToPreview={buildPreviewFromParsed}
-        markdownInput={markdownInput}
-        onMarkdownInputChange={setMarkdownInput}
-        importCalculatorMode={importCalculatorMode}
-        onImportCalculatorModeChange={setImportCalculatorMode}
-        onPreviewTextImport={handlePreviewTextImport}
-        onFileUpload={handleFileUpload}
-      />
+      <div ref={creatorStudioSectionRef} className="no-print">
+        <TaskCreatorStudio
+          activeCourse={activeCourse}
+          targetCourse={targetCourse}
+          onTargetCourseChange={setTargetCourse}
+          teacherPin={teacherPin}
+          searchablePool={searchablePool}
+          busy={busy}
+          onBusyChange={setBusy}
+          onStatusMsg={setStatusMsg}
+          onErrorMsg={setErrorMsg}
+          onTasksUpdated={onTasksUpdated}
+          onSendParsedToPreview={buildPreviewFromParsed}
+          markdownInput={markdownInput}
+          onMarkdownInputChange={setMarkdownInput}
+          importCalculatorMode={importCalculatorMode}
+          onImportCalculatorModeChange={setImportCalculatorMode}
+          onPreviewTextImport={handlePreviewTextImport}
+          onFileUpload={handleFileUpload}
+          parallelLaunchRequest={parallelLaunchRequest}
+        />
+      </div>
 
       {/* Formelkontroll & Dubblettkontroll */}
-      <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm no-print">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -2698,6 +2923,28 @@ export default function BankView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-purple-300 bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-950">
+                <input
+                  type="checkbox"
+                  checked={
+                    importPreviewItems.length > 0 &&
+                    importPreviewItems.every((it) => Boolean(it.task.isExamOnly))
+                  }
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setImportPreviewItems((prev) =>
+                      prev.map((it) => ({
+                        ...it,
+                        task: { ...it.task, isExamOnly: checked },
+                      }))
+                    );
+                  }}
+                  className="h-3.5 w-3.5 rounded border-purple-400 text-purple-600 focus:ring-purple-500"
+                />
+                <EyeOff className="h-3.5 w-3.5 text-purple-600" />
+                <span>Lägg alla i provbanken (dold för elever)</span>
+              </label>
+
               {previewDuplicateCount > 0 && (
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
                   <input
@@ -2813,6 +3060,21 @@ export default function BankView({
                             : 'Utan räknare'}
                         </span>
                       </span>
+
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 font-semibold text-purple-900 hover:bg-purple-100">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(item.task.isExamOnly)}
+                          onChange={(e) =>
+                            handleUpdatePreviewTask(item.tempId, {
+                              isExamOnly: e.target.checked,
+                            })
+                          }
+                          className="h-3 w-3 rounded border-purple-300 text-purple-600 focus:ring-purple-500"
+                        />
+                        <EyeOff className="h-3 w-3 text-purple-600" />
+                        <span>Endast provbank</span>
+                      </label>
                     </div>
 
                     <button
@@ -2960,7 +3222,7 @@ export default function BankView({
       {/* Provbyggare, betygsmatris, delbar provkod & elevlänk */}
       <div
         ref={examBuilderSectionRef}
-        className="rounded-2xl border-2 border-indigo-200 bg-white p-5 shadow-sm"
+        className="rounded-2xl border-2 border-indigo-200 bg-white p-5 shadow-sm no-print"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -3047,9 +3309,25 @@ export default function BankView({
         {/* Välj kurs, område, moment & delprov direkt i Provbyggaren */}
         <div className="mt-4 rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-indigo-950">
-              <Shuffle className="h-4 w-4 text-indigo-600" />
-              <span>Slumpa fram uppgifter till provet</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-indigo-950">
+                <Shuffle className="h-4 w-4 text-indigo-600" />
+                <span>Slumpa fram uppgifter till provet</span>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-purple-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-purple-900 hover:bg-purple-50">
+                <input
+                  type="checkbox"
+                  checked={builderOnlyExamBank}
+                  onChange={(e) => {
+                    setBuilderOnlyExamBank(e.target.checked);
+                    setRandomSetFeedback(null);
+                  }}
+                  className="h-3.5 w-3.5 rounded border-purple-300 text-purple-600 focus:ring-purple-500"
+                />
+                <EyeOff className="h-3 w-3 text-purple-600" />
+                <span>Endast från provbanken (osedda av elever)</span>
+              </label>
             </div>
 
             <span className="text-[11px] font-medium text-slate-600">
@@ -3904,7 +4182,7 @@ export default function BankView({
 
       {/* Sök, snabbfilter för kvalitetsgranskning, batch-uppdatering & databasens uppgiftslista */}
       <div ref={taskListSectionRef} className="space-y-4">
-        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm no-print">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -3983,8 +4261,93 @@ export default function BankView({
                   )}
                 </button>
               )}
+
+              {displayedTasks.length > 0 && (
+                <>
+                  <label className="inline-flex cursor-pointer select-none items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                    <input
+                      type="checkbox"
+                      checked={includeQrOnPrint}
+                      onChange={(e) => setIncludeQrOnPrint(e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <QrCode className="h-3.5 w-3.5 text-indigo-600" />
+                    <span>QR-kod till lösning</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Skriv ut / Spara PDF</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
+
+          {/* Trevägsfilter: Alla / Övningsbank / Endast provbank */}
+          {!showOnlyExamTasksInBank && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+              <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVisibilityFilter('ALL');
+                    setVisibleLimit(25);
+                  }}
+                  className={`rounded-lg px-3 py-1.5 transition ${
+                    visibilityFilter === 'ALL'
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Alla uppgifter ({sharedTasks.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVisibilityFilter('STUDENT_VISIBLE');
+                    setVisibleLimit(25);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                    visibilityFilter === 'STUDENT_VISIBLE'
+                      ? 'bg-emerald-600 text-white shadow-2xs'
+                      : 'text-emerald-900 hover:bg-emerald-50'
+                  }`}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Övningsbank · Elever ({studentVisibleCount})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVisibilityFilter('EXAM_ONLY');
+                    setVisibleLimit(25);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                    visibilityFilter === 'EXAM_ONLY'
+                      ? 'bg-purple-700 text-white shadow-2xs'
+                      : 'text-purple-900 hover:bg-purple-50'
+                  }`}
+                >
+                  <EyeOff className="h-3.5 w-3.5" />
+                  <span>
+                    Endast provbank · Dold ({examOnlyCount} i kursen ·{' '}
+                    {totalExamOnlyCount} totalt)
+                  </span>
+                </button>
+              </div>
+
+              {visibilityFilter === 'EXAM_ONLY' && (
+                <span className="text-[11px] font-medium text-purple-800">
+                  Visar endast uppgifter som är dolda för elever i Supabase.
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Snabbfilter för kvalitetsgranskning */}
           {!isSearching && !showOnlyExamTasksInBank && (
@@ -4291,7 +4654,7 @@ export default function BankView({
               </span>
             </div>
 
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-indigo-950">
                   Kurs
@@ -4385,6 +4748,33 @@ export default function BankView({
                   />
                 )}
               </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-indigo-950">
+                  Synlighet (Provbank)
+                </label>
+                <select
+                  value={batchVisibility}
+                  onChange={(e) =>
+                    setBatchVisibility(
+                      e.target.value as
+                        | 'NO_CHANGE'
+                        | 'EXAM_ONLY'
+                        | 'STUDENT_VISIBLE'
+                    )
+                  }
+                  disabled={batchSaving}
+                  className="w-full rounded-xl border border-indigo-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="NO_CHANGE">— Behåll befintlig —</option>
+                  <option value="EXAM_ONLY">
+                    Flytta till provbank (dold för elever)
+                  </option>
+                  <option value="STUDENT_VISIBLE">
+                    Frisläpp till elever (övningsbank)
+                  </option>
+                </select>
+              </div>
             </div>
 
             {batchTopic !== 'NO_CHANGE' && batchSubtopic === '__CUSTOM__' && (
@@ -4456,7 +4846,7 @@ export default function BankView({
                   }`}
                 >
                   <div
-                    className={`flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-x border-t px-4 py-2 text-xs ${
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-x border-t px-4 py-2 text-xs no-print ${
                       isSelected
                         ? 'border-indigo-300 bg-indigo-50/90'
                         : inExam
@@ -4475,6 +4865,13 @@ export default function BankView({
                         <span>Markera {sid}</span>
                       </label>
 
+                      {task.isExamOnly && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-purple-700 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
+                          <EyeOff className="h-3 w-3" />
+                          <span>Endast provbank · Dold för elever</span>
+                        </span>
+                      )}
+
                       {inExam && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
                           <CheckCircle2 className="h-3 w-3" />
@@ -4487,6 +4884,39 @@ export default function BankView({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCreateAiParallelTask(task)}
+                        disabled={busy}
+                        title="Kopierar uppgiften med instruktion till ChatGPT/Gemini för att skapa en ny variant med omräknat facit och lösning"
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-900 transition hover:bg-indigo-100 disabled:opacity-50"
+                      >
+                        <Sparkles className="h-3 w-3 text-indigo-600" />
+                        <span>Skapa AI-parallell</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleExamOnlySingle(task)}
+                        disabled={busy}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition disabled:opacity-50 ${
+                          task.isExamOnly
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                            : 'border-purple-200 bg-purple-50 text-purple-900 hover:bg-purple-100'
+                        }`}
+                      >
+                        {task.isExamOnly ? (
+                          <>
+                            <Eye className="h-3 w-3 text-emerald-600" />
+                            <span>Frisläpp till elever</span>
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff className="h-3 w-3 text-purple-600" />
+                            <span>Flytta till provbank</span>
+                          </>
+                        )}
+                      </button>
                       {missingShort && (
                         <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">
                           Saknar kortfacit
@@ -4509,22 +4939,25 @@ export default function BankView({
                     </div>
                   </div>
 
-                  <TaskCard
-                    task={task}
-                    index={idx}
-                    onDelete={handleDeleteCloudTask}
-                    deleting={deletingId === task.id}
-                    onEdit={handleEditTask}
-                    showCourseBadge={true}
-                    isInExamSet={inExam}
-                    onToggleExamSet={handleToggleExamSet}
-                  />
+                  <div className="print-task-wrapper print-clean-task">
+                    <TaskCard
+                      task={task}
+                      index={idx}
+                      onDelete={handleDeleteCloudTask}
+                      deleting={deletingId === task.id}
+                      onEdit={handleEditTask}
+                      showCourseBadge={true}
+                      isInExamSet={inExam}
+                      onToggleExamSet={handleToggleExamSet}
+                      showPrintQr={includeQrOnPrint}
+                    />
+                  </div>
                 </div>
               );
             })}
 
             {filteredTasks.length > visibleLimit && (
-              <div className="flex justify-center pt-2">
+              <div className="flex justify-center pt-2 no-print">
                 <button
                   type="button"
                   onClick={() => setVisibleLimit((prev) => prev + 25)}
