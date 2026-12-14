@@ -1144,13 +1144,73 @@ export default function BankView({
     setTimeout(() => setCopiedTrainingUrl(false), 2400);
   };
 
-  const handleInspectReportedTask = (shortId: string) => {
-    setShowOnlyExamTasksInBank(false);
-    setVisibilityFilter('ALL');
-    setSearchQuery(shortId);
-    setQualityFilter('ALL');
-    setVisibleLimit(25);
-    taskListSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const handleInspectReportedTask = (rep: TaskReport) => {
+    const repAny = rep as TaskReport & {
+      task_id?: string;
+      task_prompt?: string | null;
+    };
+    const normShort = normalizeShortIdLookup(rep.short_id);
+    const suffixOnly = normShort.includes('-')
+      ? normShort.split('-').pop() || normShort
+      : normShort;
+    const normPrompt = repAny.task_prompt
+      ? normalizePromptKey(repAny.task_prompt)
+      : '';
+
+    const matchedEntry = searchableIndex.find(({ task }) => {
+      if (repAny.task_id && task.id === repAny.task_id) return true;
+      const taskShort = normalizeShortIdLookup(formatTaskShortId(task));
+      const taskIdShort = normalizeShortIdLookup(formatTaskShortId(task.id));
+      if (
+        taskShort === normShort ||
+        taskIdShort === normShort ||
+        (suffixOnly.length >= 4 &&
+          (taskShort.endsWith(suffixOnly) || taskIdShort.endsWith(suffixOnly)))
+      ) {
+        return true;
+      }
+      if (
+        normPrompt &&
+        normalizePromptKey(normalizeTask(task).prompt ?? '') === normPrompt
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    if (matchedEntry) {
+      setShowOnlyExamTasksInBank(false);
+      setVisibilityFilter('ALL');
+      setSearchQuery(formatTaskShortId(matchedEntry.task));
+      setQualityFilter('ALL');
+      setVisibleLimit(25);
+      taskListSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+
+    // Uppgiften finns inte i databasen (t.ex. slumpad mall eller borttagen uppgift)
+    if (repAny.task_prompt) {
+      setMarkdownInput(
+        [
+          `### Uppgift 1 | Delprov B | ${rep.topic} | Nivå E (1 E)`,
+          '',
+          repAny.task_prompt,
+          '',
+          rep.task_short_answer ? `Kortfacit: ${rep.task_short_answer}` : '',
+          'Lösning: ',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      );
+      setStatusMsg(
+        `Uppgift ${rep.short_id} var en dynamiskt genererad elevuppgift som inte låg sparad i databasen – uppgiftstexten laddades in i editorn nedan.`
+      );
+      creatorStudioSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      setErrorMsg(
+        `Uppgift ${rep.short_id} kommer från en äldre felrapport utan sparad frågetext och finns inte längre i databasen. Klicka på "Åtgärdad" för att rensa rapporten.`
+      );
+    }
   };
 
   const handleResolveReport = async (reportId: string) => {
@@ -2440,7 +2500,7 @@ export default function BankView({
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => handleInspectReportedTask(rep.short_id)}
+                        onClick={() => handleInspectReportedTask(rep)}
                         className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 hover:bg-indigo-100"
                       >
                         <Search className="h-3.5 w-3.5" />
