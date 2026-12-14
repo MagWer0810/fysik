@@ -5854,6 +5854,8 @@ export default function TaskCard({
         topic: displayTopicLabel,
         reason: reportReason,
         comment: reportComment,
+        taskPrompt: task.prompt,
+        taskShortAnswer: task.shortAnswer,
       });
       setReportSent(true);
       setShowReportForm(false);

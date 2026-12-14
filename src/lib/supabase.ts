@@ -75,6 +75,8 @@ export interface TaskReport {
   reason: string;
   comment: string;
   created_at: string;
+  taskPrompt?: string;
+  taskShortAnswer?: string;
 }
 
 export interface RemoteStudentSyncPayload {
@@ -571,6 +573,12 @@ export async function fetchSiteVisitStats(): Promise<SiteVisitStats> {
   return { totalVisits, todayVisits, byCourse, unattributedVisits };
 }
 
+const REPORT_SNAPSHOT_MARKER = '\n---UPPGIFT---\n';
+
+function stripSvgForReport(text: string): string {
+  return text.replace(/<svg\b[\s\S]*?<\/svg>/gi, '[Figur]').trim();
+}
+
 export async function submitTaskReport(payload: {
   taskId: string;
   shortId: string;
@@ -578,7 +586,29 @@ export async function submitTaskReport(payload: {
   topic: string;
   reason: string;
   comment?: string;
+  taskPrompt?: string;
+  taskShortAnswer?: string;
 }): Promise<void> {
+  const userComment = (payload.comment || '').trim().slice(0, 500);
+  const cleanPrompt = payload.taskPrompt
+    ? stripSvgForReport(payload.taskPrompt).slice(0, 1100)
+    : '';
+  const cleanAnswer = payload.taskShortAnswer
+    ? stripSvgForReport(payload.taskShortAnswer).slice(0, 300)
+    : '';
+
+  let storedComment = userComment;
+  if (cleanPrompt || cleanAnswer) {
+    const snapshotLines = [
+      cleanPrompt ? `Fråga: ${cleanPrompt}` : '',
+      cleanAnswer ? `Facit: ${cleanAnswer}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    storedComment =
+      `${userComment}${REPORT_SNAPSHOT_MARKER}${snapshotLines}`.slice(0, 2000);
+  }
+
   const res = await fetch(REPORTS_ENDPOINT, {
     method: 'POST',
     headers: {
@@ -593,7 +623,7 @@ export async function submitTaskReport(payload: {
         course: payload.course,
         topic: payload.topic,
         reason: payload.reason.trim(),
-        comment: (payload.comment || '').trim().slice(0, 500),
+        comment: storedComment,
       },
     ]),
   });
@@ -618,7 +648,37 @@ export async function fetchTaskReports(): Promise<TaskReport[]> {
     throw new Error('Kunde inte hämta felrapporter.');
   }
 
-  return res.json();
+  const rows: TaskReport[] = await res.json();
+  return rows.map((row) => {
+    const rawComment = row.comment || '';
+    const markerIdx = rawComment.indexOf(REPORT_SNAPSHOT_MARKER);
+    if (markerIdx === -1) {
+      return row;
+    }
+
+    const userComment = rawComment.slice(0, markerIdx).trim();
+    const snapshotBlock = rawComment
+      .slice(markerIdx + REPORT_SNAPSHOT_MARKER.length)
+      .trim();
+
+    let taskPrompt = '';
+    let taskShortAnswer = '';
+    const answerSplit = snapshotBlock.split(/\nFacit:\s*/);
+    if (answerSplit.length > 1) {
+      taskShortAnswer = answerSplit.slice(1).join('\nFacit: ').trim();
+    }
+    const promptPart = answerSplit[0] || '';
+    if (promptPart.startsWith('Fråga:')) {
+      taskPrompt = promptPart.replace(/^Fråga:\s*/, '').trim();
+    }
+
+    return {
+      ...row,
+      comment: userComment,
+      taskPrompt: taskPrompt || undefined,
+      taskShortAnswer: taskShortAnswer || undefined,
+    };
+  });
 }
 
 export async function deleteTaskReport(reportId: string): Promise<void> {

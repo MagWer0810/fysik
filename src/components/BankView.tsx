@@ -2372,52 +2372,93 @@ export default function BankView({
               </span>
             </div>
             <div className="divide-y divide-slate-100">
-              {taskReports.map((rep) => (
-                <div
-                  key={rep.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-2 text-xs"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-bold text-slate-800">
-                        {rep.short_id}
-                      </span>
-                      <span className="rounded-full bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">
-                        {rep.reason}
-                      </span>
-                      <span className="text-slate-500">
-                        {rep.course} · {rep.topic}
-                      </span>
-                      <span className="text-[11px] text-slate-400">
-                        {new Date(rep.created_at).toLocaleDateString('sv-SE')}
-                      </span>
-                    </div>
-                    {rep.comment && (
-                      <p className="text-slate-700">”{rep.comment}”</p>
-                    )}
-                  </div>
+              {taskReports.map((rep) => {
+                const fallbackTask =
+                  !rep.task_prompt || !rep.task_short_answer
+                    ? [...searchablePool, ...builtinAllTasks].find(
+                        (t) =>
+                          normalizeShortIdLookup(formatTaskShortId(t)) ===
+                          normalizeShortIdLookup(rep.short_id)
+                      )
+                    : undefined;
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleInspectReportedTask(rep.short_id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 hover:bg-indigo-100"
-                    >
-                      <Search className="h-3.5 w-3.5" />
-                      <span>Granska & redigera</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleResolveReport(rep.id)}
-                      disabled={resolvingReportId === rep.id}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
-                    >
-                      <Check className="h-3.5 w-3.5" />
-                      <span>Åtgärdad</span>
-                    </button>
+                const rawPrompt = rep.task_prompt || fallbackTask?.prompt || '';
+                const cleanedPrompt = rawPrompt
+                  .replace(/```[\s\S]*?```/g, ' [Figur] ')
+                  .replace(/<svg\b[\s\S]*?<\/svg>/gi, ' [Figur] ')
+                  .trim();
+                const shortAnswer =
+                  rep.task_short_answer || fallbackTask?.shortAnswer || '';
+
+                return (
+                  <div
+                    key={rep.id}
+                    className="flex flex-wrap items-start justify-between gap-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-bold text-slate-800">
+                          {rep.short_id}
+                        </span>
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">
+                          {rep.reason}
+                        </span>
+                        <span className="text-slate-500">
+                          {rep.course} · {rep.topic}
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          {new Date(rep.created_at).toLocaleDateString('sv-SE')}
+                        </span>
+                      </div>
+
+                      {rep.comment && (
+                        <p className="font-medium text-slate-800">
+                          ”{rep.comment}”
+                        </p>
+                      )}
+
+                      {(cleanedPrompt || shortAnswer) && (
+                        <div className="space-y-1 rounded-lg border border-slate-200 bg-slate-50/90 p-2.5 text-[11px] text-slate-700">
+                          {cleanedPrompt && (
+                            <p className="whitespace-pre-line leading-relaxed">
+                              <span className="font-semibold text-slate-900">
+                                Uppgift:{' '}
+                              </span>
+                              {cleanedPrompt}
+                            </p>
+                          )}
+                          {shortAnswer && (
+                            <p className="text-emerald-900">
+                              <span className="font-semibold">Facit: </span>
+                              <span className="font-mono">{shortAnswer}</span>
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleInspectReportedTask(rep.short_id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        <Search className="h-3.5 w-3.5" />
+                        <span>Granska & redigera</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleResolveReport(rep.id)}
+                        disabled={resolvingReportId === rep.id}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Åtgärdad</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
