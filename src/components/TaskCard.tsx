@@ -1018,16 +1018,18 @@ function normalizeArrowsAndSymbols(raw: string): string {
   let s = raw.trim();
 
   s = s.replace(/\$/g, '');
+  s = s.replace(/\\%/g, '%');
   s = s.replace(/\{\s*,\s*\}/g, ',');
   s = s.replace(/\u02C6/g, '^');
 
   s = s
     .replace(/\\displaystyle|\\textstyle|\\scriptstyle/g, '')
     .replace(/\\left|\\right/g, '')
-    .replace(/\\text\{([^}]*)\}/g, '$1')
-    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
-    .replace(/\\mbox\{([^}]*)\}/g, '$1')
-    .replace(/\\,|\\;|\\:|\\!|\\quad|\\qquad/g, ' ');
+    .replace(
+      /\\(?:text|mathrm|mathbf|mathit|mathsf|textbf|textit|mbox|operatorname)\{([^}]*)\}/g,
+      '$1'
+    )
+    .replace(/\\,|\\;|\\:|\\!|\\quad|\\qquad|\\\s+/g, ' ');
 
   let prev = '';
   while (prev !== s) {
@@ -1262,7 +1264,7 @@ function normalizeMathCore(raw: string): string {
 }
 
 const MULTI_CHAR_UNIT_RE =
-  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille)$/;
+  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m\/s\^2|m\/s2|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kg·m\/s|kgm\/s|n·m|n·s|n\/m|n\/c|n\/kg|j\/kg|w\/m\^2|w\/m2|kj|mj|gj|kw|mw|gw|kpa|mpa|hpa|pa|ghz|mhz|khz|hz|kv|mv|ma|µa|ua|mohm|kohm|ohm|mc|µc|uc|nc|pc|gbq|mbq|kbq|bq|mgy|gy|msv|µsv|usv|sv|gev|mev|kev|ev|mt|µt|ut|wb|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille)$/;
 
 function canonicalizeUnit(unit: string): string {
   switch (unit) {
@@ -1425,17 +1427,31 @@ function canonicalizeUnit(unit: string): string {
     case 'le':
     case 'längdenheter':
       return 'l.e.';
-    case 'grader':
-    case 'grad':
-      return '°';
-    case 'radianer':
-      return 'rad';
-    case 'procent':
-      return '%';
-    default:
-      return unit;
+      case 'm/s2':
+        return 'm/s^2';
+      case 'w/m2':
+        return 'w/m^2';
+      case 'kgm/s':
+        return 'kg·m/s';
+      case 'ua':
+        return 'µa';
+      case 'uc':
+        return 'µc';
+      case 'usv':
+        return 'µsv';
+      case 'ut':
+        return 'µt';
+      case 'grader':
+      case 'grad':
+        return '°';
+      case 'radianer':
+        return 'rad';
+      case 'procent':
+        return '%';
+      default:
+        return unit;
+    }
   }
-}
 
 function areUnitsCompatible(studentUnit: string, facitUnit: string): boolean {
   if (!studentUnit || !facitUnit || studentUnit === facitUnit) {
