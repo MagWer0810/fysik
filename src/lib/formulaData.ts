@@ -229,42 +229,32 @@ const FORMULA_SECTIONS: FormulaSection[] = [
     },
   },
   {
-    id: 'prefix-grekiska',
-    title: 'SI-prefix och grekiska alfabetet',
-    category: 'shared',
-    keywords: ['prefix', 'tiopotens', 'grekiska', 'alfabetet', 'mikro', 'nano', 'mega', 'giga', 'milli', 'kilo'],
-    levels: [1, 2],
-    items: [
-      {
-        label: 'Grekiska alfabetet (versaler och gemener)',
-        tex: '$\\text{A}, \\alpha$ (Alpha)',
-        formulas: [
-          '$\\text{A}, \\alpha$ Alpha  |  $\\text{B}, \\beta$ Beta  |  $\\Gamma, \\gamma$ Gamma  |  $\\Delta, \\delta$ Delta  |  $\\text{E}, \\epsilon, \\varepsilon$ Epsilon  |  $\\text{Z}, \\zeta$ Zeta',
-          '$\\text{H}, \\eta$ Eta  |  $\\Theta, \\theta, \\vartheta$ Theta  |  $\\text{I}, \\iota$ Iota  |  $\\text{K}, \\kappa$ Kappa  |  $\\Lambda, \\lambda$ Lambda  |  $\\text{M}, \\mu$ My',
-          '$\\text{N}, \\nu$ Ny  |  $\\Xi, \\xi$ Xi  |  $\\text{O}, \\text{o}$ Omikron  |  $\\Pi, \\pi$ Pi  |  $\\text{P}, \\rho$ Rho  |  $\\Sigma, \\sigma$ Sigma',
-          '$\\text{T}, \\tau$ Tau  |  $\\Upsilon, \\upsilon$ Ypsilon  |  $\\Phi, \\phi, \\varphi$ Fi  |  $\\text{X}, \\chi$ Chi  |  $\\Psi, \\psi$ Psi  |  $\\Omega, \\omega$ Omega',
+    {
+      id: 'si-prefix',
+      title: 'SI-prefix',
+      category: 'shared',
+      keywords: ['prefix', 'tiopotens', 'mikro', 'nano', 'mega', 'giga', 'milli', 'kilo'],
+      levels: [1, 2],
+      items: [],
+      table: {
+        caption: 'SI-prefix från 10⁻³⁰ till 10³⁰',
+        columns: ['Tiopotens (små)', 'Prefix', 'Namn', 'Tiopotens (stora)', 'Prefix', 'Namn'],
+        rows: [
+          ['10⁻¹', 'd', 'deci', '10¹', 'da', 'deka'],
+          ['10⁻²', 'c', 'centi', '10²', 'h', 'hekto'],
+          ['10⁻³', 'm', 'milli', '10³', 'k', 'kilo'],
+          ['10⁻⁶', 'μ', 'mikro', '10⁶', 'M', 'mega'],
+          ['10⁻⁹', 'n', 'nano', '10⁹', 'G', 'giga'],
+          ['10⁻¹²', 'p', 'piko', '10¹²', 'T', 'tera'],
+          ['10⁻¹⁵', 'f', 'femto', '10¹⁵', 'P', 'peta'],
+          ['10⁻¹⁸', 'a', 'atto', '10¹⁸', 'E', 'exa'],
+          ['10⁻²¹', 'z', 'zepto', '10²¹', 'Z', 'zetta'],
+          ['10⁻²⁴', 'y', 'yokto', '10²⁴', 'Y', 'yotta'],
+          ['10⁻²⁷', 'r', 'ronto', '10²⁷', 'R', 'ronna'],
+          ['10⁻³⁰', 'q', 'quekto', '10³⁰', 'Q', 'quetta'],
         ],
       },
-    ],
-    table: {
-      caption: 'SI-prefix från 10⁻³⁰ till 10³⁰',
-      columns: ['Tiopotens (små)', 'Prefix', 'Namn', 'Tiopotens (stora)', 'Prefix', 'Namn'],
-      rows: [
-        ['10⁻¹', 'd', 'deci', '10¹', 'da', 'deka'],
-        ['10⁻²', 'c', 'centi', '10²', 'h', 'hekto'],
-        ['10⁻³', 'm', 'milli', '10³', 'k', 'kilo'],
-        ['10⁻⁶', 'μ', 'mikro', '10⁶', 'M', 'mega'],
-        ['10⁻⁹', 'n', 'nano', '10⁹', 'G', 'giga'],
-        ['10⁻¹²', 'p', 'piko', '10¹²', 'T', 'tera'],
-        ['10⁻¹⁵', 'f', 'femto', '10¹⁵', 'P', 'peta'],
-        ['10⁻¹⁸', 'a', 'atto', '10¹⁸', 'E', 'exa'],
-        ['10⁻²¹', 'z', 'zepto', '10²¹', 'Z', 'zetta'],
-        ['10⁻²⁴', 'y', 'yokto', '10²⁴', 'Y', 'yotta'],
-        ['10⁻²⁷', 'r', 'ronto', '10²⁷', 'R', 'ronna'],
-        ['10⁻³⁰', 'q', 'quekto', '10³⁰', 'Q', 'quetta'],
-      ],
     },
-  },
 
   // ===========================================================================
   // FYSIK 1 (VISAS I FYSIK 1 OCH INGÅR ÄVEN SOM GRUND I FYSIK 2)
