@@ -115,6 +115,8 @@ export interface TaskReport {
   reason: string;
   comment: string;
   created_at: string;
+  task_prompt?: string;
+  task_short_answer?: string;
   taskPrompt?: string;
   taskShortAnswer?: string;
 }
@@ -847,6 +849,8 @@ export async function fetchTaskReports(): Promise<TaskReport[]> {
     return {
       ...row,
       comment: userComment,
+      task_prompt: taskPrompt || undefined,
+      task_short_answer: taskShortAnswer || undefined,
       taskPrompt: taskPrompt || undefined,
       taskShortAnswer: taskShortAnswer || undefined,
     };
