@@ -16,7 +16,9 @@ const REPORTS_ENDPOINT = `${SUPABASE_URL}/rest/v1/task_reports`;
 const DELETE_REPORT_RPC = `${SUPABASE_URL}/rest/v1/rpc/delete_task_report`;
 const STUDENT_PROGRESS_GET_RPC = `${SUPABASE_URL}/rest/v1/rpc/get_student_progress`;
 const STUDENT_PROGRESS_UPSERT_RPC = `${SUPABASE_URL}/rest/v1/rpc/upsert_student_progress`;
-const PIN_PROBE_ID = '__pin_verify__';
+const VERIFY_TEACHER_CODE_RPC = `${SUPABASE_URL}/rest/v1/rpc/verify_teacher_code`;
+const TEACHER_CODES_ENDPOINT = `${SUPABASE_URL}/rest/v1/teacher_codes`;
+const TEACHER_LOGIN_LOGS_ENDPOINT = `${SUPABASE_URL}/rest/v1/teacher_login_logs`;
 const VISIT_SESSION_KEY = 'fysik_app_visit_counted';
 const PAGE_SIZE = 1000;
 const EXAM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -31,6 +33,42 @@ interface SupabaseTaskRow {
 
 export type ExamCalculatorMode = 'auto' | 'allowed' | 'forbidden';
 
+export type TeacherRole = 'admin' | 'teacher';
+
+export interface TeacherAuthInfo {
+  id: string;
+  teacherName: string;
+  role: TeacherRole;
+}
+
+interface SupabaseTeacherCodeRow {
+  id: string;
+  teacher_name: string;
+  code: string;
+  role: string;
+  active: boolean;
+  created_at: string;
+  last_login_at?: string | null;
+  login_count?: number | null;
+}
+
+export interface TeacherCodeRecord {
+  id: string;
+  teacherName: string;
+  code: string;
+  role: TeacherRole;
+  active: boolean;
+  createdAt: string;
+  lastLoginAt?: string | null;
+  loginCount: number;
+}
+
+export interface TeacherLoginLog {
+  id: string;
+  teacherName: string;
+  loggedInAt: string;
+}
+
 export interface PublishedExamSet {
   code: string;
   title: string;
@@ -39,6 +77,7 @@ export interface PublishedExamSet {
   durationMinutes: number;
   calculatorMode: ExamCalculatorMode;
   lockAnswers: boolean;
+  createdBy?: string;
   createdAt?: string;
 }
 
@@ -50,6 +89,7 @@ interface SupabaseExamSetRow {
   duration_minutes?: number;
   calculator_mode?: string;
   lock_answers?: boolean;
+  created_by?: string;
   created_at?: string;
 }
 
@@ -144,11 +184,14 @@ function mapRowToExamSet(row: SupabaseExamSetRow): PublishedExamSet {
     durationMinutes: Math.max(5, Number(row.duration_minutes) || 90),
     calculatorMode,
     lockAnswers: row.lock_answers !== false,
+    createdBy: row.created_by || '',
     createdAt: row.created_at,
   };
 }
 
-export async function verifyTeacherPin(teacherPin: string): Promise<void> {
+export async function verifyTeacherPin(
+  teacherPin: string
+): Promise<TeacherAuthInfo> {
   const pin = teacherPin.trim();
   if (!pin) {
     throw new Error('Ange din lärarkod.');
@@ -156,46 +199,177 @@ export async function verifyTeacherPin(teacherPin: string): Promise<void> {
 
   let res: Response;
   try {
-    res = await fetch(TASKS_ENDPOINT, {
+    res = await fetch(VERIFY_TEACHER_CODE_RPC, {
       method: 'POST',
       headers: {
         apikey: SUPABASE_ANON_KEY,
         'Content-Type': 'application/json',
-        Prefer: 'return=minimal,resolution=merge-duplicates',
-        'x-teacher-pin': pin,
       },
-      body: JSON.stringify([
-        { id: PIN_PROBE_ID, course: DEFAULT_COURSE, is_exam_only: true, data: {} },
-      ]),
+      body: JSON.stringify({ p_code: pin }),
     });
   } catch {
     throw new Error('Kunde inte ansluta till Supabase för att kontrollera koden.');
   }
 
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) {
-      throw new Error(
-        'Fel lärarkod – kontrollera att koden matchar den du angav i Supabase.'
-      );
-    }
     const errText = await res.text();
-    if (errText.includes('row-level security')) {
+    if (
+      res.status === 400 ||
+      res.status === 401 ||
+      res.status === 403 ||
+      errText.includes('Fel lärarkod')
+    ) {
       throw new Error(
-        'Fel lärarkod – kontrollera att koden matchar den du angav i Supabase.'
+        'Fel lärarkod – kontrollera att koden stämmer och är aktiv.'
       );
     }
     throw new Error(`Kunde inte verifiera lärarkod (${res.status}): ${errText}`);
   }
 
-  await fetch(`${TASKS_ENDPOINT}?id=eq.${encodeURIComponent(PIN_PROBE_ID)}`, {
-    method: 'DELETE',
+  const data = await res.json();
+  return {
+    id: String(data?.id || ''),
+    teacherName: String(data?.teacherName || 'Lärare'),
+    role: data?.role === 'admin' ? 'admin' : 'teacher',
+  };
+}
+
+export async function fetchTeacherCodes(
+  adminPin: string
+): Promise<TeacherCodeRecord[]> {
+  const res = await fetch(
+    `${TEACHER_CODES_ENDPOINT}?select=id,teacher_name,code,role,active,created_at,last_login_at,login_count&order=created_at.asc`,
+    {
+      method: 'GET',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        'x-teacher-pin': adminPin.trim(),
+      },
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error('Kunde inte hämta lärarkoder.');
+  }
+
+  const rows: SupabaseTeacherCodeRow[] = await res.json();
+  return Array.isArray(rows)
+    ? rows.map((r) => ({
+        id: r.id,
+        teacherName: r.teacher_name,
+        code: r.code,
+        role: r.role === 'admin' ? 'admin' : 'teacher',
+        active: Boolean(r.active),
+        createdAt: r.created_at,
+        lastLoginAt: r.last_login_at ?? null,
+        loginCount: Number(r.login_count ?? 0),
+      }))
+    : [];
+}
+
+export async function fetchTeacherLoginLogs(
+  adminPin: string,
+  limit = 25
+): Promise<TeacherLoginLog[]> {
+  const res = await fetch(
+    `${TEACHER_LOGIN_LOGS_ENDPOINT}?select=id,teacher_name,logged_in_at&order=logged_in_at.desc&limit=${limit}`,
+    {
+      method: 'GET',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        'x-teacher-pin': adminPin.trim(),
+      },
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error('Kunde inte hämta inloggningslogg.');
+  }
+
+  const rows: Array<{ id: string; teacher_name: string; logged_in_at: string }> =
+    await res.json();
+
+  return Array.isArray(rows)
+    ? rows.map((r) => ({
+        id: r.id,
+        teacherName: r.teacher_name,
+        loggedInAt: r.logged_in_at,
+      }))
+    : [];
+}
+
+export async function createTeacherCode(
+  payload: {
+    teacherName: string;
+    code: string;
+    role?: TeacherRole;
+  },
+  adminPin: string
+): Promise<TeacherCodeRecord> {
+  const cleanName = payload.teacherName.trim();
+  const cleanCode = payload.code.trim();
+  if (!cleanName || !cleanCode) {
+    throw new Error('Ange både lärarens namn och en personlig kod.');
+  }
+
+  const res = await fetch(TEACHER_CODES_ENDPOINT, {
+    method: 'POST',
     headers: {
       apikey: SUPABASE_ANON_KEY,
-      'x-teacher-pin': pin,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+      'x-teacher-pin': adminPin.trim(),
     },
-  }).catch(() => {
-    // Ignorera eventuellt nätverksfel vid städning av testrad
+    body: JSON.stringify([
+      {
+        teacher_name: cleanName,
+        code: cleanCode,
+        role: payload.role === 'admin' ? 'admin' : 'teacher',
+        active: true,
+      },
+    ]),
   });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    if (res.status === 409 || errText.includes('duplicate')) {
+      throw new Error('Den koden används redan. Välj en annan kod.');
+    }
+    throw new Error(`Kunde inte skapa lärarkod (${res.status}): ${errText}`);
+  }
+
+  const rows: SupabaseTeacherCodeRow[] = await res.json();
+  const created = rows[0];
+  return {
+    id: created.id,
+    teacherName: created.teacher_name,
+    code: created.code,
+    role: created.role === 'admin' ? 'admin' : 'teacher',
+    active: Boolean(created.active),
+    createdAt: created.created_at,
+    lastLoginAt: created.last_login_at ?? null,
+    loginCount: Number(created.login_count ?? 0),
+  };
+}
+
+export async function deleteTeacherCode(
+  id: string,
+  adminPin: string
+): Promise<void> {
+  const res = await fetch(
+    `${TEACHER_CODES_ENDPOINT}?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        'x-teacher-pin': adminPin.trim(),
+      },
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error('Kunde inte ta bort lärarkoden.');
+  }
 }
 
 export async function fetchSharedTasks(teacherPin?: string): Promise<MathTask[]> {
@@ -234,9 +408,7 @@ export async function fetchSharedTasks(teacherPin?: string): Promise<MathTask[]>
     offset += PAGE_SIZE;
   }
 
-  return allRows
-    .filter((row) => row.id !== PIN_PROBE_ID)
-    .map(mapRowToTask);
+  return allRows.map(mapRowToTask);
 }
 
 export async function insertSharedTasks(
@@ -290,9 +462,7 @@ export async function insertSharedTasks(
   }
 
   const rows: SupabaseTaskRow[] = await res.json();
-  return rows
-    .filter((row) => row.id !== PIN_PROBE_ID)
-    .map(mapRowToTask);
+  return rows.map(mapRowToTask);
 }
 
 export async function deleteSharedTask(
@@ -336,6 +506,7 @@ export async function publishExamSet(
     durationMinutes: number;
     calculatorMode: ExamCalculatorMode;
     lockAnswers: boolean;
+    createdBy?: string;
   },
   teacherPin: string
 ): Promise<PublishedExamSet> {
@@ -365,6 +536,7 @@ export async function publishExamSet(
           duration_minutes: Math.max(5, Math.min(300, payload.durationMinutes)),
           calculator_mode: payload.calculatorMode,
           lock_answers: payload.lockAnswers,
+          ...(payload.createdBy ? { created_by: payload.createdBy } : {}),
         },
       ]),
     });

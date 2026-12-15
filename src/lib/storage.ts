@@ -5,6 +5,7 @@ import {
   fetchSharedTasks,
   insertSharedTasks,
   deleteSharedTask,
+  type TeacherAuthInfo,
 } from './supabase';
 import { normalizeTask } from './taskParser';
 
@@ -13,6 +14,7 @@ const CACHE_META_KEY = 'fy_shared_tasks_meta_v1';
 const STUDENT_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 timmar
 const LEGACY_LOCAL_KEY = 'np_ma_custom_tasks_v1';
 const PIN_SESSION_KEY = 'np_ma_teacher_pin_v1';
+const AUTH_INFO_SESSION_KEY = 'np_ma_teacher_auth_info_v1';
 const GEMINI_KEY_STORAGE = 'np_ma_gemini_api_key_v1';
 
 export function getCachedTasks(): MathTask[] {
@@ -65,12 +67,75 @@ export function getStoredTeacherPin(): string {
   }
 }
 
+const TEACHER_AUTH_STORAGE_KEY = 'np_fy_teacher_auth_v1';
+
 export function setStoredTeacherPin(pin: string): void {
   try {
     if (pin.trim()) {
       sessionStorage.setItem(PIN_SESSION_KEY, pin.trim());
     } else {
       sessionStorage.removeItem(PIN_SESSION_KEY);
+      sessionStorage.removeItem(AUTH_INFO_SESSION_KEY);
+      localStorage.removeItem(TEACHER_AUTH_STORAGE_KEY);
+    }
+  } catch {
+    // Ignorera
+  }
+}
+
+export function getStoredTeacherAuth(): TeacherAuthInfo | null {
+  try {
+    const raw = localStorage.getItem(TEACHER_AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed.id === 'string' &&
+      typeof parsed.teacherName === 'string' &&
+      (parsed.role === 'admin' || parsed.role === 'teacher')
+    ) {
+      return parsed as TeacherAuthInfo;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredTeacherAuth(auth: TeacherAuthInfo | null): void {
+  try {
+    if (!auth) {
+      localStorage.removeItem(TEACHER_AUTH_STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(TEACHER_AUTH_STORAGE_KEY, JSON.stringify(auth));
+  } catch {
+    // Ignorera lagringsfel
+  }
+}
+
+export function getStoredTeacherAuthInfo(): TeacherAuthInfo | null {
+  try {
+    const raw = sessionStorage.getItem(AUTH_INFO_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<TeacherAuthInfo>;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      id: String(parsed.id || ''),
+      teacherName: String(parsed.teacherName || 'Lärare'),
+      role: parsed.role === 'admin' ? 'admin' : 'teacher',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredTeacherAuthInfo(info: TeacherAuthInfo | null): void {
+  try {
+    if (info) {
+      sessionStorage.setItem(AUTH_INFO_SESSION_KEY, JSON.stringify(info));
+    } else {
+      sessionStorage.removeItem(AUTH_INFO_SESSION_KEY);
     }
   } catch {
     // Ignorera

@@ -228,7 +228,6 @@ const FORMULA_SECTIONS: FormulaSection[] = [
       ],
     },
   },
-  {
     {
       id: 'si-prefix',
       title: 'SI-prefix',
