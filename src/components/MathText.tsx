@@ -23,8 +23,8 @@ function renderInlineFormatting(plain: string): string {
 
 export function normalizeMathInput(raw: string): string {
   return raw
-    .replace(/\\\[([\s\S]+?)\\\]/g, (_, inner) => `$$${inner}$$`)
-    .replace(/\\\(([\s\S]+?)\\\)/g, (_, inner) => `$${inner}$`);
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, inner: string) => `$$${inner.trim()}$$`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, inner: string) => `$${inner.trim()}$`);
 }
 
 const BLANK_SYMBOL = String.raw`(?:\{\s*(?:\\lfloor|\\llcorner|⌊|⌞|␣|\\_)\s*\}|\\lfloor|\\llcorner|⌊|⌞|␣|\\_)`;
@@ -178,9 +178,8 @@ function buildHtmlTable(
     `</div>`
   );
 }
-
 function renderRichContent(input: string): string {
-  const lines = input.replace(/\r\n/g, '\n').split('\n');
+  const lines = normalizeMathInput(input).replace(/\r\n/g, '\n').split('\n');
   let html = '';
   let textBuffer: string[] = [];
   let afterTable = false;

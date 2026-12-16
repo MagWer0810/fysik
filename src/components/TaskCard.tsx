@@ -1018,6 +1018,7 @@ function normalizeArrowsAndSymbols(raw: string): string {
   let s = raw.trim();
 
   s = s.replace(/\$/g, '');
+  s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, '');
   s = s.replace(/\\%/g, '%');
   s = s.replace(/\{\s*,\s*\}/g, ',');
   s = s.replace(/\u02C6/g, '^');
@@ -3101,6 +3102,13 @@ function stripBrokenSvgCssLeftovers(text: string): string {
     .replace(/\n?\s*\.lbl(?:-b)?\s*\{font-family:[\s\S]*$/i, '')
     .trim();
 }
+function normalizeLatexDelimiters(text: string): string {
+  return text
+    .replace(/\\\\\[([\s\S]+?)\\\\\]/g, (_m, tex: string) => `$$${tex}$$`)
+    .replace(/\\\\\(([\s\S]+?)\\\\\)/g, (_m, tex: string) => `$${tex}$`)
+    .replace(/(?<!\\)\\\[([\s\S]+?)(?<!\\)\\\]/g, (_m, tex: string) => `$$${tex}$$`)
+    .replace(/(?<!\\)\\\(([\s\S]+?)(?<!\\)\\\)/g, (_m, tex: string) => `$${tex}$`);
+}
 
 type MarkdownTableAlign = 'left' | 'center' | 'right';
 
@@ -3168,6 +3176,7 @@ function renderInlineMarkdownAndKatex(
   inline: boolean
 ): string {
   if (!segment) return '';
+  const normalizedSegment = normalizeLatexDelimiters(segment);
   const katexBlocks: string[] = [];
   const putKatex = (rendered: string): string => {
     const token = `@@KATEX_${katexBlocks.length}@@`;
@@ -3175,7 +3184,7 @@ function renderInlineMarkdownAndKatex(
     return token;
   };
 
-  let working = segment.replace(
+  let working = normalizedSegment.replace(
     /\$\$([\s\S]+?)\$\$/g,
     (_match, tex: string) =>
       putKatex(
@@ -3264,7 +3273,9 @@ function MathText({
 }) {
   const html = useMemo(() => {
     if (!text) return '';
-    const cleanedText = stripBrokenSvgCssLeftovers(text);
+    const cleanedText = normalizeLatexDelimiters(
+      stripBrokenSvgCssLeftovers(text)
+    );
 
     if (inline) {
       return renderInlineMarkdownAndKatex(cleanedText, true);

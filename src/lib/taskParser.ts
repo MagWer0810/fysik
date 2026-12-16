@@ -333,6 +333,16 @@ export function cleanMathBlankLines(text: string): string {
   return cleaned.replace(/⌞{2,}/g, '________');
 }
 
+export function normalizeLatexDelimiters(text: string): string {
+  if (!text || (!text.includes('\\(') && !text.includes('\\['))) {
+    return text;
+  }
+
+  return text
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner: string) => `$$${inner.trim()}$$`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner: string) => `$${inner.trim()}$`);
+}
+
 function cleanRichText(text: string): string {
   if (!text) return text;
 
@@ -343,8 +353,9 @@ function cleanRichText(text: string): string {
     return token;
   });
 
+  const withDollarMath = normalizeLatexDelimiters(cleanSvgBlocks(masked));
   const cleaned = cleanMathBlankLines(
-    cleanBulletMathAndLists(cleanSvgBlocks(masked))
+    cleanBulletMathAndLists(withDollarMath)
   );
 
   return cleaned.replace(

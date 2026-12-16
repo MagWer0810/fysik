@@ -354,7 +354,10 @@ class PreviewCardErrorBoundary extends React.Component<
 }
 function renderReportMath(text: string): React.ReactNode {
   if (!text) return null;
-  const tokens = text.split(/(\$\$[\s\S]+?\$\$|\$(?:\\.|[^$\\\n])+?\$)/g);
+  const normalized = text
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner: string) => `$$${inner.trim()}$$`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner: string) => `$${inner.trim()}$`);
+  const tokens = normalized.split(/(\$\$[\s\S]+?\$\$|\$(?:\\.|[^$\\\n])+?\$)/g);
 
   return tokens.map((token, idx) => {
     if (token.startsWith('$$') && token.endsWith('$$') && token.length > 4) {

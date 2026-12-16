@@ -10,13 +10,20 @@ export interface ValidationIssue {
   error: string;
 }
 
+function normalizeDelimiters(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner: string) => `$$${inner.trim()}$$`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner: string) => `$${inner.trim()}$`);
+}
+
 function validateStringFormulas(
   taskId: string,
   field: string,
   text: string
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
-  const normalized = normalizeMathInput(text);
+  const normalized = normalizeMathInput(normalizeDelimiters(text));
   const tokenRe = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
   let match: RegExpExecArray | null;
 
@@ -47,6 +54,9 @@ export function validateTaskFormulas(task: MathTask): ValidationIssue[] {
   return [
     ...validateStringFormulas(task.id, 'Uppgiftstext', task.prompt),
     ...validateStringFormulas(task.id, 'Kortfacit', task.shortAnswer),
+    ...(task.hint
+      ? validateStringFormulas(task.id, 'Ledtråd', task.hint)
+      : []),
     ...validateStringFormulas(task.id, 'Lösningsförslag', task.solution),
     ...validateStringFormulas(task.id, 'Bedömningsanvisning', task.grading),
   ];
