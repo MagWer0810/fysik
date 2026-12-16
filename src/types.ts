@@ -25,11 +25,15 @@ export const COURSE_CATALOG: CourseDefinition[] = [
     badge: 'Nivå 1b',
     hasNationalExam: false,
     description:
-      'Rörelse och krafter, energi och arbete, termodynamik, likströmskretsar, kärnfysik, klimat samt vetenskaplig metod.',
+      'Rörelse och krafter, tryck och Arkimedes princip, energi och arbete, termodynamik, likströmskretsar, kärnfysik, klimat samt vetenskaplig metod.',
     topics: [
       {
         title: 'Rörelse och krafter',
         desc: 'Likformig och likformigt föränderlig rätlinjig rörelse, fritt fall, Newtons lagar, kraftresultant, friktion, tyngdkraft, tryck och Arkimedes princip.',
+      },
+      {
+        title: 'Tryck och Arkimedes princip',
+        desc: 'Tryck i fasta ämnen, gastryck och lufttryck, hydrostatiskt tryck, Pascals princip samt Arkimedes princip och lyftkraft.',
       },
       {
         title: 'Energi och arbete',

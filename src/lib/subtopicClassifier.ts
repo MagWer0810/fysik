@@ -14,7 +14,11 @@ const COURSE_TOPIC_SUBTOPICS: Partial<
       'Likformig och likformigt föränderlig rörelse',
       'Newtons lagar och krafter',
       'Rörelsemängd och impuls',
-      'Tryck och Arkimedes princip',
+    ],
+    'Tryck och Arkimedes princip': [
+      'Tryck i fasta ämnen och gaser',
+      'Hydrostatiskt tryck och Pascals princip',
+      'Arkimedes princip och lyftkraft',
     ],
     'Energi och arbete': [
       'Mekaniskt arbete och effekt',
@@ -68,7 +72,11 @@ const GENERIC_TOPIC_SUBTOPICS: Record<string, string[]> = {
     'Likformig och likformigt föränderlig rörelse',
     'Newtons lagar och krafter',
     'Rörelsemängd och impuls',
-    'Tryck och Arkimedes princip',
+  ],
+  'Tryck och Arkimedes princip': [
+    'Tryck i fasta ämnen och gaser',
+    'Hydrostatiskt tryck och Pascals princip',
+    'Arkimedes princip och lyftkraft',
   ],
   'Energi och arbete': [
     'Mekaniskt arbete och effekt',
@@ -178,14 +186,6 @@ function classifyTaskText(
       return 'Rörelsemängd och impuls';
     }
     if (
-      isAllowed('Tryck och Arkimedes princip') &&
-      /\b(?:tryck|densitet|arkimedes|lyftkraft|vätsk|pascal|barometer|flyter|sjunker)/.test(
-        text
-      )
-    ) {
-      return 'Tryck och Arkimedes princip';
-    }
-    if (
       isAllowed('Newtons lagar och krafter') &&
       /\b(?:kraft|friktion|normalkraft|tyngdkraft|fjäder|hooke|newton|resultant|lutande plan|spännkraft)/.test(
         text
@@ -194,6 +194,27 @@ function classifyTaskText(
       return 'Newtons lagar och krafter';
     }
     return 'Likformig och likformigt föränderlig rörelse';
+  }
+
+  // --- TRYCK OCH ARKIMEDES PRINCIP ---
+  if (topicLower.includes('tryck') || topicLower.includes('arkimedes')) {
+    if (
+      isAllowed('Arkimedes princip och lyftkraft') &&
+      /\b(?:arkimedes|lyftkraft|flyter|sjunker|undanträngd|flytkraft|ubåt|isberg|ballong)/.test(
+        text
+      )
+    ) {
+      return 'Arkimedes princip och lyftkraft';
+    }
+    if (
+      isAllowed('Hydrostatiskt tryck och Pascals princip') &&
+      /\b(?:hydrostatisk|vätskepelare|pascal|hydraul|djup|havsytan|vattenytan|manometer|barometer|kvicksilver)/.test(
+        text
+      )
+    ) {
+      return 'Hydrostatiskt tryck och Pascals princip';
+    }
+    return 'Tryck i fasta ämnen och gaser';
   }
 
   // --- ENERGI OCH ARBETE ---

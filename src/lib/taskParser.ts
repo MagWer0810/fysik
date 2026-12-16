@@ -129,7 +129,11 @@ function detectTopic(
     const t = matchCatalogTopic(course, ['energi', 'arbete']);
     if (t) return t;
   }
-  if (/rörelse|kraft|newton|friktion|acceleration|hastighet|rörelsemängd|impuls|tryck|densitet|arkimedes/i.test(raw)) {
+  if (/tryck|arkimedes|lyftkraft|hydrostatisk|pascal|barometer|manometer|densitet/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['tryck', 'arkimedes']);
+    if (t) return t;
+  }
+  if (/rörelse|kraft|newton|friktion|acceleration|hastighet|rörelsemängd|impuls/i.test(raw)) {
     const t = matchCatalogTopic(course, ['rörelse', 'krafter']);
     if (t) return t;
   }
@@ -146,7 +150,7 @@ function hasExplicitTopic(raw: string, course: CourseName = DEFAULT_COURSE): boo
     }
   }
 
-  return /rörelse|kraft|energi|arbete|termodynamik|värme|gas|ellära|ström|spänning|resistans|krets|kärnfysik|strålning|radioaktiv|halveringstid|klimat|vetenskaplig|kaströrelse|centralrörelse|gravitation|vridmoment|svängning|pendel|våg|ljud|doppler|elektromagnetism|magnet|induktion|transformator|ljus|optik|brytning|interferens|gitter|kvant|atom|foton|relativitet/i.test(
+  return /rörelse|kraft|tryck|arkimedes|lyftkraft|hydrostatisk|pascal|densitet|energi|arbete|termodynamik|värme|gas|ellära|ström|spänning|resistans|krets|kärnfysik|strålning|radioaktiv|halveringstid|klimat|vetenskaplig|kaströrelse|centralrörelse|gravitation|vridmoment|svängning|pendel|våg|ljud|doppler|elektromagnetism|magnet|induktion|transformator|ljus|optik|brytning|interferens|gitter|kvant|atom|foton|relativitet/i.test(
     raw
   );
 }
