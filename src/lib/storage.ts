@@ -9,9 +9,10 @@ import {
 } from './supabase';
 import { normalizeTask } from './taskParser';
 
-const CACHE_KEY = 'np_ma_shared_tasks_cache_v1';
+const CACHE_KEY = 'fy_shared_tasks_cache_v1';
 const CACHE_META_KEY = 'fy_shared_tasks_meta_v1';
 const STUDENT_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 timmar
+const SIGNATURE_CHECK_COOLDOWN_MS = 5 * 60 * 1000; // 5 minuter mellan kontroller
 const LEGACY_LOCAL_KEY = 'np_ma_custom_tasks_v1';
 const PIN_SESSION_KEY = 'np_ma_teacher_pin_v1';
 const AUTH_INFO_SESSION_KEY = 'np_ma_teacher_auth_info_v1';
@@ -31,12 +32,19 @@ export function getCachedTasks(): MathTask[] {
 }
 
 export function setCachedTasks(tasks: MathTask[]): void {
+  const publicOnly = tasks.map(normalizeTask).filter((t) => !t.isExamOnly);
+  const serialized = JSON.stringify(publicOnly);
   try {
     // Spara aldrig dolda provbanksuppgifter i webbläsarens lokala cache
-    const publicOnly = tasks.map(normalizeTask).filter((t) => !t.isExamOnly);
-    localStorage.setItem(CACHE_KEY, JSON.stringify(publicOnly));
+    localStorage.setItem(CACHE_KEY, serialized);
   } catch {
-    // Ignorera lagringsfel om kvot är full
+    // Om lagringsutrymmet är fullt: rensa gammal legacy-cache och försök en gång till
+    try {
+      localStorage.removeItem(LEGACY_LOCAL_KEY);
+      localStorage.setItem(CACHE_KEY, serialized);
+    } catch {
+      // Ignorera om webbläsaren fortfarande nekar lagring
+    }
   }
 }
 
@@ -164,6 +172,7 @@ export function setStoredGeminiKey(key: string): void {
 
 interface CacheMeta {
   syncedAt: number;
+  checkedAt?: number;
   totalCount: number;
   latestId: string;
 }
@@ -200,7 +209,10 @@ async function fetchPublicBankSignature(): Promise<{
   }
 }
 
-export async function syncTasksFromCloud(teacherPin?: string): Promise<{
+export async function syncTasksFromCloud(
+  teacherPin?: string,
+  forceRefresh = false
+): Promise<{
   tasks: ReturnType<typeof getCachedTasks>;
   online: boolean;
   error?: string;
@@ -209,22 +221,35 @@ export async function syncTasksFromCloud(teacherPin?: string): Promise<{
   const cached = getCachedTasks();
 
   // För elever (utan lärarkod): kontrollera först om cachen redan är aktuell
-  if (!activePin && cached.length > 0) {
+  if (!forceRefresh && !activePin && cached.length > 0) {
     try {
       const rawMeta = localStorage.getItem(CACHE_META_KEY);
       if (rawMeta) {
         const meta = JSON.parse(rawMeta) as Partial<CacheMeta>;
+        const now = Date.now();
         const isFresh =
           typeof meta.syncedAt === 'number' &&
-          Date.now() - meta.syncedAt < STUDENT_CACHE_TTL_MS;
+          now - meta.syncedAt < STUDENT_CACHE_TTL_MS;
 
         if (isFresh) {
+          // Vid omladdning inom 5 minuter behövs inte ens en signature-koll
+          if (
+            typeof meta.checkedAt === 'number' &&
+            now - meta.checkedAt < SIGNATURE_CHECK_COOLDOWN_MS
+          ) {
+            return { tasks: cached, online: true };
+          }
+
           const sig = await fetchPublicBankSignature();
           if (
             sig &&
             sig.totalCount === meta.totalCount &&
             sig.latestId === meta.latestId
           ) {
+            localStorage.setItem(
+              CACHE_META_KEY,
+              JSON.stringify({ ...meta, checkedAt: now })
+            );
             return { tasks: cached, online: true };
           }
         }
@@ -241,9 +266,11 @@ export async function syncTasksFromCloud(teacherPin?: string): Promise<{
     setCachedTasks(cloudTasks);
 
     if (!activePin) {
+      const now = Date.now();
       const publicTasks = cloudTasks.filter((t) => !t.isExamOnly);
       const meta: CacheMeta = {
-        syncedAt: Date.now(),
+        syncedAt: now,
+        checkedAt: now,
         totalCount: publicTasks.length,
         latestId: publicTasks[0]?.id || '',
       };
