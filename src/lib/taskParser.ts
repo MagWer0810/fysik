@@ -32,10 +32,37 @@ export function detectCourse(
   );
   if (exactCatalog) return exactCatalog.id;
 
-  if (/fysik\s*(?:nivå\s*)?2\b|\bfys\s*2\b|\bnivå\s*2\b/i.test(raw)) {
+  if (/fysik\s*(?:nivå\s*)?2\b|\bfys\s*2\b/i.test(raw)) {
+    return (
+      resolveCourseByIdOrTitle(/fysik.*2\b/i) ??
+      resolveCourseByIdOrTitle(/2\b/) ??
+      fallback
+    );
+  }
+  if (/fysik\s*(?:nivå\s*)?1\s*b?\b|\bfys\s*1\s*b?\b/i.test(raw)) {
+    return (
+      resolveCourseByIdOrTitle(/fysik.*1/i) ??
+      resolveCourseByIdOrTitle(/1/) ??
+      fallback
+    );
+  }
+
+  const mathMatch = raw.match(
+    /\b(?:matematik|matte|ma)\s*(?:nivå\s*)?([1-5][a-c]?)\b/i
+  );
+  if (mathMatch) {
+    const code = mathMatch[1].toLowerCase();
+    return (
+      resolveCourseByIdOrTitle(new RegExp(`(?:matematik|ma).*${code}\\b`, 'i')) ??
+      resolveCourseByIdOrTitle(new RegExp(`${code}\\b`, 'i')) ??
+      fallback
+    );
+  }
+
+  if (/\bnivå\s*2\b/i.test(raw)) {
     return resolveCourseByIdOrTitle(/2\b/) ?? fallback;
   }
-  if (/fysik\s*(?:nivå\s*)?1\s*b?\b|\bfys\s*1\s*b?\b|\bnivå\s*1\s*b?\b/i.test(raw)) {
+  if (/\bnivå\s*1\s*b?\b/i.test(raw)) {
     return resolveCourseByIdOrTitle(/1/) ?? fallback;
   }
 
@@ -138,6 +165,48 @@ function detectTopic(
     if (t) return t;
   }
 
+  // Matematikområden (Gy11 & Gy25)
+  if (/integral|primitiv|rotationsvolym/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['integral']);
+    if (t) return t;
+  }
+  if (/derivata|derivering|ändringskvot|extrempunkt/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['derivata']);
+    if (t) return t;
+  }
+  if (/trigonometri|enhetscirkel|sinussats|cosinussats|areasats/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['trigonometri']);
+    if (t) return t;
+  }
+  if (/geometri|randvinkel|likformig|pythagoras/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['geometri']);
+    if (t) return t;
+  }
+  if (/algebra|polynom|ekvation|logaritm|potens/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['algebra', 'ekvation']);
+    if (t) return t;
+  }
+  if (/funktion|rät linje|räta linjen|andragrad|exponential/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['funktion']);
+    if (t) return t;
+  }
+  if (/sannolikhet|statistik|kombinatorik|normalfördelning/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['sannolikhet', 'statistik']);
+    if (t) return t;
+  }
+  if (/tal|procent|talföljd/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['tal', 'talföljd']);
+    if (t) return t;
+  }
+  if (/vektor/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['vektor']);
+    if (t) return t;
+  }
+  if (/komplex/i.test(raw)) {
+    const t = matchCatalogTopic(course, ['komplex']);
+    if (t) return t;
+  }
+
   return courseDef?.topics[0]?.title ?? 'Rörelse och krafter';
 }
 
@@ -150,7 +219,7 @@ function hasExplicitTopic(raw: string, course: CourseName = DEFAULT_COURSE): boo
     }
   }
 
-  return /rörelse|kraft|tryck|arkimedes|lyftkraft|hydrostatisk|pascal|densitet|energi|arbete|termodynamik|värme|gas|ellära|ström|spänning|resistans|krets|kärnfysik|strålning|radioaktiv|halveringstid|klimat|vetenskaplig|kaströrelse|centralrörelse|gravitation|vridmoment|svängning|pendel|våg|ljud|doppler|elektromagnetism|magnet|induktion|transformator|ljus|optik|brytning|interferens|gitter|kvant|atom|foton|relativitet/i.test(
+  return /rörelse|kraft|tryck|arkimedes|lyftkraft|hydrostatisk|pascal|densitet|energi|arbete|termodynamik|värme|gas|ellära|ström|spänning|resistans|krets|kärnfysik|strålning|radioaktiv|halveringstid|klimat|vetenskaplig|kaströrelse|centralrörelse|gravitation|vridmoment|svängning|pendel|våg|ljud|doppler|elektromagnetism|magnet|induktion|transformator|ljus|optik|brytning|interferens|gitter|kvant|atom|foton|relativitet|integral|primitiv|derivata|trigonometri|enhetscirkel|geometri|algebra|polynom|ekvation|logaritm|funktion|sannolikhet|statistik|vektor|komplex/i.test(
     raw
   );
 }
@@ -203,7 +272,7 @@ function extractInlineSlashPoints(text: string): {
 
   const mathBlocks: string[] = [];
   const masked = text.replace(
-    /(^[ \t]*```(?:figur(?:e)?|json)?[ \t]*\r?\n[\s\S]*?"type"\s*:\s*"(?:graph|triangle|unit-circle)"[\s\S]*?```[ \t]*$|^[ \t]*```figur(?:e)?[ \t]*\r?\n[\s\S]*?```[ \t]*$\vert{}\$\$[\s\S]*?\$\$\vert{}\$[^$\n]+?\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/gim,
+    /(^[ \t]*```(?:figur(?:e)?|json)?[ \t]*\r?\n[\s\S]*?"type"\s*:\s*"(?:graph|triangle|unit-circle)"[\s\S]*?```[ \t]*$|^[ \t]*```figur(?:e)?[ \t]*\r?\n[\s\S]*?```[ \t]*$|\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/gim,
     (match) => {
       const token = `__MATH_PROTECT_${mathBlocks.length}__`;
       mathBlocks.push(match);
@@ -212,7 +281,7 @@ function extractInlineSlashPoints(text: string): {
   );
 
   const inlinePtsRegex =
-    /(?:[ \t]*)(?:\*{1,2}|_)?\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*(?:p\vert{}poäng))?\s*\)(?:\*{1,2}|_)?(?=[ \t]*$)/gim;
+    /(?:[ \t]*)(?:\*{1,2}|_)?\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*(?:p|poäng))?\s*\)(?:\*{1,2}|_)?(?=[ \t]*$)/gim;
 
   let totalE = 0;
   let totalC = 0;
@@ -568,18 +637,11 @@ function resolveGy25PartAndCalculator(
   const hasExplicitCalc = typeof task.calculatorAllowed === 'boolean';
 
   if (!hasExplicitCalc) {
-    if (rawLower === 'delprov b' || rawLower === 'del b') {
-      return { part: 'Delprov A', calculatorAllowed: false };
-    }
-    if (
-      rawLower === 'delprov c' ||
-      rawLower === 'del c' ||
-      rawLower === 'delprov d' ||
-      rawLower === 'del d'
-    ) {
-      return { part: 'Delprov B', calculatorAllowed: true };
-    }
-    return { part: 'Delprov A', calculatorAllowed: false };
+    const normalizedPart = normalizeExamPart(task.part);
+    return {
+      part: normalizedPart,
+      calculatorAllowed: normalizedPart === 'Delprov B',
+    };
   }
 
   const normalizedPart = normalizeExamPart(task.part);

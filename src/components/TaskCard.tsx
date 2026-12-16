@@ -117,6 +117,8 @@ const INSERT_SNIPPETS: Array<{ label: string; value: string; title?: string }> =
     { label: '√', value: '√', title: 'Kvadratrot' },
     { label: 'π', value: 'π', title: 'Pi' },
     { label: '±', value: '±', title: 'Plus/minus' },
+    { label: '·', value: '·', title: 'Multiplikation' },
+    { label: '·10^', value: '·10^', title: 'Tiopotens (grundpotensform)' },
     { label: '^', value: '^', title: 'Exponent' },
     { label: '∞', value: '∞', title: 'Oändligheten' },
     { label: '⇒', value: '⇒', title: 'Implikation (medför)' },
@@ -175,6 +177,119 @@ const TOPIC_KEYWORD_GROUPS: Array<{
   {
     triggers: ['komplex'],
     sectionPatterns: ['komplex'],
+  },
+  // Fysik nivå 1b & nivå 2
+  {
+    triggers: [
+      'rörelse',
+      'kraft',
+      'newton',
+      'friktion',
+      'acceleration',
+      'hastighet',
+      'rörelsemängd',
+      'impuls',
+      'kast',
+      'centralrörelse',
+      'cirkulär',
+      'gravitation',
+      'vridmoment',
+      'jämvikt',
+    ],
+    sectionPatterns: [
+      'rörelse',
+      'kraft',
+      'mekanik',
+      'kast',
+      'centralrörelse',
+      'gravitation',
+      'vridmoment',
+    ],
+  },
+  {
+    triggers: ['tryck', 'arkimedes', 'lyftkraft', 'hydrostatisk', 'pascal', 'densitet'],
+    sectionPatterns: ['tryck', 'arkimedes', 'densitet', 'vätskor'],
+  },
+  {
+    triggers: ['energi', 'arbete', 'effekt', 'verkningsgrad', 'kinetisk', 'potentiell'],
+    sectionPatterns: ['energi', 'arbete', 'effekt'],
+  },
+  {
+    triggers: [
+      'termodynamik',
+      'värme',
+      'temperatur',
+      'kelvin',
+      'smält',
+      'ångbildning',
+      'gaslag',
+      'entalpi',
+    ],
+    sectionPatterns: ['termodynamik', 'värme', 'temperatur', 'gas'],
+  },
+  {
+    triggers: [
+      'ellära',
+      'likström',
+      'ström',
+      'spänning',
+      'resistans',
+      'ohm',
+      'krets',
+      'coulomb',
+      'laddning',
+      'polspänning',
+    ],
+    sectionPatterns: ['ellära', 'elektricitet', 'likström', 'krets'],
+  },
+  {
+    triggers: [
+      'kärnfysik',
+      'radioaktiv',
+      'sönderfall',
+      'halveringstid',
+      'aktivitet',
+      'strålning',
+      'becquerel',
+      'gray',
+      'sievert',
+      'massdefekt',
+    ],
+    sectionPatterns: ['kärnfysik', 'strålning', 'radioaktiv'],
+  },
+  {
+    triggers: ['svängning', 'pendel', 'harmonisk', 'våg', 'ljud', 'doppler', 'resonans'],
+    sectionPatterns: ['svängning', 'våg', 'ljud'],
+  },
+  {
+    triggers: [
+      'elektromagnetism',
+      'magnet',
+      'flöde',
+      'induktion',
+      'faraday',
+      'lenz',
+      'transformator',
+      'växelström',
+    ],
+    sectionPatterns: ['elektromagnetism', 'magnet', 'induktion'],
+  },
+  {
+    triggers: ['optik', 'brytning', 'snell', 'totalreflektion', 'interferens', 'gitter', 'ljus'],
+    sectionPatterns: ['optik', 'ljus', 'våg'],
+  },
+  {
+    triggers: [
+      'kvant',
+      'foton',
+      'fotoelektrisk',
+      'utträdesarbete',
+      'atom',
+      'spektr',
+      'de broglie',
+      'relativitet',
+    ],
+    sectionPatterns: ['kvant', 'atom', 'foton', 'relativitet'],
   },
 ];
 
@@ -561,7 +676,9 @@ function evaluateCalculatorExpression(
       return inner;
     }
 
-    const numMatch = prepared.slice(pos).match(/^\d+(?:\.\d+)?/);
+    const numMatch = prepared
+      .slice(pos)
+      .match(/^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/);
     if (numMatch) {
       pos += numMatch[0].length;
       return Number(numMatch[0]);
@@ -1229,7 +1346,11 @@ function stripAnswerLabel(raw: string): string {
 }
 
 function normalizeMathCore(raw: string): string {
-  let s = normalizeArrowsAndSymbols(raw).toLowerCase();
+  const withMegaPrefix = normalizeArrowsAndSymbols(raw).replace(
+    /(^|[\s0-9)])M(J|W|Pa|Hz|V|A|N|Ohm|Ω|Bq|Gy|Sv|T|C)(?=$|[\s\])])/g,
+    '$1mega_$2'
+  );
+  let s = withMegaPrefix.toLowerCase();
   s = stripAnswerLabel(s);
   s = s.replace(/(\d),(\d)/g, '$1.$2');
 
@@ -1265,7 +1386,7 @@ function normalizeMathCore(raw: string): string {
 }
 
 const MULTI_CHAR_UNIT_RE =
-  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m\/s\^2|m\/s2|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kg·m\/s|kgm\/s|n·m|n·s|n\/m|n\/c|n\/kg|j\/kg|w\/m\^2|w\/m2|kj|mj|gj|kw|mw|gw|kpa|mpa|hpa|pa|ghz|mhz|khz|hz|kv|mv|ma|µa|ua|mohm|kohm|ohm|mc|µc|uc|nc|pc|gbq|mbq|kbq|bq|mgy|gy|msv|µsv|usv|sv|gev|mev|kev|ev|mt|µt|ut|wb|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille)$/;
+  /(?:kvadratmillimeter|kvadratcentimeter|kvadratdecimeter|kvadratmeter|kvadratkilometer|kubikmillimeter|kubikcentimeter|kubikdecimeter|kubikmeter|kubikkilometer|mm\^2|cm\^2|dm\^2|m\^2|km\^2|mm2|cm2|dm2|m2|km2|kvm|mm\^3|cm\^3|dm\^3|m\^3|km\^3|mm3|cm3|dm3|m3|km3|kbm|millimeter|centimeter|decimeter|kilometer|meter|mm|cm|dm|km|mil|hektar|ha|ar|milligram|hektogram|kilogram|gram|mg|hg|kg|ton|milliliter|centiliter|deciliter|liter|ml|cl|dl|l|sekunder|sek|minuter|min|timmar|timme|tim|dygn|år|kronor|kr|öre|stycken|st|m·s\^-2|m·s\^-1|m\/s\^2|m\/s2|m\/sek|m\/s|km\/h|km\/tim|l\/min|l\/sek|l\/s|l\/tim|l\/h|ml\/min|ml\/sek|ml\/s|g\/cm\^3|g\/cm3|kg\/m\^3|kg\/m3|kg·m\/s\^2|kg·m\/s|kgm\/s|j\/\(kg·k\)|j\/\(kg·°c\)|j\/kg·k|j\/kg·°c|n\/m\^2|n\/m2|j\/s|c\/s|v\/a|s\^-1|1\/s|n·m|n·s|n\/m|n\/c|n\/kg|j\/kg|w\/m\^2|w\/m2|mega_j|mega_w|mega_pa|mega_hz|mega_v|mega_a|mega_n|mega_ohm|mega_bq|mega_gy|mega_sv|mega_t|mega_c|kwh|wh|kn|mn|kj|mj|gj|kw|mw|gw|kpa|mpa|hpa|pa|ghz|mhz|khz|hz|kv|mv|ma|µa|ua|mohm|kohm|ohm|mc|µc|uc|nc|pc|gbq|mbq|kbq|bq|mgy|gy|msv|µsv|usv|sv|gev|mev|kev|ev|mt|µt|ut|wb|ms|kr\/st|kr\/kg|kr\/hg|kr\/g|kr\/m|kr\/l|kr\/tim|kr\/h|kr\/min|kr\/mån|kr\/år|°c\/minut|°c\/min|c\/minut|c\/min|°c\/sekund|°c\/sek|c\/sekund|c\/sek|°c\/s|c\/s|°c\/timme|°c\/tim|c\/timme|c\/tim|°c\/h|c\/h|°f\/min|f\/min|°f\/sek|f\/sek|°f\/s|f\/s|°f\/tim|f\/tim|°f\/h|f\/h|grader\/minut|grader\/min|grader\/sekund|grader\/sek|grader\/s|grader\/timme|grader\/tim|grader\/h|°\/minut|°\/min|°\/sekund|°\/sek|°\/s|°\/timme|°\/tim|°\/h|grader\s+celsius|grader\s+fahrenheit|°c|°f|a\.e\.?|ae|areaenheter|v\.e\.?|ve|volymenheter|l\.e\.?|le|längdenheter|grader|grad|°|radianer|rad|%|procentenheter|procent|promille|j|w|n|v|a|c|t|s|h|k)$/;
 
 function canonicalizeUnit(unit: string): string {
   switch (unit) {
@@ -1442,22 +1563,31 @@ function canonicalizeUnit(unit: string): string {
         return 'µsv';
       case 'ut':
         return 'µt';
-      case 'grader':
-      case 'grad':
-        return '°';
-      case 'radianer':
-        return 'rad';
-      case 'procent':
-        return '%';
-      default:
-        return unit;
+        case 'n/m2':
+          return 'n/m^2';
+        case 'grader':
+        case 'grad':
+          return '°';
+        case 'radianer':
+          return 'rad';
+        case 'procent':
+          return '%';
+        default:
+          return unit;
+      }
     }
-  }
 
-function areUnitsCompatible(studentUnit: string, facitUnit: string): boolean {
-  if (!studentUnit || !facitUnit || studentUnit === facitUnit) {
-    return true;
-  }
+    function areUnitsCompatible(
+      studentUnit: string,
+      facitUnit: string,
+      requireUnit = false
+    ): boolean {
+      if (!facitUnit || studentUnit === facitUnit) {
+        return true;
+      }
+      if (!studentUnit) {
+        return !requireUnit;
+      }
 
   const degreeAliases: Record<string, string[]> = {
     '°c': ['°'],
@@ -1474,6 +1604,226 @@ function areUnitsCompatible(studentUnit: string, facitUnit: string): boolean {
     degreeAliases[facitUnit]?.includes(studentUnit) ||
     degreeAliases[studentUnit]?.includes(facitUnit)
   ) {
+    return true;
+  }
+
+  const studentConv = UNIT_CONVERSION_TABLE[studentUnit];
+  const facitConv = UNIT_CONVERSION_TABLE[facitUnit];
+  if (studentConv && facitConv && studentConv.dimension === facitConv.dimension) {
+    return true;
+  }
+
+  return false;
+}
+
+const UNIT_CONVERSION_TABLE: Record<
+  string,
+  { dimension: string; factorToBase: number }
+> = {
+  // Längd -> m
+  mm: { dimension: 'length', factorToBase: 1e-3 },
+  cm: { dimension: 'length', factorToBase: 1e-2 },
+  dm: { dimension: 'length', factorToBase: 1e-1 },
+  m: { dimension: 'length', factorToBase: 1 },
+  km: { dimension: 'length', factorToBase: 1e3 },
+  mil: { dimension: 'length', factorToBase: 1e4 },
+  // Area -> m^2
+  'mm^2': { dimension: 'area', factorToBase: 1e-6 },
+  'cm^2': { dimension: 'area', factorToBase: 1e-4 },
+  'dm^2': { dimension: 'area', factorToBase: 1e-2 },
+  'm^2': { dimension: 'area', factorToBase: 1 },
+  ar: { dimension: 'area', factorToBase: 1e2 },
+  ha: { dimension: 'area', factorToBase: 1e4 },
+  'km^2': { dimension: 'area', factorToBase: 1e6 },
+  // Volym -> m^3
+  'mm^3': { dimension: 'volume', factorToBase: 1e-9 },
+  'cm^3': { dimension: 'volume', factorToBase: 1e-6 },
+  ml: { dimension: 'volume', factorToBase: 1e-6 },
+  cl: { dimension: 'volume', factorToBase: 1e-5 },
+  dl: { dimension: 'volume', factorToBase: 1e-4 },
+  'dm^3': { dimension: 'volume', factorToBase: 1e-3 },
+  l: { dimension: 'volume', factorToBase: 1e-3 },
+  'm^3': { dimension: 'volume', factorToBase: 1 },
+  'km^3': { dimension: 'volume', factorToBase: 1e9 },
+  // Massa -> kg
+  mg: { dimension: 'mass', factorToBase: 1e-6 },
+  g: { dimension: 'mass', factorToBase: 1e-3 },
+  hg: { dimension: 'mass', factorToBase: 1e-1 },
+  kg: { dimension: 'mass', factorToBase: 1 },
+  ton: { dimension: 'mass', factorToBase: 1e3 },
+  // Tid -> s
+  ms: { dimension: 'time', factorToBase: 1e-3 },
+  s: { dimension: 'time', factorToBase: 1 },
+  sek: { dimension: 'time', factorToBase: 1 },
+  min: { dimension: 'time', factorToBase: 60 },
+  h: { dimension: 'time', factorToBase: 3600 },
+  tim: { dimension: 'time', factorToBase: 3600 },
+  dygn: { dimension: 'time', factorToBase: 86400 },
+  // Hastighet -> m/s
+  'm/s': { dimension: 'speed', factorToBase: 1 },
+  'm·s^-1': { dimension: 'speed', factorToBase: 1 },
+  'km/h': { dimension: 'speed', factorToBase: 1 / 3.6 },
+  // Acceleration -> m/s^2
+  'm/s^2': { dimension: 'acceleration', factorToBase: 1 },
+  'm·s^-2': { dimension: 'acceleration', factorToBase: 1 },
+  // Kraft -> N
+  mn: { dimension: 'force', factorToBase: 1e-3 },
+  n: { dimension: 'force', factorToBase: 1 },
+  'kg·m/s^2': { dimension: 'force', factorToBase: 1 },
+  kn: { dimension: 'force', factorToBase: 1e3 },
+  mega_n: { dimension: 'force', factorToBase: 1e6 },
+  // Energi / Arbete -> J
+  mj: { dimension: 'energy', factorToBase: 1e-3 },
+  j: { dimension: 'energy', factorToBase: 1 },
+  kj: { dimension: 'energy', factorToBase: 1e3 },
+  mega_j: { dimension: 'energy', factorToBase: 1e6 },
+  gj: { dimension: 'energy', factorToBase: 1e9 },
+  wh: { dimension: 'energy', factorToBase: 3.6e3 },
+  kwh: { dimension: 'energy', factorToBase: 3.6e6 },
+  ev: { dimension: 'energy', factorToBase: 1.602176634e-19 },
+  kev: { dimension: 'energy', factorToBase: 1.602176634e-16 },
+  mev: { dimension: 'energy', factorToBase: 1.602176634e-13 },
+  gev: { dimension: 'energy', factorToBase: 1.602176634e-10 },
+  // Effekt -> W
+  mw: { dimension: 'power', factorToBase: 1e-3 },
+  w: { dimension: 'power', factorToBase: 1 },
+  'j/s': { dimension: 'power', factorToBase: 1 },
+  kw: { dimension: 'power', factorToBase: 1e3 },
+  mega_w: { dimension: 'power', factorToBase: 1e6 },
+  gw: { dimension: 'power', factorToBase: 1e9 },
+  // Tryck -> Pa
+  pa: { dimension: 'pressure', factorToBase: 1 },
+  'n/m^2': { dimension: 'pressure', factorToBase: 1 },
+  hpa: { dimension: 'pressure', factorToBase: 1e2 },
+  kpa: { dimension: 'pressure', factorToBase: 1e3 },
+  mega_pa: { dimension: 'pressure', factorToBase: 1e6 },
+  // Frekvens -> Hz
+  hz: { dimension: 'frequency', factorToBase: 1 },
+  '1/s': { dimension: 'frequency', factorToBase: 1 },
+  's^-1': { dimension: 'frequency', factorToBase: 1 },
+  khz: { dimension: 'frequency', factorToBase: 1e3 },
+  mega_hz: { dimension: 'frequency', factorToBase: 1e6 },
+  ghz: { dimension: 'frequency', factorToBase: 1e9 },
+  // Elektrisk spänning -> V
+  mv: { dimension: 'voltage', factorToBase: 1e-3 },
+  v: { dimension: 'voltage', factorToBase: 1 },
+  kv: { dimension: 'voltage', factorToBase: 1e3 },
+  mega_v: { dimension: 'voltage', factorToBase: 1e6 },
+  // Elektrisk ström -> A
+  µa: { dimension: 'current', factorToBase: 1e-6 },
+  ma: { dimension: 'current', factorToBase: 1e-3 },
+  a: { dimension: 'current', factorToBase: 1 },
+  'c/s': { dimension: 'current', factorToBase: 1 },
+  // Resistans -> Ohm
+  ohm: { dimension: 'resistance', factorToBase: 1 },
+  'v/a': { dimension: 'resistance', factorToBase: 1 },
+  kohm: { dimension: 'resistance', factorToBase: 1e3 },
+  mega_ohm: { dimension: 'resistance', factorToBase: 1e6 },
+  // Elektrisk laddning -> C
+  pc: { dimension: 'charge', factorToBase: 1e-12 },
+  nc: { dimension: 'charge', factorToBase: 1e-9 },
+  µc: { dimension: 'charge', factorToBase: 1e-6 },
+  mc: { dimension: 'charge', factorToBase: 1e-3 },
+  c: { dimension: 'charge', factorToBase: 1 },
+  mega_c: { dimension: 'charge', factorToBase: 1e6 },
+  // Magnetisk flödestäthet -> T
+  µt: { dimension: 'magnetic_field', factorToBase: 1e-6 },
+  mt: { dimension: 'magnetic_field', factorToBase: 1e-3 },
+  t: { dimension: 'magnetic_field', factorToBase: 1 },
+  mega_t: { dimension: 'magnetic_field', factorToBase: 1e6 },
+  // Aktivitet & Stråldos -> Bq, Gy, Sv
+  bq: { dimension: 'activity', factorToBase: 1 },
+  kbq: { dimension: 'activity', factorToBase: 1e3 },
+  mega_bq: { dimension: 'activity', factorToBase: 1e6 },
+  gbq: { dimension: 'activity', factorToBase: 1e9 },
+  mgy: { dimension: 'absorbed_dose', factorToBase: 1e-3 },
+  gy: { dimension: 'absorbed_dose', factorToBase: 1 },
+  mega_gy: { dimension: 'absorbed_dose', factorToBase: 1e6 },
+  µsv: { dimension: 'equivalent_dose', factorToBase: 1e-6 },
+  msv: { dimension: 'equivalent_dose', factorToBase: 1e-3 },
+  sv: { dimension: 'equivalent_dose', factorToBase: 1 },
+  mega_sv: { dimension: 'equivalent_dose', factorToBase: 1e6 },
+  // Densitet -> kg/m^3
+  'kg/m^3': { dimension: 'density', factorToBase: 1 },
+  'g/cm^3': { dimension: 'density', factorToBase: 1e3 },
+  // Specifik värmekapacitet -> J/(kg·K)
+  'j/(kg·k)': { dimension: 'specific_heat', factorToBase: 1 },
+  'j/(kg·°c)': { dimension: 'specific_heat', factorToBase: 1 },
+  'j/kg·k': { dimension: 'specific_heat', factorToBase: 1 },
+  'j/kg·°c': { dimension: 'specific_heat', factorToBase: 1 },
+  // Vinkel -> grader
+  '°': { dimension: 'angle', factorToBase: 1 },
+  rad: { dimension: 'angle', factorToBase: 180 / Math.PI },
+  // Andel
+  '%': { dimension: 'ratio', factorToBase: 1e-2 },
+  promille: { dimension: 'ratio', factorToBase: 1e-3 },
+};
+
+function areQuantityValuesEquivalent(
+  studentCore: string,
+  facitCore: string,
+  requireUnit = false
+): boolean {
+  let studentWU = splitValueAndUnit(studentCore);
+  let facitWU = splitValueAndUnit(facitCore);
+
+  // Hantera temperatur där gradtecken (°) utelämnats framför C eller F
+  if (
+    (facitWU.unit === '°c' || facitWU.unit === '°f') &&
+    studentWU.unit === facitWU.unit[1]
+  ) {
+    studentWU = { value: studentWU.value, unit: facitWU.unit };
+  } else if (
+    (studentWU.unit === '°c' || studentWU.unit === '°f') &&
+    facitWU.unit === studentWU.unit[1]
+  ) {
+    facitWU = { value: facitWU.value, unit: studentWU.unit };
+  }
+
+  if (!areUnitsCompatible(studentWU.unit, facitWU.unit, requireUnit)) {
+    return false;
+  }
+
+  const studentVal = stripOuterParens(studentWU.value);
+  const facitVal = stripOuterParens(facitWU.value);
+
+  const studentConv = studentWU.unit
+    ? UNIT_CONVERSION_TABLE[studentWU.unit]
+    : undefined;
+  const facitConv = facitWU.unit
+    ? UNIT_CONVERSION_TABLE[facitWU.unit]
+    : undefined;
+
+  // Om båda sidor har enheter i samma storhetsgrupp med olika skala (t.ex. kJ vs J)
+  if (
+    studentConv &&
+    facitConv &&
+    studentConv.dimension === facitConv.dimension &&
+    studentConv.factorToBase !== facitConv.factorToBase
+  ) {
+    const studentValNum = tryEvalSimpleNumeric(studentVal);
+    const facitValNum = tryEvalSimpleNumeric(facitVal);
+    if (studentValNum !== null && facitValNum !== null) {
+      const studentInFacitUnit =
+        (studentValNum * studentConv.factorToBase) / facitConv.factorToBase;
+      const diff = Math.abs(studentInFacitUnit - facitValNum);
+      const tol = getNumericTolerance(facitVal, facitValNum);
+      return diff <= tol;
+    }
+    return false;
+  }
+
+  if (studentVal === facitVal) return true;
+
+  const studentValNum = tryEvalSimpleNumeric(studentVal);
+  const facitValNum = tryEvalSimpleNumeric(facitVal);
+  if (studentValNum !== null && facitValNum !== null) {
+    const diff = Math.abs(studentValNum - facitValNum);
+    const tol = getNumericTolerance(facitVal, facitValNum);
+    if (diff <= tol) return true;
+  }
+
+  if (areAlgebraicallyEquivalent(studentVal, facitVal)) {
     return true;
   }
 
@@ -1504,16 +1854,22 @@ function splitValueAndUnit(s: string): { value: string; unit: string } {
   if (match && match.index !== undefined && match.index > 0) {
     const valuePart = trimmed.slice(0, match.index).trim();
     const prevChar = valuePart[valuePart.length - 1];
+    const isSingleLetterUnit = match[0].length === 1 && /[a-z]/.test(match[0]);
     const unitStartsWithSymbol = /^[°%]/.test(match[0]);
     const prevIsEulerE =
       prevChar === 'e' &&
       (valuePart.length === 1 ||
         !/[a-zA-ZåäöÅÄÖ]/.test(valuePart[valuePart.length - 2]));
+    const validSingleLetterPrev =
+      /[0-9)]/.test(prevChar) || prevIsEulerE;
+
     if (
       prevChar &&
-      (unitStartsWithSymbol ||
-        prevIsEulerE ||
-        !/[a-zA-ZåäöÅÄÖ]/.test(prevChar))
+      (isSingleLetterUnit
+        ? validSingleLetterPrev
+        : unitStartsWithSymbol ||
+          prevIsEulerE ||
+          !/[a-zA-ZåäöÅÄÖ]/.test(prevChar))
     ) {
       return { value: valuePart, unit: canonicalizeUnit(match[0]) };
     }
@@ -1969,61 +2325,17 @@ function splitTopLevelItems(str: string): string[] {
 
 function areSingleMathItemsEquivalent(
   studentCoreItem: string,
-  facitCoreItem: string
+  facitCoreItem: string,
+  requireUnit = false
 ): boolean {
   if (studentCoreItem === facitCoreItem) return true;
 
-  let studentWU = splitValueAndUnit(studentCoreItem);
-  let facitWU = splitValueAndUnit(facitCoreItem);
-
-  if (
-    (facitWU.unit === '°c' || facitWU.unit === '°f') &&
-    !studentWU.unit &&
-    studentWU.value.endsWith(facitWU.unit[1]) &&
-    studentWU.value.length > 1 &&
-    /[0-9)]/.test(studentWU.value[studentWU.value.length - 2])
-  ) {
-    studentWU = {
-      value: studentWU.value.slice(0, -1).trim(),
-      unit: facitWU.unit,
-    };
-  } else if (
-    (studentWU.unit === '°c' || studentWU.unit === '°f') &&
-    !facitWU.unit &&
-    facitWU.value.endsWith(studentWU.unit[1]) &&
-    facitWU.value.length > 1 &&
-    /[0-9)]/.test(facitWU.value[facitWU.value.length - 2])
-  ) {
-    facitWU = {
-      value: facitWU.value.slice(0, -1).trim(),
-      unit: studentWU.unit,
-    };
-  }
-
-  if (!areUnitsCompatible(studentWU.unit, facitWU.unit)) {
-    return false;
-  }
-
-  const studentVal = stripOuterParens(studentWU.value);
-  const facitVal = stripOuterParens(facitWU.value);
-  if (studentVal === facitVal) return true;
-
-  const studentValNum = tryEvalSimpleNumeric(studentVal);
-  const facitValNum = tryEvalSimpleNumeric(facitVal);
-  if (studentValNum !== null && facitValNum !== null) {
-    const diff = Math.abs(studentValNum - facitValNum);
-    const tol = getNumericTolerance(facitVal, facitValNum);
-    if (diff <= tol) return true;
-  }
-
-  if (areAlgebraicallyEquivalent(studentVal, facitVal)) {
-    return true;
-  }
-
-  return false;
+  return areQuantityValuesEquivalent(
+    studentCoreItem,
+    facitCoreItem,
+    requireUnit
+  );
 }
-
-
 
 function parseNamedAssignments(
   raw: string
@@ -2345,11 +2657,22 @@ function checkMultiFactProseAnswer(
   return true;
 }
 
+export interface AnswerCheckOptions {
+  requireUnit?: boolean;
+}
+
+export interface AnswerDiagnosis {
+  isCorrect: boolean;
+  unitIssue?: 'missing' | 'wrong';
+}
+
 export function checkStudentAnswer(
   studentInput: string,
   shortAnswer?: string,
-  depth = 0
+  depth = 0,
+  options?: AnswerCheckOptions
 ): boolean {
+  const requireUnit = Boolean(options?.requireUnit);
   if (!shortAnswer || !shortAnswer.trim()) return false;
   const studentTrimmed = studentInput.trim();
   if (!studentTrimmed) return false;
@@ -2372,7 +2695,7 @@ export function checkStudentAnswer(
           );
           return (
             sItem !== undefined &&
-            areSingleMathItemsEquivalent(sItem.value, fItem.value)
+            areSingleMathItemsEquivalent(sItem.value, fItem.value, requireUnit)
           );
         })
       ) {
@@ -2391,7 +2714,7 @@ export function checkStudentAnswer(
       if (
         studentApproxParts.length >= 2 &&
         studentApproxParts.every((part) =>
-          checkStudentAnswer(part, expandedShortAnswer, depth + 1)
+          checkStudentAnswer(part, expandedShortAnswer, depth + 1, options)
         )
       ) {
         return true;
@@ -2412,7 +2735,7 @@ export function checkStudentAnswer(
         studentLabeledParts.every(
           (sp, idx) =>
             sp.label === preSplitParts[idx].label &&
-            checkStudentAnswer(sp.value, preSplitParts[idx].value, 1)
+            checkStudentAnswer(sp.value, preSplitParts[idx].value, 1, options)
         )
       ) {
         return true;
@@ -2428,7 +2751,7 @@ export function checkStudentAnswer(
         if (
           studentRawItems.length === preSplitParts.length &&
           studentRawItems.every((item, idx) =>
-            checkStudentAnswer(item, preSplitParts[idx].value, 1)
+            checkStudentAnswer(item, preSplitParts[idx].value, 1, options)
           )
         ) {
           return true;
@@ -2526,7 +2849,12 @@ export function checkStudentAnswer(
           studentLabeledParts.every(
             (sp, idx) =>
               sp.label === facitLabeledParts[idx].label &&
-              checkStudentAnswer(sp.value, facitLabeledParts[idx].value, 1)
+              checkStudentAnswer(
+                sp.value,
+                facitLabeledParts[idx].value,
+                1,
+                options
+              )
           )
         ) {
           return true;
@@ -2542,7 +2870,7 @@ export function checkStudentAnswer(
           if (
             studentRawItems.length === facitLabeledParts.length &&
             studentRawItems.every((item, idx) =>
-              checkStudentAnswer(item, facitLabeledParts[idx].value, 1)
+              checkStudentAnswer(item, facitLabeledParts[idx].value, 1, options)
             )
           ) {
             return true;
@@ -2582,51 +2910,8 @@ export function checkStudentAnswer(
       return true;
     }
 
-    let studentWU = splitValueAndUnit(studentCore);
-    let facitWU = splitValueAndUnit(facitCore);
-
-    if (
-      (facitWU.unit === '°c' || facitWU.unit === '°f') &&
-      !studentWU.unit &&
-      studentWU.value.endsWith(facitWU.unit[1]) &&
-      studentWU.value.length > 1 &&
-      /[0-9)]/.test(studentWU.value[studentWU.value.length - 2])
-    ) {
-      studentWU = {
-        value: studentWU.value.slice(0, -1).trim(),
-        unit: facitWU.unit,
-      };
-    } else if (
-      (studentWU.unit === '°c' || studentWU.unit === '°f') &&
-      !facitWU.unit &&
-      facitWU.value.endsWith(studentWU.unit[1]) &&
-      facitWU.value.length > 1 &&
-      /[0-9)]/.test(facitWU.value[facitWU.value.length - 2])
-    ) {
-      facitWU = {
-        value: facitWU.value.slice(0, -1).trim(),
-        unit: studentWU.unit,
-      };
-    }
-
-    const unitsCompatible = areUnitsCompatible(studentWU.unit, facitWU.unit);
-
-    if (unitsCompatible) {
-      const studentVal = stripOuterParens(studentWU.value);
-      const facitVal = stripOuterParens(facitWU.value);
-      if (studentVal === facitVal) return true;
-
-      const studentValNum = tryEvalSimpleNumeric(studentVal);
-      const facitValNum = tryEvalSimpleNumeric(facitVal);
-      if (studentValNum !== null && facitValNum !== null) {
-        const diff = Math.abs(studentValNum - facitValNum);
-        const tol = getNumericTolerance(facitVal, facitValNum);
-        if (diff <= tol) return true;
-      }
-
-      if (areAlgebraicallyEquivalent(studentVal, facitVal)) {
-        return true;
-      }
+    if (areQuantityValuesEquivalent(studentCore, facitCore, requireUnit)) {
+      return true;
     }
 
     if (areAlgebraicallyEquivalent(studentCore, facitCore)) {
@@ -2649,7 +2934,7 @@ export function checkStudentAnswer(
           );
           return (
             sItem !== undefined &&
-            areSingleMathItemsEquivalent(sItem.value, fItem.value)
+            areSingleMathItemsEquivalent(sItem.value, fItem.value, requireUnit)
           );
         })
       ) {
@@ -2665,7 +2950,8 @@ export function checkStudentAnswer(
       const allRootsMatched = studentSet.every((sItem) => {
         const matchIdx = facitSet.findIndex(
           (fItem, idx) =>
-            !used[idx] && areSingleMathItemsEquivalent(sItem, fItem)
+            !used[idx] &&
+            areSingleMathItemsEquivalent(sItem, fItem, requireUnit)
         );
         if (matchIdx === -1) return false;
         used[matchIdx] = true;
@@ -2690,6 +2976,156 @@ export function checkStudentAnswer(
   }
 
   return false;
+}
+
+function hasMatchingValueIgnoringUnit(
+  studentCore: string,
+  facitCore: string
+): 'missing' | 'wrong' | null {
+  const studentWU = splitValueAndUnit(studentCore);
+  const facitWU = splitValueAndUnit(facitCore);
+
+  if (!facitWU.unit) return null;
+
+  const studentVal = stripOuterParens(studentWU.value);
+  const facitVal = stripOuterParens(facitWU.value);
+  if (!studentVal || !facitVal) return null;
+
+  let valueMatches = studentVal === facitVal;
+
+  if (!valueMatches) {
+    const studentValNum = tryEvalSimpleNumeric(studentVal);
+    const facitValNum = tryEvalSimpleNumeric(facitVal);
+    if (studentValNum !== null && facitValNum !== null) {
+      const diff = Math.abs(studentValNum - facitValNum);
+      const tol = getNumericTolerance(facitVal, facitValNum);
+      valueMatches = diff <= tol;
+    }
+  }
+
+  if (!valueMatches) {
+    valueMatches = areAlgebraicallyEquivalent(studentVal, facitVal);
+  }
+
+  if (!valueMatches) return null;
+
+  return studentWU.unit ? 'wrong' : 'missing';
+}
+
+export function diagnoseStudentAnswer(
+  studentInput: string,
+  shortAnswer?: string,
+  options?: AnswerCheckOptions
+): AnswerDiagnosis {
+  if (checkStudentAnswer(studentInput, shortAnswer, 0, options)) {
+    return { isCorrect: true };
+  }
+
+  if (!shortAnswer || !shortAnswer.trim()) return { isCorrect: false };
+  const studentTrimmed = studentInput.trim();
+  if (!studentTrimmed) return { isCorrect: false };
+
+  const expandedShortAnswer = unwrapAlternativeParens(
+    shortAnswer.replace(/\\(?:text|mathrm|mbox)\{([^}]*)\}/g, ' $1 ')
+  );
+
+  // 1. Kontrollera deluppgifter (t.ex. "a: 25, b: 400")
+  const preSplitParts = extractLabeledSubParts(expandedShortAnswer);
+  if (
+    preSplitParts &&
+    new Set(preSplitParts.map((p) => p.label)).size === preSplitParts.length
+  ) {
+    const studentLabeledParts = extractLabeledSubParts(studentTrimmed);
+    const studentValues =
+      studentLabeledParts &&
+      studentLabeledParts.length === preSplitParts.length &&
+      studentLabeledParts.every((sp, i) => sp.label === preSplitParts[i].label)
+        ? studentLabeledParts.map((sp) => sp.value)
+        : !studentLabeledParts
+          ? splitTopLevelItems(
+              normalizeArrowsAndSymbols(studentTrimmed).replace(
+                /(\d),(\d)/g,
+                '$1.$2'
+              )
+            )
+          : null;
+
+    if (studentValues && studentValues.length === preSplitParts.length) {
+      let foundIssue: 'missing' | 'wrong' | undefined;
+      const allPartsOkOrUnitIssue = studentValues.every((val, idx) => {
+        const subDiag = diagnoseStudentAnswer(
+          val,
+          preSplitParts[idx].value,
+          options
+        );
+        if (subDiag.isCorrect) return true;
+        if (subDiag.unitIssue) {
+          foundIssue =
+            foundIssue === 'wrong' || subDiag.unitIssue === 'wrong'
+              ? 'wrong'
+              : 'missing';
+          return true;
+        }
+        return false;
+      });
+      if (allPartsOkOrUnitIssue && foundIssue) {
+        return { isCorrect: false, unitIssue: foundIssue };
+      }
+    }
+  }
+
+  // 2. Kontrollera enskilda svar och namngivna tilldelningar (t.ex. "v = 25")
+  const candidates = expandedShortAnswer
+    .split(/\s+(?:eller|alt\.?)\s+/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  for (const candidate of candidates) {
+    const facitAssignments = parseNamedAssignments(candidate);
+    if (facitAssignments) {
+      const studentAssignments = parseNamedAssignments(studentTrimmed);
+      if (
+        studentAssignments &&
+        studentAssignments.length === facitAssignments.length
+      ) {
+        let foundIssue: 'missing' | 'wrong' | undefined;
+        const allOk = facitAssignments.every((fItem) => {
+          const sItem = studentAssignments.find(
+            (s) => s.varName === fItem.varName
+          );
+          if (!sItem) return false;
+          if (
+            areSingleMathItemsEquivalent(
+              sItem.value,
+              fItem.value,
+              Boolean(options?.requireUnit)
+            )
+          ) {
+            return true;
+          }
+          const issue = hasMatchingValueIgnoringUnit(sItem.value, fItem.value);
+          if (issue) {
+            foundIssue =
+              foundIssue === 'wrong' || issue === 'wrong' ? 'wrong' : 'missing';
+            return true;
+          }
+          return false;
+        });
+        if (allOk && foundIssue) {
+          return { isCorrect: false, unitIssue: foundIssue };
+        }
+      }
+    }
+
+    const studentCore = normalizeMathCore(studentTrimmed);
+    const facitCore = normalizeMathCore(candidate);
+    const issue = hasMatchingValueIgnoringUnit(studentCore, facitCore);
+    if (issue) {
+      return { isCorrect: false, unitIssue: issue };
+    }
+  }
+
+  return { isCorrect: false };
 }
 // ============================================================================
 // KRYSSRUTEUPPGIFTER: TOLKNING, RENDERING & RÄTTNING
@@ -5441,6 +5877,9 @@ export default function TaskCard({
   const [checkStatus, setCheckStatus] = useState<'idle' | 'correct' | 'wrong'>(
     isSolved ? 'correct' : 'idle'
   );
+  const [unitFeedback, setUnitFeedback] = useState<'missing' | 'wrong' | null>(
+    null
+  );
   const [copiedId, setCopiedId] = useState(false);
 
   const [showScratchpad, setShowScratchpad] = useState(false);
@@ -5797,6 +6236,7 @@ export default function TaskCard({
       studentAnswer.slice(0, start) + inserted + studentAnswer.slice(end);
     setStudentAnswer(next);
     if (checkStatus !== 'idle') setCheckStatus('idle');
+    if (unitFeedback) setUnitFeedback(null);
 
     setTimeout(() => {
       el.focus();
@@ -5809,14 +6249,22 @@ export default function TaskCard({
     if (e) e.preventDefault();
     if (!studentAnswer.trim()) return;
 
-    const ok = checkStudentAnswer(
+    const isPhysicsCourse = /fysik/i.test(safeCourse);
+    const diagnosis = diagnoseStudentAnswer(
       studentAnswer,
-      task.shortAnswer || task.solution
+      task.shortAnswer || task.solution,
+      { requireUnit: isPhysicsCourse }
     );
-    if (ok) {
+
+    if (diagnosis.isCorrect) {
+      setUnitFeedback(null);
       setCheckStatus('correct');
       onSolved?.(task.id);
+    } else if (diagnosis.unitIssue) {
+      setUnitFeedback(diagnosis.unitIssue);
+      setCheckStatus('wrong');
     } else {
+      setUnitFeedback(null);
       setCheckStatus('wrong');
       onWrongAttempt?.(task.id);
     }
@@ -5893,6 +6341,7 @@ export default function TaskCard({
   const handleUseCalcValueAsAnswer = (val: string) => {
     setStudentAnswer(val);
     if (checkStatus !== 'idle') setCheckStatus('idle');
+    if (unitFeedback) setUnitFeedback(null);
     answerInputRef.current?.focus();
   };
 
@@ -6611,6 +7060,7 @@ export default function TaskCard({
                     onChange={(e) => {
                       setStudentAnswer(e.target.value);
                       if (checkStatus !== 'idle') setCheckStatus('idle');
+                      if (unitFeedback) setUnitFeedback(null);
                     }}
                     placeholder="Skriv ditt svar här..."
                     className="min-w-[220px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-2xs transition focus:border-indigo-500 focus:outline-none focus:ring-3 focus:ring-indigo-500/20"
@@ -6685,7 +7135,22 @@ export default function TaskCard({
                   </div>
                 )}
 
-                {checkStatus === 'wrong' && (
+                {checkStatus === 'wrong' && unitFeedback && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                      </span>
+                      <span>
+                        {unitFeedback === 'missing'
+                          ? 'Rätt talvärde, men du glömde ange enhet. Lägg till enhet och tryck på Rätta igen.'
+                          : 'Rätt talvärde, men kontrollera enheten. Ändra enheten och tryck på Rätta igen.'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {checkStatus === 'wrong' && !unitFeedback && (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900">
                     <div className="flex items-center gap-2">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400 text-rose-600">
