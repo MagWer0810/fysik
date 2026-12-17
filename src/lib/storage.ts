@@ -2,16 +2,18 @@ import type { MathTask } from '../types';
 import {
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
+  APP_SUBJECT,
   fetchSharedTasks,
   insertSharedTasks,
   deleteSharedTask,
   type TeacherAuthInfo,
+  type TeacherSubject,
 } from './supabase';
 import { normalizeTask } from './taskParser';
 
 const CACHE_KEY = 'fy_shared_tasks_cache_v1';
 const CACHE_META_KEY = 'fy_shared_tasks_meta_v1';
-const STUDENT_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 timmar
+const STUDENT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 dagar
 const SIGNATURE_CHECK_COOLDOWN_MS = 5 * 60 * 1000; // 5 minuter mellan kontroller
 const LEGACY_LOCAL_KEY = 'np_ma_custom_tasks_v1';
 const PIN_SESSION_KEY = 'np_ma_teacher_pin_v1';
@@ -200,10 +202,20 @@ export function getStoredTeacherAuthInfo(): TeacherAuthInfo | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<TeacherAuthInfo>;
     if (!parsed || typeof parsed !== 'object') return null;
+    const role = parsed.role === 'admin' ? 'admin' : 'teacher';
+    const subject: TeacherSubject | undefined =
+      role === 'admin' || parsed.subject === 'all'
+        ? 'all'
+        : parsed.subject === 'ma'
+          ? 'ma'
+          : parsed.subject === 'fy'
+            ? 'fy'
+            : undefined;
     return {
       id: String(parsed.id || ''),
       teacherName: String(parsed.teacherName || 'Lärare'),
-      role: parsed.role === 'admin' ? 'admin' : 'teacher',
+      role,
+      ...(subject ? { subject } : {}),
     };
   } catch {
     return null;
@@ -249,13 +261,29 @@ interface CacheMeta {
   latestId: string;
 }
 
+function savePublicCacheMeta(tasks: MathTask[]): void {
+  const now = Date.now();
+  const publicTasks = tasks.filter((t) => !t.isExamOnly);
+  const meta: CacheMeta = {
+    syncedAt: now,
+    checkedAt: now,
+    totalCount: publicTasks.length,
+    latestId: publicTasks[0]?.id || '',
+  };
+  try {
+    localStorage.setItem(CACHE_META_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignorera lagringsfel
+  }
+}
+
 async function fetchPublicBankSignature(): Promise<{
   totalCount: number;
   latestId: string;
 } | null> {
   try {
     const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/tasks?select=id&or=(is_exam_only.eq.false,is_exam_only.is.null)&order=created_at.desc&limit=1`,
+      `${SUPABASE_URL}/rest/v1/tasks?select=id&subject=eq.${APP_SUBJECT}&or=(is_exam_only.eq.false,is_exam_only.is.null)&order=created_at.desc,id.desc&limit=1`,
       {
         method: 'GET',
         headers: {
@@ -336,22 +364,7 @@ export async function syncTasksFromCloud(
       normalizeTask
     );
     await setCachedTasksAsync(cloudTasks);
-
-    if (!activePin) {
-      const now = Date.now();
-      const publicTasks = cloudTasks.filter((t) => !t.isExamOnly);
-      const meta: CacheMeta = {
-        syncedAt: now,
-        checkedAt: now,
-        totalCount: publicTasks.length,
-        latestId: publicTasks[0]?.id || '',
-      };
-      try {
-        localStorage.setItem(CACHE_META_KEY, JSON.stringify(meta));
-      } catch {
-        // Ignorera lagringsfel
-      }
-    }
+    savePublicCacheMeta(cloudTasks);
 
     return { tasks: cloudTasks, online: true };
   } catch (err) {
@@ -370,6 +383,7 @@ export async function saveTasksToCloud(
   await insertSharedTasks(newTasks.map(normalizeTask), teacherPin);
   const updated = (await fetchSharedTasks(teacherPin)).map(normalizeTask);
   await setCachedTasksAsync(updated);
+  savePublicCacheMeta(updated);
   return updated;
 }
 
@@ -380,5 +394,6 @@ export async function removeTaskFromCloud(
   await deleteSharedTask(id, teacherPin);
   const updated = (await fetchSharedTasks(teacherPin)).map(normalizeTask);
   await setCachedTasksAsync(updated);
+  savePublicCacheMeta(updated);
   return updated;
 }

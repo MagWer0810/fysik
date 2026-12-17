@@ -94,6 +94,7 @@ import {
   type TeacherAuthInfo,
   type TeacherCodeRecord,
   type TeacherLoginLog,
+  type TeacherSubject,
   type SiteVisitStats,
   type TaskReport,
   type PublishedExamSet,
@@ -429,6 +430,8 @@ export default function BankView({
     useState<boolean>(false);
   const [newTeacherName, setNewTeacherName] = useState<string>('');
   const [newTeacherCode, setNewTeacherCode] = useState<string>('');
+  const [newTeacherSubject, setNewTeacherSubject] =
+    useState<TeacherSubject>('fy');
   const [creatingTeacherCode, setCreatingTeacherCode] =
     useState<boolean>(false);
   const [deletingTeacherCodeId, setDeletingTeacherCodeId] = useState<
@@ -1902,14 +1905,22 @@ export default function BankView({
           teacherName: newTeacherName,
           code: newTeacherCode,
           role: 'teacher',
+          subject: newTeacherSubject,
         },
         teacherPin
       );
       setTeacherCodes((prev) => [...prev, created]);
       setNewTeacherName('');
       setNewTeacherCode('');
+      setNewTeacherSubject('fy');
+      const subjectLabel =
+        created.subject === 'all'
+          ? 'Fysik & Matte'
+          : created.subject === 'fy'
+            ? 'Fysik'
+            : 'Matte';
       setStatusMsg(
-        `Skapade personlig lärarkod (${created.code}) för ${created.teacherName}.`
+        `Skapade personlig lärarkod (${created.code}) för ${created.teacherName} (${subjectLabel}).`
       );
     } catch (err) {
       setErrorMsg(
@@ -2537,6 +2548,18 @@ export default function BankView({
                   Slumpa
                 </button>
               </div>
+              <select
+                value={newTeacherSubject}
+                onChange={(e) =>
+                  setNewTeacherSubject(e.target.value as TeacherSubject)
+                }
+                aria-label="Ämne för lärarkoden"
+                className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              >
+                <option value="fy">Fysik</option>
+                <option value="ma">Matte</option>
+                <option value="all">Båda (Fysik & Matte)</option>
+              </select>
               <button
                 type="submit"
                 disabled={
@@ -2568,6 +2591,21 @@ export default function BankView({
                       }`}
                     >
                       {tc.role === 'admin' ? 'Admin' : 'Lärare'}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        tc.subject === 'all'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : tc.subject === 'fy'
+                            ? 'bg-sky-100 text-sky-800'
+                            : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {tc.subject === 'all'
+                        ? 'Fysik & Matte'
+                        : tc.subject === 'fy'
+                          ? 'Fysik'
+                          : 'Matte'}
                     </span>
                     <span className="rounded bg-slate-100 px-2 py-0.5 font-mono font-bold text-slate-800">
                       {tc.code}
