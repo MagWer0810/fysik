@@ -19,7 +19,11 @@ import {
   type MathTask,
 } from './types';
 import { getCachedTasks, syncTasksFromCloud } from './lib/storage';
-import { recordSiteVisit, verifyTermCode } from './lib/supabase';
+import {
+  recordSiteVisit,
+  TermCodeInvalidError,
+  verifyTermCode,
+} from './lib/supabase';
 import {
   getAllTaskProgress,
   linkExistingStudyCode,
@@ -53,17 +57,23 @@ const COURSE_STORAGE_KEY = 'np_fy_selected_course_v1';
 const TERM_ACCESS_STORAGE_KEY = 'fy_term_access_v1';
 const TERM_ACCESS_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 dagar
 
-function hasSavedTermAccess(): boolean {
+function getSavedTermAccessCode(): string | null {
   try {
     const raw = localStorage.getItem(TERM_ACCESS_STORAGE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as { verifiedAt?: number };
-    return (
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      code?: string;
+      verifiedAt?: number;
+    };
+    const isFresh =
       typeof parsed.verifiedAt === 'number' &&
-      Date.now() - parsed.verifiedAt < TERM_ACCESS_TTL_MS
-    );
+      Date.now() - parsed.verifiedAt < TERM_ACCESS_TTL_MS;
+    if (!isFresh || typeof parsed.code !== 'string' || !parsed.code.trim()) {
+      return null;
+    }
+    return parsed.code.trim();
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -72,10 +82,18 @@ function saveTermAccess(code: string): void {
     localStorage.setItem(
       TERM_ACCESS_STORAGE_KEY,
       JSON.stringify({
-        code: code.trim().toUpperCase(),
+        code: code.trim(),
         verifiedAt: Date.now(),
       })
     );
+  } catch {
+    // Ignorera lagringsfel
+  }
+}
+
+function clearTermAccess(): void {
+  try {
+    localStorage.removeItem(TERM_ACCESS_STORAGE_KEY);
   } catch {
     // Ignorera lagringsfel
   }
@@ -228,9 +246,12 @@ export default function App() {
   const [activeSet, setActiveSet] = useState<SharedTaskSet | null>(
     getInitialTaskSet
   );
-  const [hasTermAccess, setHasTermAccess] = useState<boolean>(() =>
-    hasSavedTermAccess()
+  const [hasTermAccess, setHasTermAccess] = useState<boolean>(false);
+  const [checkingSavedTermCode, setCheckingSavedTermCode] = useState<boolean>(
+    () => Boolean(getSavedTermAccessCode())
   );
+  const [savedCodeNetworkError, setSavedCodeNetworkError] = useState(false);
+  const [termCheckAttempt, setTermCheckAttempt] = useState(0);
   const [termCodeInput, setTermCodeInput] = useState('');
   const [termCodeError, setTermCodeError] = useState('');
   const [verifyingTermCode, setVerifyingTermCode] = useState(false);
@@ -241,6 +262,60 @@ export default function App() {
       new URLSearchParams(window.location.search).get('solData')
   );
   const isAppUnlocked = hasTermAccess || bypassTermGate;
+
+  // Kontrollera alltid att en sparad terminskod fortfarande gäller i Supabase
+  useEffect(() => {
+    if (bypassTermGate) {
+      setCheckingSavedTermCode(false);
+      return;
+    }
+
+    const savedCode = getSavedTermAccessCode();
+    if (!savedCode) {
+      setCheckingSavedTermCode(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingSavedTermCode(true);
+    setSavedCodeNetworkError(false);
+
+    verifyTermCode(savedCode)
+      .then(() => {
+        if (!cancelled) {
+          setHasTermAccess(true);
+          setTermCodeError('');
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          if (err instanceof TermCodeInvalidError) {
+            clearTermAccess();
+            setHasTermAccess(false);
+            setTermCodeError(
+              'Den sparade terminskoden gäller inte längre. Ange den nya koden från din lärare.'
+            );
+          } else {
+            setHasTermAccess(false);
+            setSavedCodeNetworkError(true);
+            setTermCodeError(
+              err instanceof Error
+                ? `${err.message} Din sparade kod finns kvar – försök igen när nätet är tillbaka.`
+                : 'Tillfälligt anslutningsfel. Din sparade kod finns kvar – försök igen om en stund.'
+            );
+          }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingSavedTermCode(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bypassTermGate, termCheckAttempt]);
 
   useEffect(() => {
     const syncProgress = () => setProgressMap(getAllTaskProgress());
@@ -343,6 +418,7 @@ export default function App() {
 
     setVerifyingTermCode(true);
     setTermCodeError('');
+    setSavedCodeNetworkError(false);
     try {
       await verifyTermCode(termCodeInput);
       saveTermAccess(termCodeInput);
@@ -478,6 +554,21 @@ export default function App() {
   };
 
   if (!isAppUnlocked) {
+    if (checkingSavedTermCode) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 text-slate-900">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-md sm:p-8">
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 font-bold text-white shadow-sm">
+              Fy
+            </div>
+            <p className="text-sm font-semibold text-slate-700">
+              Kontrollerar åtkomst...
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 text-slate-900">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-md sm:p-8">
@@ -525,9 +616,25 @@ export default function App() {
             </div>
 
             {termCodeError && (
-              <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">
+              <p
+                className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  savedCodeNetworkError
+                    ? 'border-amber-200 bg-amber-50 text-amber-900'
+                    : 'border-rose-200 bg-rose-50 text-rose-800'
+                }`}
+              >
                 {termCodeError}
               </p>
+            )}
+
+            {savedCodeNetworkError && (
+              <button
+                type="button"
+                onClick={() => setTermCheckAttempt((n) => n + 1)}
+                className="w-full rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-800 transition hover:bg-indigo-100"
+              >
+                Försök igen med sparad kod
+              </button>
             )}
 
             <button
