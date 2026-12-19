@@ -53,7 +53,9 @@ export function detectCourse(
   if (mathMatch) {
     const code = mathMatch[1].toLowerCase();
     return (
-      resolveCourseByIdOrTitle(new RegExp(`(?:matematik|ma).*${code}\\b`, 'i')) ??
+      resolveCourseByIdOrTitle(
+        new RegExp(`(?:matematik|ma).*${code}\\b`, 'i')
+      ) ??
       resolveCourseByIdOrTitle(new RegExp(`${code}\\b`, 'i')) ??
       fallback
     );
@@ -70,13 +72,25 @@ export function detectCourse(
 }
 
 function detectPart(raw: string): ExamPart {
-  if (/\bdelprov\s*a\b|\bdel\s*a\b|\bdelprov\s*1\b/i.test(raw)) return 'Delprov A';
-  if (/\bdelprov\s*[bcd2]\b|\bdel\s*[bcd2]\b/i.test(raw)) return 'Delprov B';
-
-  if (/(?:digitala\s*verktyg|miniräknare|hjälpmedel)\s*:\s*ja/i.test(raw)) {
+  if (/\bdelprov\s*a\b|\bdel\s*a\b|\bdelprov\s*1\b/i.test(raw)) {
+    return 'Delprov A';
+  }
+  if (/\bdelprov\s*[bcd2]\b|\bdel\s*[bcd2]\b/i.test(raw)) {
     return 'Delprov B';
   }
-  if (/(?:digitala\s*verktyg|miniräknare|hjälpmedel)\s*:\s*nej/i.test(raw)) {
+
+  if (
+    /(?:digitala\s*verktyg|miniräknare|hjälpmedel)\s*:\s*(?:ja|digitala\s*verktyg\s*tillåtna|tillåtna|miniräknare\s*tillåten)/i.test(
+      raw
+    )
+  ) {
+    return 'Delprov B';
+  }
+  if (
+    /(?:digitala\s*verktyg|miniräknare|hjälpmedel)\s*:\s*(?:nej|inga\s*digitala\s*verktyg|ej\s*tillåtna|ej\s*miniräknare)/i.test(
+      raw
+    )
+  ) {
     return 'Delprov A';
   }
 
@@ -122,7 +136,11 @@ function detectTopic(
     const t = matchCatalogTopic(course, ['svängningar', 'vågor']);
     if (t) return t;
   }
-  if (/elektromagnetism|magnet|flöde|induktion|faraday|lenz|transformator|växelström/i.test(raw)) {
+  if (
+    /elektromagnetism|magnet|flöde|induktion|faraday|lenz|transformator|växelström/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['elektromagnetism']);
     if (t) return t;
   }
@@ -130,25 +148,45 @@ function detectTopic(
     const t = matchCatalogTopic(course, ['ljus', 'optik']);
     if (t) return t;
   }
-  if (/kvant|foton|fotoelektrisk|utträdesarbete|atom|spektr|de\s*broglie|relativitet/i.test(raw)) {
+  if (
+    /kvant|foton|fotoelektrisk|utträdesarbete|atom|spektr|de\s*broglie|relativitet/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['kvant', 'atomfysik']);
     if (t) return t;
   }
 
   // Fysik nivå 1b-områden
-  if (/klimat|växthus|strålningsbalans|vetenskaplig|mätosäkerhet|prefix/i.test(raw)) {
+  if (
+    /klimat|växthus|strålningsbalans|vetenskaplig|mätosäkerhet|prefix/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['klimat', 'vetenskaplig']);
     if (t) return t;
   }
-  if (/kärnfysik|radioaktiv|sönderfall|halveringstid|aktivitet|strålning|becquerel|gray|sievert|massdefekt/i.test(raw)) {
+  if (
+    /kärnfysik|radioaktiv|sönderfall|halveringstid|aktivitet|strålning|becquerel|gray|sievert|massdefekt/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['kärnfysik', 'strålning']);
     if (t) return t;
   }
-  if (/ellära|likström|ström|spänning|resistans|ohm|krets|coulomb|laddning|polspänning/i.test(raw)) {
+  if (
+    /ellära|likström|ström|spänning|resistans|ohm|krets|coulomb|laddning|polspänning/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['ellära', 'likströmskretsar']);
     if (t) return t;
   }
-  if (/termodynamik|värme|temperatur|kelvin|smält|ångbildning|gaslag|entalpi/i.test(raw)) {
+  if (
+    /termodynamik|värme|temperatur|kelvin|smält|ångbildning|gaslag|entalpi/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['termodynamik']);
     if (t) return t;
   }
@@ -156,11 +194,19 @@ function detectTopic(
     const t = matchCatalogTopic(course, ['energi', 'arbete']);
     if (t) return t;
   }
-  if (/tryck|arkimedes|lyftkraft|hydrostatisk|pascal|barometer|manometer|densitet/i.test(raw)) {
+  if (
+    /tryck|arkimedes|lyftkraft|hydrostatisk|pascal|barometer|manometer|densitet/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['tryck', 'arkimedes']);
     if (t) return t;
   }
-  if (/rörelse|kraft|newton|friktion|acceleration|hastighet|rörelsemängd|impuls/i.test(raw)) {
+  if (
+    /rörelse|kraft|newton|friktion|acceleration|hastighet|rörelsemängd|impuls/i.test(
+      raw
+    )
+  ) {
     const t = matchCatalogTopic(course, ['rörelse', 'krafter']);
     if (t) return t;
   }
@@ -210,7 +256,10 @@ function detectTopic(
   return courseDef?.topics[0]?.title ?? 'Rörelse och krafter';
 }
 
-function hasExplicitTopic(raw: string, course: CourseName = DEFAULT_COURSE): boolean {
+function hasExplicitTopic(
+  raw: string,
+  course: CourseName = DEFAULT_COURSE
+): boolean {
   const courseDef = COURSE_CATALOG.find((c) => c.id === course);
   if (courseDef) {
     const lower = raw.toLowerCase();
@@ -238,9 +287,20 @@ function detectCategory(raw: string): TaskCategory {
   return 'Standard';
 }
 
+function sumRegexCaptures(text: string, regex: RegExp): number {
+  let total = 0;
+  for (const m of text.matchAll(regex)) {
+    total += Number(m[1]);
+  }
+  return total;
+}
+
 function tryParseExplicitPoints(
   raw: string
 ): { e: number; c: number; a: number } | null {
+  if (!raw) return null;
+
+  // 1. Snedstrecksformat: 1/2/0
   const slashMatch = raw.match(/(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)/);
   if (slashMatch) {
     return {
@@ -250,17 +310,119 @@ function tryParseExplicitPoints(
     };
   }
 
-  const eMatch = raw.match(/\bE\s*[:=]?\s*(\d+)/i);
-  const cMatch = raw.match(/\bC\s*[:=]?\s*(\d+)/i);
-  const aMatch = raw.match(/\bA\s*[:=]?\s*(\d+)/i);
-  if (eMatch || cMatch || aMatch) {
+  // Ta bort kurskoder som "Fysik nivå 1b", "Fysik 2", "1c" så de aldrig tolkas som poäng
+  const cleaned = raw
+    .replace(
+      /\b(?:matematik|matte|ma|fysik|fys)\s*(?:[–-]\s*)?(?:fortsättning\s*)?(?:nivå\s*)?[1-5][a-c]?\b/gi,
+      ''
+    )
+    .replace(/\bnivå\s*[1-5][a-c]?\b/gi, '')
+    .replace(/\b[1-5][bc]\b/g, '');
+
+  // 2. Explicit kolon/likhetstecken: "E: 2, C: 1, A: 0"
+  const eCol = cleaned.match(/\bE\s*[:=]\s*(\d+)/i);
+  const cCol = cleaned.match(/\bC\s*[:=]\s*(\d+)/i);
+  const aCol = cleaned.match(/\bA\s*[:=]\s*(\d+)/i);
+  if (eCol || cCol || aCol) {
     return {
-      e: eMatch ? Number(eMatch[1]) : 0,
-      c: cMatch ? Number(cMatch[1]) : 0,
-      a: aMatch ? Number(aMatch[1]) : 0,
+      e: eCol ? Number(eCol[1]) : 0,
+      c: cCol ? Number(cCol[1]) : 0,
+      a: aCol ? Number(aCol[1]) : 0,
     };
   }
 
+  // Jämför om texten använder "E 1 · C 2" (bokstav först) eller "1 E, 2 C" (siffra först)
+  const lbdE = cleaned.match(/(?:^|[\s(,;·•/])E\s+(\d+)(?=$|[\s),;·•/])/i);
+  const lbdC = cleaned.match(/(?:^|[\s(,;·•/])C\s+(\d+)(?=$|[\s),;·•/])/i);
+  const lbdA = cleaned.match(/(?:^|[\s(,;·•/])A\s+(\d+)(?=$|[\s),;·•/])/i);
+
+  const dblE = sumRegexCaptures(
+    cleaned,
+    /(?:^|[\s(,;+·•/])(\d+)\s*E(?=[^A-Za-zåäöÅÄÖ]|$)/g
+  );
+  const dblC = sumRegexCaptures(
+    cleaned,
+    /(?:^|[\s(,;+·•/])(\d+)\s*C(?=[^A-Za-zåäöÅÄÖ]|$)/g
+  );
+  const dblA = sumRegexCaptures(
+    cleaned,
+    /(?:^|[\s(,;+·•/])(\d+)\s*A(?=[^A-Za-zåäöÅÄÖ]|$)/g
+  );
+
+  const firstLbd = cleaned.match(
+    /(?:^|[\s(,;·•/])[ECA]\s+\d+(?=$|[\s),;·•/])/i
+  );
+  const firstDbl = cleaned.match(
+    /(?:^|[\s(,;+·•/])\d+\s*[ECA](?=[^A-Za-zåäöÅÄÖ]|$)/
+  );
+
+  if (
+    firstLbd &&
+    (!firstDbl || (firstLbd.index ?? 0) < (firstDbl.index ?? 0))
+  ) {
+    return {
+      e: lbdE ? Number(lbdE[1]) : 0,
+      c: lbdC ? Number(lbdC[1]) : 0,
+      a: lbdA ? Number(lbdA[1]) : 0,
+    };
+  }
+
+  if (dblE + dblC + dblA > 0) {
+    return { e: dblE, c: dblC, a: dblA };
+  }
+
+  if (lbdE || lbdC || lbdA) {
+    return {
+      e: lbdE ? Number(lbdE[1]) : 0,
+      c: lbdC ? Number(lbdC[1]) : 0,
+      a: lbdA ? Number(lbdA[1]) : 0,
+    };
+  }
+
+  return null;
+}
+
+function tryParseHeaderPoints(
+  headerLine: string
+): { e: number; c: number; a: number } | null {
+  if (!headerLine) return null;
+
+  // Kolla först parenteser i rubriken, t.ex. "Nivå C (1 E, 1 C)" eller "(1 E, 1 C, 1 A)"
+  for (const m of headerLine.matchAll(/\(([^)]+)\)/g)) {
+    const pts = tryParseExplicitPoints(m[1]);
+    if (pts && pts.e + pts.c + pts.a > 0) return pts;
+  }
+
+  // Annars kolla |-separerade segment bakifrån (hoppa över "### Uppgift N")
+  const parts = headerLine.split('|');
+  for (let i = parts.length - 1; i >= 1; i--) {
+    const pts = tryParseExplicitPoints(parts[i]);
+    if (pts && pts.e + pts.c + pts.a > 0) return pts;
+  }
+
+  return null;
+}
+
+function tryParseGradingPoints(
+  grading: string
+): { e: number; c: number; a: number } | null {
+  if (!grading) return null;
+
+  const sumForLevel = (letter: 'E' | 'C' | 'A'): number =>
+    sumRegexCaptures(
+      grading,
+      new RegExp(
+        `\\+\\s*(\\d+)\\s*(?:\\\\text\\{\\s*|\\\\[,;:~]\\s*|\\$\\s*)?${letter}(?:_|\\}|[^A-Za-zåäöÅÄÖ]|$)`,
+        'g'
+      )
+    );
+
+  const e = sumForLevel('E');
+  const c = sumForLevel('C');
+  const a = sumForLevel('A');
+  if (e + c + a > 0) {
+    return { e, c, a };
+  }
   return null;
 }
 
@@ -272,7 +434,7 @@ function extractInlineSlashPoints(text: string): {
 
   const mathBlocks: string[] = [];
   const masked = text.replace(
-    /(^[ \t]*```(?:figur(?:e)?|json)?[ \t]*\r?\n[\s\S]*?"type"\s*:\s*"(?:graph|triangle|unit-circle)"[\s\S]*?```[ \t]*$|^[ \t]*```figur(?:e)?[ \t]*\r?\n[\s\S]*?```[ \t]*$|\$\$[\s\S]*?\$\$|\$[^$\n]+?\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/gim,
+    /(^[ \t]*```(?:figur(?:e)?|json)?[ \t]*\r?\n[\s\S]*?"type"\s*:\s*"(?:graph|triangle|unit-circle)"[\s\S]*?```[ \t]*$|^[ \t]*```figur(?:e)?[ \t]*\r?\n[\s\S]*?```[ \t]*$\vert{}\$\$[\s\S]*?\$\$\vert{}\$[^$\n]+?\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/gim,
     (match) => {
       const token = `__MATH_PROTECT_${mathBlocks.length}__`;
       mathBlocks.push(match);
@@ -281,7 +443,7 @@ function extractInlineSlashPoints(text: string): {
   );
 
   const inlinePtsRegex =
-    /(?:[ \t]*)(?:\*{1,2}|_)?\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*(?:p|poäng))?\s*\)(?:\*{1,2}|_)?(?=[ \t]*$)/gim;
+    /(?:[ \t]*)(?:\*{1,2}|_)?\(\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*(?:p\vert{}poäng))?\s*\)(?:\*{1,2}|_)?(?=[ \t]*$)/gim;
 
   let totalE = 0;
   let totalC = 0;
@@ -472,7 +634,7 @@ function matchSectionHeader(
   }
 
   const headerMatch = working.match(
-    /^(Uppgift(?:stext)?|Kortfacit|Facit|Svar|Ledtråd|Hint|Steg-för-steg[-\s]?lösning|Lösningsförslag|Utförlig\s+lösning|Fullständig\s+lösning|Lösning|Bedömningsanvisning(?:ar)?|Bedömning(?:\s+E\/C\/A)?|Poäng(?:\s+och\s+nivå)?)\s*(?::\s*(.*))?$/i
+    /^(Uppgift(?:stext)?|Kortfacit|Facit|Svar|Ledtråd|Hint|Tips|Steg-för-steg[-\s]?lösning|Lösningsförslag|Utförlig\s+lösning|Fullständig\s+lösning|Lösning|Bedömningsanvisning(?:ar)?|Bedömning(?:\s+E\/C\/A)?|Poäng(?:\s+och\s+nivå)?)\s*(?::\s*(.*))?$/i
   );
 
   if (!headerMatch) return null;
@@ -489,7 +651,7 @@ function matchSectionHeader(
   if (rawLabel === 'kortfacit' || rawLabel === 'facit' || rawLabel === 'svar') {
     return { kind: 'shortAnswer', rest };
   }
-  if (rawLabel === 'ledtråd' || rawLabel === 'hint') {
+  if (rawLabel === 'ledtråd' || rawLabel === 'hint' || rawLabel === 'tips') {
     return { kind: 'hint', rest };
   }
   if (rawLabel.includes('lösning')) return { kind: 'solution', rest };
@@ -500,10 +662,10 @@ function matchSectionHeader(
 }
 
 const TOP_META_REGEX =
-  /^(?:Kurs|Delprov|Del|Provdel|Område|Moment|Delmoment|Nivå|Kategori|Poäng(?:\s+och\s+nivå)?|Metadata|Källa|Digitala\s+verktyg)\s*:/i;
+  /^(?:Kurs|Delprov|Del|Provdel|Område|Moment|Delmoment|Nivå|Kategori|Poäng(?:\s+och\s+nivå)?|Metadata|Källa|Digitala\s+verktyg|Hjälpmedel)\s*:/i;
 
 const BULLET_META_REGEX =
-  /^\s*[-*•]\s*(?:\*\*)?(?:Kurs|Källa|Poäng(?:\s+och\s+nivå)?|Digitala\s+verktyg|Delprov|Del|Provdel|Område|Moment|Delmoment|Nivå|Kategori)\s*:(?:\*\*)?/i;
+  /^\s*[-*•]\s*(?:\*\*)?(?:Kurs|Källa|Poäng(?:\s+och\s+nivå)?|Digitala\s+verktyg|Hjälpmedel|Delprov|Del|Provdel|Område|Moment|Delmoment|Nivå|Kategori)\s*:(?:\*\*)?/i;
 
 interface ExtractedFields {
   prompt: string;
@@ -561,17 +723,27 @@ function extractSections(rawBody: string): ExtractedFields {
       .replace(/^[-*•]\s+/, '')
       .replace(/\*\*/g, '');
 
+    // Enrads-metadata som kan stå både före och efter uppgiftstexten
+    const subtopicMatch = cleanedMetaCandidate.match(
+      /^(?:Moment|Delmoment)\s*:\s*(.+)$/i
+    );
+    if (subtopicMatch && currentSection === 'prompt') {
+      if (!subtopic) subtopic = subtopicMatch[1].trim();
+      metaLines.push(cleanedMetaCandidate);
+      continue;
+    }
+
+    const helperMatch = cleanedMetaCandidate.match(/^Hjälpmedel\s*:\s*(.+)$/i);
+    if (helperMatch && currentSection === 'prompt') {
+      metaLines.push(`Hjälpmedel: ${helperMatch[1].trim()}`);
+      continue;
+    }
+
     if (
       currentSection === 'prompt' &&
       ((inHeaderMeta && TOP_META_REGEX.test(cleanedMetaCandidate)) ||
         BULLET_META_REGEX.test(trimmed))
     ) {
-      const subtopicMatch = cleanedMetaCandidate.match(
-        /^(?:Moment|Delmoment)\s*:\s*(.+)$/i
-      );
-      if (subtopicMatch && !subtopic) {
-        subtopic = subtopicMatch[1].trim();
-      }
       metaLines.push(cleanedMetaCandidate);
       continue;
     }
@@ -633,18 +805,16 @@ function resolveGy25PartAndCalculator(
   part: ExamPart;
   calculatorAllowed: boolean;
 } {
-  const rawLower = (task.part ?? '').trim().toLowerCase();
   const hasExplicitCalc = typeof task.calculatorAllowed === 'boolean';
+  const normalizedPart = normalizeExamPart(task.part);
 
   if (!hasExplicitCalc) {
-    const normalizedPart = normalizeExamPart(task.part);
     return {
       part: normalizedPart,
       calculatorAllowed: normalizedPart === 'Delprov B',
     };
   }
 
-  const normalizedPart = normalizeExamPart(task.part);
   return {
     part: normalizedPart,
     calculatorAllowed: Boolean(task.calculatorAllowed),
@@ -664,7 +834,7 @@ export function normalizeTask(task: MathTask): MathTask {
   const cleanedHint = task.hint ? cleanRichText(task.hint) : undefined;
 
   const hasTopOrBulletMeta =
-    /^(?:#{1,6}\s+|[-*•]\s+)?(?:\*\*)?(?:Kurs|Nivå|Område|Moment|Delmoment|Poäng(?:\s+och\s+nivå)?|Kategori|Delprov|Del|Provdel|Metadata|Källa|Digitala\s+verktyg)(?:\*\*)?\s*:/im.test(
+    /^(?:#{1,6}\s+|[-*•]\s+)?(?:\*\*)?(?:Kurs|Nivå|Område|Moment|Delmoment|Poäng(?:\s+och\s+nivå)?|Kategori|Delprov|Del|Provdel|Metadata|Källa|Digitala\s+verktyg|Hjälpmedel)(?:\*\*)?\s*:/im.test(
       workingPrompt
     ) || /^Samtliga\s+\d+\s+uppgifter\b|^##\s+Kategori\b/im.test(workingPrompt);
 
@@ -675,9 +845,7 @@ export function normalizeTask(task: MathTask): MathTask {
     !hasEmbeddedSections(cleanedSolution)
   ) {
     const resolvedPoints = inlineFromPrompt.points ?? task.points;
-    const resolvedLevel = inlineFromPrompt.points
-      ? deriveLevelFromPoints(inlineFromPrompt.points, task.level)
-      : task.level;
+    const resolvedLevel = deriveLevelFromPoints(resolvedPoints, task.level);
 
     if (
       task.course === resolvedCourse &&
@@ -725,7 +893,7 @@ export function normalizeTask(task: MathTask): MathTask {
     ? detectTopic(metaJoined, course)
     : task.topic;
   const subtopic = extracted.subtopic || task.subtopic;
-  const part = /(?:delprov|del|provdel|källa|digitala\s*verktyg)\s*:/i.test(
+  const part = /(?:delprov|del|provdel|källa|digitala\s*verktyg|hjälpmedel)\s*:/i.test(
     metaJoined
   )
     ? detectPart(metaJoined)
@@ -738,29 +906,15 @@ export function normalizeTask(task: MathTask): MathTask {
     ? detectCategory(metaJoined)
     : task.category;
 
-  const metaPointsLine = extracted.metaLines.find((l) => /^poäng/i.test(l));
-  const rawPts = extracted.pointsRaw || metaPointsLine || '';
-  const explicitPts =
-    (rawPts ? tryParseExplicitPoints(rawPts) : null) ??
-    inlineAfterExtract.points ??
-    inlineFromPrompt.points;
-  const points = explicitPts
-    ? explicitPts
-    : rawPts
-      ? parsePoints(rawPts, fallbackLevel)
-      : task.points;
-  const level = explicitPts
-    ? deriveLevelFromPoints(explicitPts, fallbackLevel)
-    : fallbackLevel;
-
   let shortAnswer = extracted.shortAnswer || cleanedShortAnswer;
-  const hint = extracted.hint || cleanedHint;
+  let hint = extracted.hint || cleanedHint;
   let solution = extracted.solution || cleanedSolution;
   let grading = extracted.grading || cleanedGrading;
 
   if (hasEmbeddedSections(shortAnswer)) {
     const sub = extractSections(`Facit: ${shortAnswer}`);
     shortAnswer = sub.shortAnswer || shortAnswer;
+    if (sub.hint && !hint) hint = sub.hint;
     if (sub.solution && !extracted.solution) solution = sub.solution;
     if (sub.grading && !extracted.grading) grading = sub.grading;
   }
@@ -770,6 +924,20 @@ export function normalizeTask(task: MathTask): MathTask {
     solution = subSol.solution || solution;
     if (subSol.grading && !extracted.grading) grading = subSol.grading;
   }
+
+  const metaPointsLine = extracted.metaLines.find((l) => /^poäng/i.test(l));
+  const rawPts = extracted.pointsRaw || metaPointsLine || '';
+  const explicitPts =
+    (rawPts ? tryParseExplicitPoints(rawPts) : null) ??
+    inlineAfterExtract.points ??
+    inlineFromPrompt.points ??
+    tryParseGradingPoints(grading);
+  const points = explicitPts
+    ? explicitPts
+    : rawPts
+      ? parsePoints(rawPts, fallbackLevel)
+      : task.points;
+  const level = deriveLevelFromPoints(points, fallbackLevel);
 
   return {
     ...task,
@@ -892,16 +1060,22 @@ export function parseMarkdownTasks(
 
     const metaSource = `${headerLine} ${pipeMetaMatch ? pipeMetaMatch[0] : ''} ${extracted.metaLines.join(' ')} ${sectionContext} ${docContext}`;
     const course = detectCourse(metaSource, defaultCourse);
-    const fallbackLevel = detectLevel(metaSource);
+    const fallbackLevel = detectLevel(
+      `${headerLine} ${extracted.metaLines.join(' ')}`
+    );
 
     const metaPointsLine = extracted.metaLines.find((l) => /^poäng/i.test(l));
     const ptsRaw = extracted.pointsRaw || metaPointsLine || '';
+
+    // Prioritetsordning: 1. Explicit Poäng-rad, 2. Rubrikparentes (1 E, 1 C),
+    // 3. Inline-taggar (1/1/0), 4. Summering av +N E/C/A i Bedömning, 5. Fallback
     const explicitPts =
-      tryParseExplicitPoints(ptsRaw) ?? inlinePromptPts.points;
+      tryParseExplicitPoints(ptsRaw) ??
+      tryParseHeaderPoints(headerLine) ??
+      inlinePromptPts.points ??
+      tryParseGradingPoints(extracted.grading);
     const points = explicitPts ?? parsePoints(ptsRaw, fallbackLevel);
-    const level = explicitPts
-      ? deriveLevelFromPoints(explicitPts, fallbackLevel)
-      : fallbackLevel;
+    const level = deriveLevelFromPoints(points, fallbackLevel);
 
     const headerAndMeta = `${headerLine} ${pipeMetaMatch ? pipeMetaMatch[0] : ''} ${extracted.metaLines.join(' ')}`;
     const topic = hasExplicitTopic(headerAndMeta, course)
@@ -1003,12 +1177,13 @@ Kurs: ${courseDef?.id ?? course}
 Moment: Specifikt fysikmoment
 Skriv uppgiftstexten här med tydliga mätvärden och SI-enheter...
 
-Kortfacit: Svaret med korrekt enhet och antal värdesiffror...
-Ledtråd: En kort fysikalisk puff utan att avslöja svaret...
-Lösning: Steg-för-steg-lösning med storhetsberäkningar och KaTeX...
-Bedömning:
-+1 E för godtagbar fysikalisk ansats och val av samband.
-+1 C för korrekt genomförd beräkning med rätt enhet och värdesiffror.`;
+**Kortfacit:** Svaret med korrekt enhet och antal värdesiffror...
+**Ledtråd:** En kort fysikalisk puff utan att avslöja svaret...
+**Lösning:**
+Steg-för-steg-lösning med storhetsberäkningar och KaTeX...
+**Bedömning:**
+- +1 E för godtagbar fysikalisk ansats och val av samband.
+- +1 C för korrekt genomförd beräkning med rätt enhet och värdesiffror.`;
 }
 
 export const AI_PROMPT_TEMPLATE = buildAiPromptTemplate(DEFAULT_COURSE);
