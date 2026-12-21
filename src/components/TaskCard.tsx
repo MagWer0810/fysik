@@ -37,7 +37,7 @@ import {
   type MathTask,
 } from '../types';
 import { submitTaskReport } from '../lib/supabase';
-import { getFormulasForTask } from '../data/formulaSheets';
+import { getFormulasForTask } from '../lib/formulaData';
 
 export interface TaskCardProps {
   task: MathTask;
@@ -7527,9 +7527,10 @@ export default function TaskCard({
                         </div>
                         <div className="grid gap-2.5 sm:grid-cols-2">
                           {section.items.map((item, idx) => {
-                            const equations = splitFormulaItemEquations(
-                              item.tex
-                            );
+                            const equations =
+                            item.formulas && item.formulas.length > 0
+                              ? item.formulas
+                              : splitFormulaItemEquations(item.tex);
                             const isWideCard =
                               equations.length >= 3 || item.tex.length > 95;
 
