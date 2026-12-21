@@ -696,11 +696,22 @@ export async function deleteTermCode(
 
 const TASKS_CACHE_KEY = 'fy_shared_tasks_cache_v1';
 const TASKS_CACHE_META_KEY = 'fy_shared_tasks_meta_v1';
+const TASKS_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 timmar
+
+function getCourseCacheKey(course?: CourseName): string {
+  return course ? `${TASKS_CACHE_KEY}:${course}` : TASKS_CACHE_KEY;
+}
 
 export function clearSharedTasksCache(): void {
   try {
-    localStorage.removeItem(TASKS_CACHE_KEY);
-    localStorage.removeItem(TASKS_CACHE_META_KEY);
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(TASKS_CACHE_KEY) || k.startsWith(TASKS_CACHE_META_KEY))) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
   } catch {
     // Ignorera lagringsfel
   }
@@ -710,9 +721,30 @@ export async function fetchSharedTasks(
   teacherPin?: string,
   course?: CourseName
 ): Promise<MathTask[]> {
+  const trimmedPin = teacherPin?.trim() || '';
+  const cacheKey = getCourseCacheKey(course);
+
+  // Försök läsa från cache först (om det inte är en lärare som hämtar färskt)
+  if (!trimmedPin) {
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      if (raw) {
+        const cached = JSON.parse(raw) as { timestamp: number; tasks: MathTask[] };
+        if (
+          cached?.timestamp &&
+          Date.now() - cached.timestamp < TASKS_CACHE_TTL_MS &&
+          Array.isArray(cached.tasks)
+        ) {
+          return cached.tasks;
+        }
+      }
+    } catch {
+      // Om cachen är korrupt, fortsätt bara och hämta från Supabase
+    }
+  }
+
   const allRows: SupabaseTaskRow[] = [];
   let offset = 0;
-  const trimmedPin = teacherPin?.trim() || '';
   const courseFilter = course ? `&course=eq.${encodeURIComponent(course)}` : '';
 
   while (true) {
@@ -746,7 +778,21 @@ export async function fetchSharedTasks(
     offset += PAGE_SIZE;
   }
 
-  return allRows.map(mapRowToTask);
+  const tasks = allRows.map(mapRowToTask);
+
+  // Spara i cache i 24h så eleven slipper ladda ner allt igen vid omladdning
+  if (!trimmedPin) {
+    try {
+      localStorage.setItem(
+        cacheKey,
+        JSON.stringify({ timestamp: Date.now(), tasks })
+      );
+    } catch {
+      // Ignorera om localStorage skulle vara fullt
+    }
+  }
+
+  return tasks;
 }
 
 export async function insertSharedTasks(
