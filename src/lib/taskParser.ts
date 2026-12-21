@@ -1155,7 +1155,7 @@ VIKTIGT: Använd endast "type": "triangle" för att rita själva LUTNINGSPLANET 
 {
   "type": "triangle",
   "sas": { "b": 7, "c": 9, "angleA": 25 },
-  "sideLabels": { "b": "", "c": "", "a": "h" },
+  "sideLabels": { "b": "", "c": "", "a": "" },
   "angles": [
     { "vertex": "A", "label": "25°" },
     { "vertex": "C", "right": true }

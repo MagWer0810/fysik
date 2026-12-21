@@ -1316,7 +1316,7 @@ function renderTriangle(spec: TriangleFigureSpec) {
     const isRight =
       ang.right ||
       ang.label === '90°' ||
-      Math.abs(interiorRad - Math.PI / 2) < 0.03;
+      Math.abs(interiorRad - Math.PI / 2) < 0.03; 
 
     const color = ang.color ?? '#2563eb';
 
@@ -1362,7 +1362,7 @@ function renderTriangle(spec: TriangleFigureSpec) {
     );
 
     const needsLeader =
-      Boolean(labelStr) && interiorRad < 0.44 && minClearanceDist > maxInsideDist;
+      Boolean(labelStr) && interiorRad < 0.55;
 
     const arcMidPt: [number, number] = [
       P[0] + bDir[0] * r,
@@ -1556,7 +1556,7 @@ function renderTriangle(spec: TriangleFigureSpec) {
             style={HALO_STYLE}
             className="fill-slate-900 text-xs font-bold"
           >
-            {spec.vertexLabels?.A ?? 'A'}
+            {spec.vertexLabels?.A ?? ''}
           </text>
         )}
         {spec.vertexLabels?.B !== '' && (
@@ -1568,7 +1568,7 @@ function renderTriangle(spec: TriangleFigureSpec) {
             style={HALO_STYLE}
             className="fill-slate-900 text-xs font-bold"
           >
-            {spec.vertexLabels?.B ?? 'B'}
+            {spec.vertexLabels?.B ?? ''}
           </text>
         )}
         {spec.vertexLabels?.C !== '' && (
@@ -1580,7 +1580,7 @@ function renderTriangle(spec: TriangleFigureSpec) {
             style={HALO_STYLE}
             className="fill-slate-900 text-xs font-bold"
           >
-            {spec.vertexLabels?.C ?? 'C'}
+            {spec.vertexLabels?.C ?? ''}
           </text>
         )}
 
