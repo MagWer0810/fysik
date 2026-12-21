@@ -1149,14 +1149,16 @@ När en uppgift kräver en rörelsegraf ($s$-$t$, $v$-$t$, $F$-$s$), en rätvink
 }
 \`\`\`
 
-2. Kraft- eller geometritriangel (t.ex. komposantuppdelning på sluttande plan, använd "right": true vid rät vinkel):
+2. Triangel / sluttande plan (använd "right": true vid rät vinkel):
+VIKTIGT: Använd endast "type": "triangle" för att rita själva LUTNINGSPLANET (med vinkeln mot horisontalplanet, t.ex. "25°", och "right": true). Skriv ALDRIG kraftbeteckningar (F_g, F_N, F_p, F_1, F_2) som sidonamn på triangeln – låt eleven själv rita kraftuppdelningen.
 \`\`\`figur
 {
   "type": "triangle",
-  "sas": { "b": 6, "c": 8, "angleA": 30 },
-  "sideLabels": { "b": "F_1", "c": "F_g", "a": "F_2" },
+  "sas": { "b": 7, "c": 9, "angleA": 25 },
+  "sideLabels": { "b": "", "c": "", "a": "h" },
   "angles": [
-    { "vertex": "A", "label": "30°" }
+    { "vertex": "A", "label": "25°" },
+    { "vertex": "C", "right": true }
   ]
 }
 \`\`\`
