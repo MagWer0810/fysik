@@ -128,7 +128,7 @@ function detectTopic(
   }
 
   // Fysik nivå 2-områden
-  if (/kast|centralrörelse|cirkulär|gravitation|vridmoment|jämvikt/i.test(raw)) {
+  if (/kast|centralrörelse|cirkulär|gravitation/i.test(raw)) {
     const t = matchCatalogTopic(course, ['kaströrelse', 'centralrörelse']);
     if (t) return t;
   }
@@ -203,7 +203,7 @@ function detectTopic(
     if (t) return t;
   }
   if (
-    /rörelse|kraft|newton|friktion|acceleration|hastighet|rörelsemängd|impuls/i.test(
+    /rörelse|kraft|newton|friktion|acceleration|hastighet|rörelsemängd|impuls|vridmoment|jämvikt|hävarmsprincip|hävstång|tyngdpunkt|kraftmoment/i.test(
       raw
     )
   ) {

@@ -14,6 +14,7 @@ const COURSE_TOPIC_SUBTOPICS: Partial<
       'Likformig och likformigt föränderlig rörelse',
       'Newtons lagar och krafter',
       'Rörelsemängd och impuls',
+      'Vridmoment och jämvikt',
     ],
     'Tryck och Arkimedes princip': [
       'Tryck i fasta ämnen och gaser',
@@ -45,7 +46,6 @@ const COURSE_TOPIC_SUBTOPICS: Partial<
     'Kaströrelse och centralrörelse': [
       'Kaströrelse',
       'Centralrörelse och gravitation',
-      'Vridmoment och jämvikt',
     ],
     'Svängningar och vågor': [
       'Harmonisk svängning och pendel',
@@ -72,6 +72,7 @@ const GENERIC_TOPIC_SUBTOPICS: Record<string, string[]> = {
     'Likformig och likformigt föränderlig rörelse',
     'Newtons lagar och krafter',
     'Rörelsemängd och impuls',
+    'Vridmoment och jämvikt',
   ],
   'Tryck och Arkimedes princip': [
     'Tryck i fasta ämnen och gaser',
@@ -101,7 +102,6 @@ const GENERIC_TOPIC_SUBTOPICS: Record<string, string[]> = {
   'Kaströrelse och centralrörelse': [
     'Kaströrelse',
     'Centralrörelse och gravitation',
-    'Vridmoment och jämvikt',
   ],
   'Svängningar och vågor': [
     'Harmonisk svängning och pendel',
@@ -179,6 +179,14 @@ function classifyTaskText(
 
   // --- RÖRELSE OCH KRAFTER ---
   if (topicLower.includes('rörelse och krafter')) {
+    if (
+      isAllowed('Vridmoment och jämvikt') &&
+      /\b(?:vridmoment|hävarmsprincip|jämvikt|tyngdpunkt|kraftmoment|hävstång)/.test(
+        text
+      )
+    ) {
+      return 'Vridmoment och jämvikt';
+    }
     if (
       isAllowed('Rörelsemängd och impuls') &&
       /\b(?:rörelsemängd|impuls|stöt|kollision|rekyl)/.test(text)
@@ -287,14 +295,6 @@ function classifyTaskText(
     topicLower.includes('kaströrelse') ||
     topicLower.includes('centralrörelse')
   ) {
-    if (
-      isAllowed('Vridmoment och jämvikt') &&
-      /\b(?:vridmoment|hävarmsprincip|jämvikt|tyngdpunkt|kraftmoment|hävstång)/.test(
-        text
-      )
-    ) {
-      return 'Vridmoment och jämvikt';
-    }
     if (
       isAllowed('Centralrörelse och gravitation') &&
       /\b(?:centralrörelse|centripetal|cirkulär|kurva|satellit|planet|gravitation|omloppstid|banhastighet)/.test(

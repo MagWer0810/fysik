@@ -78,6 +78,11 @@ export const FORMULA_BY_COURSE: Record<CourseName, FormulaSection[]> = {
           note: 'Vid slutet system utan yttre krafter bevaras den totala rörelsemängden: $p_{\\text{före}} = p_{\\text{efter}}$.',
         },
         {
+          name: 'Vridmoment och jämvikt',
+          formula: '$$M = F \\cdot l_\\perp$$',
+          note: 'Vid jämvikt gäller $\\sum F = 0$ och $\\sum M_{\\text{medurs}} = \\sum M_{\\text{moturs}}$.',
+        },
+        {
           name: 'Densitet, tryck och lyftkraft (Arkimedes princip)',
           formula:
             '$$\\rho = \\dfrac{m}{V}, \\qquad p = \\dfrac{F}{A}, \\qquad p = p_0 + \\rho g h$$\n$$F_L = \\rho_{\\text{vätska}} \\cdot V_{\\text{undanträngd}} \\cdot g$$',
@@ -198,11 +203,6 @@ export const FORMULA_BY_COURSE: Record<CourseName, FormulaSection[]> = {
           name: 'Likformig cirkulär centralrörelse',
           formula:
             '$$v = \\dfrac{2\\pi r}{T} = 2\\pi r f = \\omega r$$\n$$a_c = \\dfrac{v^2}{r} = \\dfrac{4\\pi^2 r}{T^2} = \\omega^2 r$$\n$$F_c = m a_c = \\dfrac{m v^2}{r} = \\dfrac{4\\pi^2 m r}{T^2}$$',
-        },
-        {
-          name: 'Vridmoment och jämvikt',
-          formula: '$$M = F \\cdot l_\\perp$$',
-          note: 'Vid jämvikt gäller $\\sum F = 0$ och $\\sum M_{\\text{medurs}} = \\sum M_{\\text{moturs}}$.',
         },
         {
           name: 'Newtons gravitationslag',

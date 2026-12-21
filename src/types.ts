@@ -29,7 +29,7 @@ export const COURSE_CATALOG: CourseDefinition[] = [
     topics: [
       {
         title: 'Rörelse och krafter',
-        desc: 'Likformig och likformigt föränderlig rätlinjig rörelse, fritt fall, Newtons lagar, kraftresultant, friktion, tyngdkraft, tryck och Arkimedes princip.',
+        desc: 'Likformig och likformigt föränderlig rätlinjig rörelse, fritt fall, Newtons lagar, kraftresultant, friktion, tyngdkraft, vridmoment och jämvikt.',
       },
       {
         title: 'Tryck och Arkimedes princip',
@@ -67,7 +67,7 @@ export const COURSE_CATALOG: CourseDefinition[] = [
     topics: [
       {
         title: 'Kaströrelse och centralrörelse',
-        desc: 'Tvådimensionell rörelse, kaströrelse i tyngdfält, likformig cirkulär centralrörelse, centripetalkraft, vridmoment och gravitation.',
+        desc: 'Tvådimensionell rörelse, kaströrelse i tyngdfält, likformig cirkulär centralrörelse, centripetalkraft och gravitation.',
       },
       {
         title: 'Svängningar och vågor',
