@@ -1337,9 +1337,16 @@ export default function BankView({
 
   // Täckningsmatris: antal E-, C- och A-uppgifter per ämnesområde & moment i vald kurs
   const coverageStats = useMemo(() => {
-    const basePool = includeBuiltinInCoverage
-      ? [...sharedTasks, ...builtinCourseTasks]
-      : sharedTasks;
+    const visibilityFilteredShared = sharedTasks.filter((t) => {
+      if (visibilityFilter === 'EXAM_ONLY') return Boolean(t.isExamOnly);
+      if (visibilityFilter === 'STUDENT_VISIBLE') return !t.isExamOnly;
+      return true;
+    });
+
+    const basePool =
+      includeBuiltinInCoverage && visibilityFilter !== 'EXAM_ONLY'
+        ? [...visibilityFilteredShared, ...builtinCourseTasks]
+        : visibilityFilteredShared;
 
     const partFilteredPool =
       coveragePartFilter === 'ALL'
@@ -1380,6 +1387,7 @@ export default function BankView({
     activeCourseDef,
     activeCourse,
     sharedTasks,
+    visibilityFilter,
     builtinCourseTasks,
     coveragePartFilter,
     includeBuiltinInCoverage,
@@ -1437,10 +1445,12 @@ export default function BankView({
     return Math.max(...visitStats.byCourse.map((c) => c.totalVisits));
   }, [visitStats]);
 
-  // Tillgängliga moment utifrån valt ämnesområde i databaslistan längst ner
+  // Tillgängliga moment utifrån valt synlighetsfilter och ämnesområde
   const availableSubtopics = useMemo(() => {
     const counts = new Map<string, number>();
     for (const t of sharedTasks) {
+      if (visibilityFilter === 'EXAM_ONLY' && !t.isExamOnly) continue;
+      if (visibilityFilter === 'STUDENT_VISIBLE' && t.isExamOnly) continue;
       if (topicFilter !== 'ALL' && t.topic !== topicFilter) continue;
       const st = getTaskSubtopic(t);
       if (!st) continue;
@@ -1449,7 +1459,7 @@ export default function BankView({
     return Array.from(counts.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => a.name.localeCompare(b.name, 'sv'));
-  }, [sharedTasks, topicFilter]);
+  }, [sharedTasks, visibilityFilter, topicFilter]);
 
   // Sökning på kurs-ID (Fy1b-80HOX), kort-ID (#80HOX), databas-ID eller fritext samt filter
   const trimmedSearch = deferredSearchQuery.trim();
@@ -2969,8 +2979,14 @@ export default function BankView({
           <div className="mt-3 overflow-x-auto rounded-xl border border-indigo-200 bg-white p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
               <div className="text-xs text-slate-600">
-                <div className="font-bold text-slate-900">
-                  Täckningsmatris & luckanalys ({activeCourseDef.shortTitle})
+              <div className="font-bold text-slate-900">
+                  Täckningsmatris & luckanalys ({activeCourseDef.shortTitle}
+                  {visibilityFilter === 'EXAM_ONLY'
+                    ? ' · Endast provbank'
+                    : visibilityFilter === 'STUDENT_VISIBLE'
+                      ? ' · Endast övningsbank'
+                      : ''}
+                  )
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-500">
                   Klicka på en siffra (E, C eller A) för att filtrera
