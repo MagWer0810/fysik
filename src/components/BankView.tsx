@@ -87,6 +87,8 @@ import {
   publishExamSet,
   fetchRecentExamSets,
   deleteExamSet,
+  fetchExamResultsByCode,
+  deleteExamResult,
   fetchTeacherCodes,
   createTeacherCode,
   deleteTeacherCode,
@@ -99,7 +101,9 @@ import {
   type TaskReport,
   type PublishedExamSet,
   type ExamCalculatorMode,
+  type ExamResultRecord,
 } from '../lib/supabase';
+
 import {
   calculateSuggestedGradeMatrix,
   type ExamGradeStep,
@@ -489,6 +493,56 @@ export default function BankView({
     PublishedExamSet[]
   >([]);
   const [deletingExamCode, setDeletingExamCode] = useState<string | null>(null);
+  // Lärardashboard för provkodsresultat
+  const [selectedResultsExam, setSelectedResultsExam] =
+    useState<PublishedExamSet | null>(null);
+  const [examResults, setExamResults] = useState<ExamResultRecord[]>([]);
+  const [loadingExamResults, setLoadingExamResults] = useState<boolean>(false);
+  const [examResultsError, setExamResultsError] = useState<string>('');
+  const [deletingExamResultId, setDeletingExamResultId] = useState<
+    string | null
+  >(null);
+
+  const handleOpenExamResults = async (exam: PublishedExamSet) => {
+    if (selectedResultsExam?.code === exam.code) {
+      setSelectedResultsExam(null);
+      setExamResults([]);
+      setExamResultsError('');
+      return;
+    }
+    setSelectedResultsExam(exam);
+    setLoadingExamResults(true);
+    setExamResultsError('');
+    try {
+      const rows = await fetchExamResultsByCode(exam.code, teacherPin);
+      setExamResults(rows);
+    } catch (err) {
+      setExamResults([]);
+      setExamResultsError(
+        err instanceof Error
+          ? err.message
+          : 'Kunde inte hämta resultat för provkoden.'
+      );
+    } finally {
+      setLoadingExamResults(false);
+    }
+  };
+
+  const handleDeleteExamResultRow = async (id: string) => {
+    if (!isUnlocked) return;
+    setDeletingExamResultId(id);
+    setExamResultsError('');
+    try {
+      await deleteExamResult(id, teacherPin);
+      setExamResults((prev) => prev.filter((r) => r.id !== id));
+    } catch (err) {
+      setExamResultsError(
+        err instanceof Error ? err.message : 'Kunde inte ta bort resultatet.'
+      );
+    } finally {
+      setDeletingExamResultId(null);
+    }
+  };
   const [examBuilderNotice, setExamBuilderNotice] = useState<{
     text: string;
     variant: 'info' | 'warning';
@@ -4702,6 +4756,23 @@ export default function BankView({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                      type="button"
+                      onClick={() => handleOpenExamResults(item)}
+                      title="Visa inlämnade elevresultat och klassanalys för denna provkod"
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold transition ${
+                        selectedResultsExam?.code === item.code
+                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                      }`}
+                    >
+                      <BarChart3 className="h-3 w-3" />
+                      <span>
+                        {selectedResultsExam?.code === item.code
+                          ? 'Dölj resultat'
+                          : 'Resultat'}
+                      </span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleLoadExamIntoBuilder(item)}
@@ -4767,6 +4838,187 @@ export default function BankView({
                 </div>
               ))}
             </div>
+          {selectedResultsExam && (
+            <div className="mt-4 rounded-xl border-2 border-emerald-300 bg-white p-4 shadow-sm">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg bg-emerald-700 px-2.5 py-0.5 font-mono text-xs font-extrabold tracking-wider text-white">
+                      {selectedResultsExam.code}
+                    </span>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      Provresultat: {selectedResultsExam.title || 'Namnlöst prov'}
+                    </h4>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {selectedResultsExam.course} ·{' '}
+                    {selectedResultsExam.shortIds.length} uppgifter ·{' '}
+                    {examResults.length} inlämning(ar)
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleOpenExamResults(selectedResultsExam)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>Stäng</span>
+                </button>
+              </div>
+
+              {loadingExamResults ? (
+                <div className="py-6 text-center text-xs font-medium text-slate-500">
+                  Hämtar inlämnade resultat från Supabase...
+                </div>
+              ) : examResultsError ? (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800">
+                  {examResultsError}
+                </div>
+              ) : examResults.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-500">
+                  Inga elevresultat har skickats in för provkod{' '}
+                  <strong>{selectedResultsExam.code}</strong> ännu.
+                </div>
+              ) : (
+                (() => {
+                  const count = examResults.length;
+                  const avgE = (
+                    examResults.reduce((s, r) => s + r.pointsE, 0) / count
+                  ).toFixed(1);
+                  const avgC = (
+                    examResults.reduce((s, r) => s + r.pointsC, 0) / count
+                  ).toFixed(1);
+                  const avgA = (
+                    examResults.reduce((s, r) => s + r.pointsA, 0) / count
+                  ).toFixed(1);
+                  const avgTotal = (
+                    examResults.reduce((s, r) => s + r.totalPoints, 0) / count
+                  ).toFixed(1);
+                  const maxPts = examResults[0]?.maxPoints || 0;
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <div className="text-[11px] font-medium text-slate-500">
+                            Inlämningar
+                          </div>
+                          <div className="mt-0.5 text-lg font-extrabold text-slate-900">
+                            {count} st
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                          <div className="text-[11px] font-medium text-emerald-800">
+                            Snitt totalt
+                          </div>
+                          <div className="mt-0.5 text-lg font-extrabold text-emerald-950">
+                            {avgTotal} {maxPts > 0 ? `/ ${maxPts} p` : 'p'}
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 sm:col-span-2">
+                          <div className="text-[11px] font-medium text-indigo-800">
+                            Snitt E / C / A-poäng
+                          </div>
+                          <div className="mt-0.5 text-base font-extrabold text-indigo-950">
+                            E: {avgE} p · C: {avgC} p · A: {avgA} p
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto rounded-xl border border-slate-200">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                              <th className="py-2 pl-3 pr-2 font-semibold">
+                                Elev
+                              </th>
+                              <th className="px-2 py-2 font-semibold">
+                                Klass
+                              </th>
+                              <th className="px-2 py-2 text-center font-semibold text-emerald-700">
+                                E
+                              </th>
+                              <th className="px-2 py-2 text-center font-semibold text-amber-700">
+                                C
+                              </th>
+                              <th className="px-2 py-2 text-center font-semibold text-rose-700">
+                                A
+                              </th>
+                              <th className="px-2 py-2 text-center font-semibold">
+                                Totalt
+                              </th>
+                              <th className="px-2 py-2 text-center font-semibold">
+                                Betyg
+                              </th>
+                              <th className="px-2 py-2 text-right font-semibold">
+                                Inlämnad
+                              </th>
+                              <th className="py-2 pl-2 pr-3 text-right font-semibold">
+                                Åtgärd
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {examResults.map((row) => (
+                              <tr key={row.id} className="hover:bg-slate-50/70">
+                                <td className="py-2 pl-3 pr-2 font-semibold text-slate-900">
+                                  {row.studentName}
+                                </td>
+                                <td className="px-2 py-2 text-slate-600">
+                                  {row.className || '–'}
+                                </td>
+                                <td className="px-2 py-2 text-center font-mono text-emerald-800">
+                                  {row.pointsE}
+                                </td>
+                                <td className="px-2 py-2 text-center font-mono text-amber-800">
+                                  {row.pointsC}
+                                </td>
+                                <td className="px-2 py-2 text-center font-mono text-rose-800">
+                                  {row.pointsA}
+                                </td>
+                                <td className="px-2 py-2 text-center font-mono font-bold text-slate-900">
+                                  {row.totalPoints}
+                                  {row.maxPoints > 0 ? `/${row.maxPoints}` : ''}
+                                </td>
+                                <td className="px-2 py-2 text-center">
+                                  <span className="inline-flex min-w-[26px] justify-center rounded-md bg-indigo-50 px-1.5 py-0.5 font-bold text-indigo-900">
+                                    {row.grade || '–'}
+                                  </span>
+                                </td>
+                                <td className="px-2 py-2 text-right text-[11px] text-slate-500">
+                                  {new Date(row.submittedAt).toLocaleString(
+                                    'sv-SE',
+                                    {
+                                      dateStyle: 'short',
+                                      timeStyle: 'short',
+                                    }
+                                  )}
+                                </td>
+                                <td className="py-2 pl-2 pr-3 text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDeleteExamResultRow(row.id)
+                                    }
+                                    disabled={deletingExamResultId === row.id}
+                                    title="Ta bort inlämning"
+                                    className="rounded-lg p-1 text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()
+              )}
+            </div>
+          )}
           </div>
         )}
       </div>
@@ -5487,8 +5739,9 @@ export default function BankView({
                         </span>
                       )}
                     </div>
-
+                  
                     <div className="flex flex-wrap items-center gap-1.5">
+                    
                       <button
                         type="button"
                         onClick={() => handleCreateAiParallelTask(task)}
