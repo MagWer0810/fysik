@@ -375,6 +375,11 @@ export default function DiagnosView({
     }
 
     const percent = total > 0 ? Math.round((earned / total) * 100) : 0;
+    const topicBreakdown = Array.from(topicMap.values());
+    const topWeakTopics = [...topicBreakdown]
+      .filter((tb) => tb.ungradedSelf === 0 && tb.earned < tb.total)
+      .sort((a, b) => a.earned / a.total - b.earned / b.total)
+      .slice(0, 3);
 
     return {
       earned,
@@ -384,7 +389,8 @@ export default function DiagnosView({
       autoCorrect,
       selfCount,
       selfGradedCount,
-      topicBreakdown: Array.from(topicMap.values()),
+      topicBreakdown,
+      topWeakTopics,
     };
   }, [items, autoResults, selfGrades]);
 
@@ -638,15 +644,42 @@ export default function DiagnosView({
                         <ArrowRight className="h-3 w-3" />
                       </button>
                     )}
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
+  
+            {onPracticeTopic && summary.topWeakTopics.length > 0 && (
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+                <div className="mb-1 text-xs font-bold uppercase tracking-wide text-indigo-800">
+                  Din handlingsplan
+                </div>
+                <p className="mb-3 text-xs text-indigo-950/80">
+                  Här är de områden där du kan plocka flest extra poäng snabbast:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {summary.topWeakTopics.map((tb) => (
+                    <button
+                      key={`action-${tb.topic}`}
+                      type="button"
+                      onClick={() => onPracticeTopic(tb.topic)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold text-indigo-900 shadow-2xs transition hover:bg-indigo-100"
+                    >
+                      <span>Öva {tb.topic}</span>
+                      <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                        {tb.earned}/{tb.total}
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-indigo-600" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      )}
-
-      {/* Uppgiftslista */}
+        )}
+  
+        {/* Uppgiftslista */}
       <div className="space-y-4">
         {items.map((item, index) => {
           const { task, autoCheckable } = item;

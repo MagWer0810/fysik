@@ -15,6 +15,7 @@ import {
   Send,
   Timer,
   ArrowLeft,
+  ArrowRight,
   XCircle,
   Sparkles,
   KeyRound,
@@ -82,6 +83,7 @@ interface Props {
   onExitStandaloneExam?: () => void;
   onExamCourseResolved?: (course: CourseName) => void;
   onTasksSyncedFallback?: (tasks: MathTask[]) => void;
+  onPracticeTopic?: (topic: string) => void;
 }
 
 interface TaskScore {
@@ -256,6 +258,7 @@ export default function ExamView({
   onExitStandaloneExam,
   onExamCourseResolved,
   onTasksSyncedFallback,
+  onPracticeTopic,
 }: Props) {
   const activeCourse = course ?? DEFAULT_COURSE;
   const hasBuiltinTasks = activeCourse === DEFAULT_COURSE;
@@ -834,6 +837,35 @@ export default function ExamView({
     });
 
     return { missedTasks: missed, fullScoreTasks: fullScore };
+  }, [examTasks, earnedByIndex]);
+  const weakTopicsInExam = useMemo(() => {
+    const map = new Map<
+      string,
+      { topic: string; earned: number; max: number }
+    >();
+
+    examTasks.forEach((task, idx) => {
+      const row = earnedByIndex[idx] ?? { e: 0, c: 0, a: 0 };
+      const tMax = task.points.e + task.points.c + task.points.a;
+      const tEarned =
+        Math.min(row.e, task.points.e) +
+        Math.min(row.c, task.points.c) +
+        Math.min(row.a, task.points.a);
+
+      const current = map.get(task.topic) ?? {
+        topic: task.topic,
+        earned: 0,
+        max: 0,
+      };
+      current.earned += tEarned;
+      current.max += tMax;
+      map.set(task.topic, current);
+    });
+
+    return Array.from(map.values())
+      .filter((item) => item.max > 0 && item.earned < item.max)
+      .sort((a, b) => a.earned / a.max - b.earned / b.max)
+      .slice(0, 3);
   }, [examTasks, earnedByIndex]);
 
   const handleAddMissedToReviewQueue = () => {
@@ -2239,6 +2271,32 @@ export default function ExamView({
                         }}
                         title={`A-poäng: ${earnedPoints.a}`}
                       />
+                    </div>
+                  )}
+                  {onPracticeTopic && weakTopicsInExam.length > 0 && (
+                    <div className="rounded-xl border border-indigo-200 bg-white p-4 shadow-2xs">
+                      <div className="mb-1 text-xs font-bold uppercase tracking-wide text-indigo-800">
+                        Din handlingsplan
+                      </div>
+                      <p className="mb-3 text-xs text-slate-600">
+                        Fokusera på de här områdena inför nästa försök:
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {weakTopicsInExam.map((item) => (
+                          <button
+                            key={`exam-action-${item.topic}`}
+                            type="button"
+                            onClick={() => onPracticeTopic(item.topic)}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
+                          >
+                            <span>Öva {item.topic}</span>
+                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                              {item.earned}/{item.max} p
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5 text-indigo-600" />
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 

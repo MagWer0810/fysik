@@ -934,6 +934,36 @@ export default function TrainingView({
     setTasks([]);
     setHasGenerated(false);
   };
+  const startQuickPass = (preset: {
+    level: LevelFilter;
+    calc?: CalculatorFilter;
+    count?: number;
+  }) => {
+    const targetCalc = preset.calc ?? 'ALL';
+    const targetCount = preset.count ?? 5;
+    setPart('Alla');
+    setCalculatorFilter(targetCalc);
+    setTopic('Alla');
+    setSubtopic('Alla');
+    setLevel(preset.level);
+    setStatusFilter('ALL');
+    setCount(targetCount);
+    setIdQuery('');
+    setActiveIdSearch('');
+    setActivePresetBanner(null);
+    setReviewBroadenedNotice(false);
+    setWeaknessMode(false);
+    runGenerationWithFilters({
+      targetPart: 'Alla',
+      targetCalc,
+      targetTopic: 'Alla',
+      targetSubtopic: 'Alla',
+      targetLevel: preset.level,
+      targetCount,
+      targetStatus: 'ALL',
+      targetSource: sourceFilter,
+    });
+  };
 
   const handleGenerate = (overrideStatusFilter?: ProgressFilter) => {
     setActiveIdSearch('');
@@ -1070,6 +1100,41 @@ export default function TrainingView({
               {courseDef.badge}
             </span>
           </div>
+        </div>
+        <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+          <span className="text-xs font-semibold text-slate-500">
+            Snabbstart:
+          </span>
+          <button
+            type="button"
+            onClick={() => startQuickPass({ level: 'E', count: 5 })}
+            className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+          >
+            Blandat E-pass (5)
+          </button>
+          <button
+            type="button"
+            onClick={() => startQuickPass({ level: 'C', count: 5 })}
+            className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+          >
+            Blandat C-pass (5)
+          </button>
+          <button
+            type="button"
+            onClick={() => startQuickPass({ level: 'A', count: 5 })}
+            className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800 transition hover:bg-rose-100"
+          >
+            Blandat A-pass (5)
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              startQuickPass({ level: 'Alla', calc: 'FORBIDDEN', count: 5 })
+            }
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Utan räknare (5)
+          </button>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">

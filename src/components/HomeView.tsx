@@ -103,6 +103,9 @@ export default function HomeView({
             <div className="mt-1 text-xs font-medium text-indigo-900/80">
               Provuppgifter tillgängliga
             </div>
+            <div className="mt-0.5 text-[11px] text-indigo-800/70">
+              ({sharedTasksCount} i molnet + {TASK_TEMPLATES.length} inbyggda mallar)
+            </div>
             <div className="mt-3 space-y-1 border-t border-indigo-200/70 pt-2.5 text-[11px] text-indigo-900/80">
               <div className="flex justify-between">
                 <span>Kurser i plattformen:</span>
@@ -177,8 +180,7 @@ export default function HomeView({
         <div className="grid gap-4 md:grid-cols-2">
           {COURSE_CATALOG.map((course) => {
             const cloudCount = taskCountsByCourse[course.id] ?? 0;
-            const totalInCourse =
-              cloudCount + getBuiltinTemplateCountForCourse(course.id);
+            const totalInCourse = cloudCount;
 
             return (
               <div

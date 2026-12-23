@@ -23,6 +23,8 @@ import {
   BookmarkPlus,
   Flag,
   CheckSquare,
+  HelpCircle,
+  Maximize2,
   Square,
   ListChecks,
 } from 'lucide-react';
@@ -38,6 +40,11 @@ import {
 } from '../types';
 import { submitTaskReport } from '../lib/supabase';
 import { getFormulasForTask } from '../lib/formulaData';
+import {
+  TEACHER_BOOKMARKS_UPDATED_EVENT,
+  isTaskBookmarked,
+  toggleTeacherBookmark,
+} from '../lib/teacherBookmarks';
 
 export interface TaskCardProps {
   task: MathTask;
@@ -5881,6 +5888,41 @@ export default function TaskCard({
     null
   );
   const [copiedId, setCopiedId] = useState(false);
+  const [isProjectorOpen, setIsProjectorOpen] = useState(false);
+  const [projectorShowHint, setProjectorShowHint] = useState(false);
+  const [projectorShowSolution, setProjectorShowSolution] = useState(false);
+
+  useEffect(() => {
+    if (!isProjectorOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsProjectorOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isProjectorOpen]);
+  const [isBookmarkedForTeacher, setIsBookmarkedForTeacher] = useState<boolean>(
+    () => isTaskBookmarked(task.id)
+  );
+
+  useEffect(() => {
+    setIsBookmarkedForTeacher(isTaskBookmarked(task.id));
+    const handleSync = () => {
+      setIsBookmarkedForTeacher(isTaskBookmarked(task.id));
+    };
+    window.addEventListener(TEACHER_BOOKMARKS_UPDATED_EVENT, handleSync);
+    window.addEventListener('storage', handleSync);
+    return () => {
+      window.removeEventListener(TEACHER_BOOKMARKS_UPDATED_EVENT, handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
+  }, [task.id]);
+
+  const handleToggleTeacherBookmark = () => {
+    const next = toggleTeacherBookmark(task.id);
+    setIsBookmarkedForTeacher(next);
+  };
 
   const [showScratchpad, setShowScratchpad] = useState(false);
   const [scratchpadText, setScratchpadText] = useState('');
@@ -6346,6 +6388,7 @@ export default function TaskCard({
   };
 
   return (
+    <>
     <article
       className={`border bg-white p-5 shadow-sm transition ${
         isTaskCompleted
@@ -6451,7 +6494,21 @@ export default function TaskCard({
                 <span>Redigera</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setProjectorShowHint(false);
+                setProjectorShowSolution(false);
+                setIsProjectorOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-900"
+              title="Visa uppgiften i helskärm för tavla/projektor"
+            >
+              <Maximize2 className="h-3.5 w-3.5 text-indigo-600" />
+              <span>Projektorläge</span>
+            </button>
           </div>
+
 
           {onDelete && (
             <div className="flex items-center gap-1.5">
@@ -7244,6 +7301,27 @@ export default function TaskCard({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
+            <button
+                type="button"
+                onClick={handleToggleTeacherBookmark}
+                title="Spara uppgiften i din 'Fråga läraren nästa lektion'-lista"
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition ${
+                  isBookmarkedForTeacher
+                    ? 'border-sky-300 bg-sky-50 text-sky-900'
+                    : 'border-transparent bg-transparent text-slate-600 hover:bg-white hover:text-sky-900'
+                }`}
+              >
+                <HelpCircle
+                  className={`h-3.5 w-3.5 ${
+                    isBookmarkedForTeacher ? 'text-sky-600' : ''
+                  }`}
+                />
+                <span>
+                  {isBookmarkedForTeacher
+                    ? 'Fråga läraren ✓'
+                    : 'Fråga läraren'}
+                </span>
+              </button>
               {onToggleReview && (
                 <button
                   type="button"
@@ -7749,5 +7827,104 @@ export default function TaskCard({
         </>
       )}
     </article>
+    {isProjectorOpen && (
+      <div
+        className="fixed inset-0 z-50 flex flex-col bg-white text-slate-900"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Projektorläge för uppgift ${shortId}`}
+      >
+        {/* Diskret topplist */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-6 py-3">
+          <div className="flex flex-wrap items-center gap-2.5 text-sm">
+            <span className="rounded-lg bg-indigo-600 px-3 py-1 font-bold text-white">
+              {shortId}
+            </span>
+            <span className="font-semibold text-slate-700">
+              {unifiedMetadataLine}
+            </span>
+            <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-900">
+              Nivå {task.level} ({pointsSummary})
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsProjectorOpen(false)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+            <span>Stäng (Esc)</span>
+          </button>
+        </div>
+
+        {/* Centrerad uppgift med stor text för tavlan */}
+        <div className="flex-1 overflow-y-auto px-6 py-10 sm:px-12">
+          <div className="mx-auto max-w-4xl space-y-8">
+            <PromptContent
+              prompt={task.prompt}
+              className="text-2xl leading-relaxed text-slate-950 sm:text-3xl"
+            />
+
+            {projectorShowHint && task.hint && (
+              <div className="rounded-2xl border border-purple-200 border-l-4 border-l-purple-500 bg-purple-50/60 p-6 text-xl leading-relaxed text-purple-950">
+                <div className="mb-2 text-sm font-bold uppercase tracking-wide text-purple-800">
+                  Ledtråd
+                </div>
+                <PromptContent prompt={task.hint} className="text-xl" />
+              </div>
+            )}
+
+            {projectorShowSolution && (
+              <div className="rounded-2xl border border-indigo-200 border-l-4 border-l-indigo-500 bg-slate-50 p-6 text-xl leading-relaxed text-slate-900">
+                <div className="mb-2 text-sm font-bold uppercase tracking-wide text-indigo-900">
+                  Lösningsförslag
+                </div>
+                <PromptContent prompt={task.solution} className="text-xl" />
+                {task.shortAnswer && (
+                  <div className="mt-4 border-t border-slate-200 pt-3 font-bold text-emerald-900">
+                    Svar: <MathText text={task.shortAnswer} inline />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Enkel bottenrad för stegvis genomgång */}
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-4">
+          {task.hint && (
+            <button
+              type="button"
+              onClick={() => setProjectorShowHint((v) => !v)}
+              className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold transition ${
+                projectorShowHint
+                  ? 'border-purple-600 bg-purple-600 text-white'
+                  : 'border-purple-300 bg-white text-purple-900 hover:bg-purple-50'
+              }`}
+            >
+              <Lightbulb className="h-4 w-4" />
+              <span>{projectorShowHint ? 'Dölj ledtråd' : 'Visa ledtråd'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setProjectorShowSolution((v) => !v)}
+            className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-bold transition ${
+              projectorShowSolution
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-indigo-300 bg-white text-indigo-900 hover:bg-indigo-50'
+            }`}
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>
+              {projectorShowSolution ? 'Dölj lösning' : 'Visa lösning'}
+            </span>
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

@@ -717,7 +717,7 @@ export default function App() {
                         {syncing
                           ? 'Synkar...'
                           : activeTab === 'home' && !dedicatedExamCode
-                            ? `${sharedTasks.length} uppgifter i molnet`
+                          ? 'Online'
                             : `${courseTasks.length} uppgifter i kursen`}
                       </span>
                     </>
@@ -1006,6 +1006,11 @@ export default function App() {
                     setSelectedCourse(examCourse)
                   }
                   onTasksSyncedFallback={(fresh) => setSharedTasks(fresh)}
+                  onPracticeTopic={(topic) => {
+                    setTrainingPreset(null);
+                    setPracticeRequest({ topic, seq: Date.now() });
+                    setActiveTab('training');
+                  }}
                 />
               )}
 
