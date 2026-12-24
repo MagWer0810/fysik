@@ -1327,10 +1327,10 @@ function extractLabeledSubParts(
     const start = matches[i].contentStart;
     const end =
       i + 1 < matches.length ? matches[i + 1].markerStart : norm.length;
-    const val = norm
+      const val = norm
       .slice(start, end)
       .replace(/^[,;·•|/–-]+\s*/, '')
-      .replace(/\s*[,;·•|/–-]+$/, '')
+      .replace(/\s*[.,;·•|/–-]+$/, '')
       .trim();
     if (!val) return null;
     parts.push({ label: matches[i].label, value: val });
@@ -7180,7 +7180,7 @@ export default function TaskCard({
                     <span>Rätta</span>
                   </button>
                 </form>
-
+        
                 {/* Grupperade symbolknappar */}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <span className="text-xs font-medium text-slate-500">
