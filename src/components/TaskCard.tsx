@@ -1560,8 +1560,10 @@ function canonicalizeUnit(unit: string): string {
         return 'm/s^2';
       case 'w/m2':
         return 'w/m^2';
-      case 'kgm/s':
-        return 'kg·m/s';
+        case 'kgm/s':
+          case 'kg·m/s':
+          case 'kg*m/s':
+            return 'kg·m/s';
       case 'ua':
         return 'µa';
       case 'uc':
@@ -1679,6 +1681,9 @@ const UNIT_CONVERSION_TABLE: Record<
   'kg·m/s^2': { dimension: 'force', factorToBase: 1 },
   kn: { dimension: 'force', factorToBase: 1e3 },
   mega_n: { dimension: 'force', factorToBase: 1e6 },
+  // Rörelsemängd / Impuls -> kg·m/s
+  'kg·m/s': { dimension: 'momentum', factorToBase: 1 },
+  'n·s': { dimension: 'momentum', factorToBase: 1 },
   // Energi / Arbete -> J
   mj: { dimension: 'energy', factorToBase: 1e-3 },
   j: { dimension: 'energy', factorToBase: 1 },
@@ -1837,8 +1842,19 @@ function areQuantityValuesEquivalent(
   return false;
 }
 
+function stripTrailingDirectionText(s: string): string {
+  // Tar bort beskrivande text efter en fysikalisk storhet (t.ex. "50n nedför backen" -> "50n")
+  return s
+    .replace(
+      /\s+(?:nedför|uppför|längs|vinkelrätt|ut|in|från|mot|åt|i|på|med|rör|riktad|riktning|backen|planet|höger|vänster|uppåt|nedåt|norr|söder|öster|väster|framåt|bakåt).*$/i,
+      ''
+    )
+    .replace(/[.!;:,]+$/, '')
+    .trim();
+}
+
 function splitValueAndUnit(s: string): { value: string; unit: string } {
-  const trimmed = s.trim();
+  const trimmed = stripTrailingDirectionText(s.trim());
 
   const parenUnitMatch = trimmed.match(/^(.+?)\s*[\[(]([^\[\]()]+)[\])]$/);
   if (parenUnitMatch) {
@@ -2278,7 +2294,8 @@ function getNumericTolerance(facitExpr: string, facitNum: number): number {
   if (decMatch) {
     halfUlp = 0.5 * Math.pow(10, -decMatch[1].length);
   }
-  return Math.max(1e-4, Math.abs(facitNum) * 1e-3, halfUlp);
+  // Tillåt 2 % avvikelse för värdesiffror/avrundning i fysik (t.ex. 140 N mot 138 N)
+  return Math.max(1e-4, Math.abs(facitNum) * 0.02, halfUlp);
 }
 
 function extractSubItemValues(multiNormalized: string): string[] | null {
@@ -2330,12 +2347,39 @@ function splitTopLevelItems(str: string): string[] {
   return parts;
 }
 
+const DIRECTION_SYNONYM_GROUPS: string[][] = [
+  [
+    'i rörelseriktningen',
+    'rörelseriktningen',
+    'samma riktning som rörelsen',
+    'samma riktning som hastigheten',
+    'framåt',
+    'rakt fram',
+    'rakt framåt',
+  ],
+  ['motsatt riktning', 'motrörelsen', 'bakåt', 'i motsatt riktning'],
+  ['uppåt', 'rakt upp', 'vertikalt uppåt'],
+  ['nedåt', 'neråt', 'rakt ned', 'rakt ner', 'vertikalt nedåt'],
+];
+
+function areDirectionTextsEquivalent(a: string, b: string): boolean {
+  const cleanA = a.replace(/[.!;:,]+$/g, '').trim().toLowerCase();
+  const cleanB = b.replace(/[.!;:,]+$/g, '').trim().toLowerCase();
+  return DIRECTION_SYNONYM_GROUPS.some(
+    (group) => group.includes(cleanA) && group.includes(cleanB)
+  );
+}
+
 function areSingleMathItemsEquivalent(
   studentCoreItem: string,
   facitCoreItem: string,
   requireUnit = false
 ): boolean {
   if (studentCoreItem === facitCoreItem) return true;
+
+  if (areDirectionTextsEquivalent(studentCoreItem, facitCoreItem)) {
+    return true;
+  }
 
   return areQuantityValuesEquivalent(
     studentCoreItem,
