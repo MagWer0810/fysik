@@ -2954,6 +2954,10 @@ export function checkStudentAnswer(
     const facitCore = normalizeMathCore(candidate);
     if (studentCore === facitCore) return true;
 
+    if (areDirectionTextsEquivalent(studentCore, facitCore)) {
+      return true;
+    }
+
     if (
       isPrimitiveFunctionContext &&
       studentCore.replace(/\+c$/, '') === facitCore.replace(/\+c$/, '')
