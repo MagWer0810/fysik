@@ -37,6 +37,7 @@ import {
 import {
   getAllTaskProgress,
   getCourseWeaknesses,
+  setTaskProgress,
   PROGRESS_UPDATED_EVENT,
   type ProgressFilter,
   type TaskProgressStatus,
@@ -1566,6 +1567,16 @@ export default function TrainingView({
                 task={task}
                 index={idx}
                 showPrintQr={includeQrOnPrint}
+                isSolved={progressMap[task.id] === 'done'}
+                isInReview={progressMap[task.id] === 'review'}
+                onSolved={(id) => setTaskProgress(id, 'done')}
+                onWrongAttempt={(id) => setTaskProgress(id, 'review')}
+                onToggleReview={(id) =>
+                  setTaskProgress(
+                    id,
+                    progressMap[id] === 'review' ? null : 'review'
+                  )
+                }
               />
             </div>
           ))}
