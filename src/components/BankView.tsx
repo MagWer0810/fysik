@@ -123,10 +123,14 @@ export {
   type GradeThresholdRow,
 };
 
+
+export type ExamSetPrintMode = 'student' | 'key' | 'grading';
+
 export interface ExamSetPrintMeta {
   durationMinutes: number;
   calculatorMode: ExamCalculatorMode;
   gradeMatrix: GradeThresholdRow[];
+  initialPrintMode?: ExamSetPrintMode;
 }
 
 export type QualityFilter =
@@ -493,6 +497,59 @@ export default function BankView({
     PublishedExamSet[]
   >([]);
   const [deletingExamCode, setDeletingExamCode] = useState<string | null>(null);
+  const [examPrintMode, setExamPrintMode] =
+    useState<ExamSetPrintMode>('student');
+  const [examCodeCourseFilter, setExamCodeCourseFilter] =
+    useState<string>('ALL');
+  const [examCodeTags, setExamCodeTags] = useState<Record<string, string[]>>(
+    () => {
+      try {
+        const raw = localStorage.getItem('np_fy_exam_code_tags_v1');
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+  );
+  const [editingTagCode, setEditingTagCode] = useState<string | null>(null);
+  const [newTagInput, setNewTagInput] = useState<string>('');
+
+  const handleSaveExamCodeTag = (code: string, rawTag: string) => {
+    const clean = rawTag.trim();
+    if (!clean) {
+      setEditingTagCode(null);
+      setNewTagInput('');
+      return;
+    }
+    setExamCodeTags((prev) => {
+      const existing = prev[code] ?? [];
+      if (existing.includes(clean)) return prev;
+      const next = { ...prev, [code]: [...existing, clean] };
+      try {
+        localStorage.setItem('np_fy_exam_code_tags_v1', JSON.stringify(next));
+      } catch {
+        // Ignorera lagringsfel
+      }
+      return next;
+    });
+    setEditingTagCode(null);
+    setNewTagInput('');
+  };
+
+  const handleRemoveExamCodeTag = (code: string, tagToRemove: string) => {
+    setExamCodeTags((prev) => {
+      const next = {
+        ...prev,
+        [code]: (prev[code] ?? []).filter((t) => t !== tagToRemove),
+      };
+      try {
+        localStorage.setItem('np_fy_exam_code_tags_v1', JSON.stringify(next));
+      } catch {
+        // Ignorera lagringsfel
+      }
+      return next;
+    });
+  };
   // Lärardashboard för provkodsresultat
   const [selectedResultsExam, setSelectedResultsExam] =
     useState<PublishedExamSet | null>(null);
@@ -2471,12 +2528,30 @@ export default function BankView({
       ? `t.ex. Prov – ${builderCourseDef.shortTitle} (${getTopicDisplayLabel(builderCourse, builderTopic)})`
       : `t.ex. Prov – ${builderCourseDef.shortTitle}`;
 
-  const visiblePublishedExamSets = isAdmin
-    ? publishedExamSets
-    : publishedExamSets.filter(
-        (item) =>
-          item.createdBy && item.createdBy === teacherAuth?.teacherName
-      );
+      const basePublishedExamSets = isAdmin
+      ? publishedExamSets
+      : publishedExamSets.filter(
+          (item) =>
+            item.createdBy && item.createdBy === teacherAuth?.teacherName
+        );
+  
+    const availableExamCodeCourses = useMemo(
+      () =>
+        Array.from(new Set(basePublishedExamSets.map((s) => s.course))).sort(
+          (a, b) => a.localeCompare(b, 'sv')
+        ),
+      [basePublishedExamSets]
+    );
+  
+    const visiblePublishedExamSets = useMemo(
+      () =>
+        examCodeCourseFilter === 'ALL'
+          ? basePublishedExamSets
+          : basePublishedExamSets.filter(
+              (item) => item.course === examCodeCourseFilter
+            ),
+      [basePublishedExamSets, examCodeCourseFilter]
+    );
 
   return (
     <div className="space-y-6">
@@ -4627,20 +4702,39 @@ export default function BankView({
                 </button>
 
                 {onPreviewSet && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onPreviewSet(examSetIds, examSetTitle, lockSetAnswers, {
-                        durationMinutes: examDurationMinutes,
-                        calculatorMode: examCalcMode,
-                        gradeMatrix: effectiveGradeMatrix,
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                  >
-                    <Eye className="h-3.5 w-3.5 text-indigo-600" />
-                    <span>Förhandsgranska & skriv ut med försättsblad</span>
-                  </button>
+                  <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-300 bg-white p-1">
+                    <select
+                      value={examPrintMode}
+                      onChange={(e) =>
+                        setExamPrintMode(e.target.value as ExamSetPrintMode)
+                      }
+                      aria-label="Välj utskriftsläge"
+                      className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                    >
+                      <option value="student">
+                        Elevhäfte (endast uppgifter)
+                      </option>
+                      <option value="key">Lärarfacit</option>
+                      <option value="grading">
+                        Fullständigt bedömningsstöd
+                      </option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onPreviewSet(examSetIds, examSetTitle, lockSetAnswers, {
+                          durationMinutes: examDurationMinutes,
+                          calculatorMode: examCalcMode,
+                          gradeMatrix: effectiveGradeMatrix,
+                          initialPrintMode: examPrintMode,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Öppna & skriv ut</span>
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -4722,13 +4816,33 @@ export default function BankView({
         {/* Lista över publicerade provkoder med återladdning & parallellprov */}
         {visiblePublishedExamSets.length > 0 && (
           <div className="mt-4 border-t border-slate-100 pt-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-800">
-              <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
-              <span>
-                {isAdmin
-                  ? `Publicerade provkoder (${visiblePublishedExamSets.length})`
-                  : `Dina publicerade provkoder (${visiblePublishedExamSets.length})`}
-              </span>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                <KeyRound className="h-3.5 w-3.5 text-indigo-600" />
+                <span>
+                  {isAdmin
+                    ? `Publicerade provkoder (${visiblePublishedExamSets.length})`
+                    : `Dina publicerade provkoder (${visiblePublishedExamSets.length})`}
+                </span>
+              </div>
+
+              {availableExamCodeCourses.length > 1 && (
+                <select
+                  value={examCodeCourseFilter}
+                  onChange={(e) => setExamCodeCourseFilter(e.target.value)}
+                  aria-label="Filtrera provkoder på kurs"
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="ALL">
+                    Alla kurser ({basePublishedExamSets.length})
+                  </option>
+                  {availableExamCodeCourses.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60">
@@ -4752,6 +4866,70 @@ export default function BankView({
                       <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
                         {item.createdBy}
                       </span>
+                    )}
+                    {(examCodeTags[item.code] ?? []).map((tag) => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200"
+                      >
+                        {tag}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleRemoveExamCodeTag(item.code, tag)
+                          }
+                          aria-label={`Ta bort tagg ${tag}`}
+                          className="text-amber-700 hover:text-rose-700"
+                        >
+                          <X className="h-2.5 w-2.5" />
+                        </button>
+                      </span>
+                    ))}
+
+                    {editingTagCode === item.code ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleSaveExamCodeTag(item.code, newTagInput);
+                        }}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <input
+                          type="text"
+                          value={newTagInput}
+                          onChange={(e) => setNewTagInput(e.target.value)}
+                          placeholder="t.ex. Na24"
+                          autoFocus
+                          className="w-20 rounded border border-indigo-300 bg-white px-1.5 py-0.5 text-[11px] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                        >
+                          Spara
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTagCode(null);
+                            setNewTagInput('');
+                          }}
+                          className="text-slate-400 hover:text-slate-700"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTagCode(item.code);
+                          setNewTagInput('');
+                        }}
+                        className="rounded-full border border-dashed border-slate-300 px-2 py-0.5 text-[10px] font-semibold text-slate-500 hover:border-indigo-400 hover:text-indigo-700"
+                      >
+                        + Tagg
+                      </button>
                     )}
                   </div>
 

@@ -1054,6 +1054,7 @@ export default function App() {
                       durationMinutes: meta?.durationMinutes,
                       calculatorMode: meta?.calculatorMode,
                       gradeMatrix: meta?.gradeMatrix,
+                      initialPrintMode: meta?.initialPrintMode,
                     })
                   }
                 />
