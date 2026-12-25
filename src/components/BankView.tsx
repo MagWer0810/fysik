@@ -44,6 +44,7 @@ import {
   Printer,
   QrCode,
   Sparkles,
+  Maximize2,
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
@@ -110,6 +111,7 @@ import {
   type GradeThresholdRow,
 } from '../lib/gradeMatrix';
 import TaskCard, { formatTaskShortId } from './TaskCard';
+import ProjectorModal from './ProjectorModal';
 import TaskCreatorStudio from './TaskCreatorStudio';
 import {
   buildShareableTrainingUrl,
@@ -463,7 +465,7 @@ export default function BankView({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
-
+  const [projectorTask, setProjectorTask] = useState<MathTask | null>(null);
   const [visitStats, setVisitStats] = useState<SiteVisitStats | null>(null);
   const [loadingVisits, setLoadingVisits] = useState<boolean>(false);
   const [showCourseVisits, setShowCourseVisits] = useState<boolean>(false);
@@ -5919,7 +5921,15 @@ export default function BankView({
                     </div>
                   
                     <div className="flex flex-wrap items-center gap-1.5">
-                    
+                    <button
+                        type="button"
+                        onClick={() => setProjectorTask(task)}
+                        title="Visa uppgiften i helskärm för projektor"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100"
+                      >
+                        <Maximize2 className="h-3 w-3 text-slate-600" />
+                        <span>Projektor</span>
+                      </button>                    
                       <button
                         type="button"
                         onClick={() => handleCreateAiParallelTask(task)}
@@ -6014,6 +6024,12 @@ export default function BankView({
           </div>
         )}
       </div>
+      )}
+      {projectorTask && (
+        <ProjectorModal
+          task={projectorTask}
+          onClose={() => setProjectorTask(null)}
+        />
       )}
     </div>
   );
