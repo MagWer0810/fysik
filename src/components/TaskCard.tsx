@@ -4459,15 +4459,19 @@ function FigureBlock({
     const rawTangents = Array.isArray(spec.tangents) ? spec.tangents : [];
     const rawAngles = Array.isArray(spec.angles) ? spec.angles : [];
     const isInclinedPlane =
-      /lutande\s+plan|sluttande\s+plan|ramp/i.test(fullPrompt ?? '');
+      /lutande\s+plan|sluttande\s+plan|ramp|sluttning|backe|pulka(?:backe)?|skid(?:backe)?|lutning/i.test(
+        fullPrompt ?? ''
+      );
 
-    if (isInclinedPlane && !(aLen > 0 && bLen > 0 && cLen > 0)) {
+    if (isInclinedPlane) {
       const slopeDeg = Math.max(
         10,
         Math.min(
           60,
           Number(sas.angleA) ||
-            Number(rawAngles[0]?.label?.replace(/[^\d.,]/g, '').replace(',', '.')) ||
+            Number(
+              rawAngles[0]?.label?.replace(/[^\d.,]/g, '').replace(',', '.')
+            ) ||
             25
         )
       );
