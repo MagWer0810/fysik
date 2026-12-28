@@ -5642,9 +5642,14 @@ function FigureBlock({
       spec.yAxisLabel
     );
 
-    // 2. Försök tolka funktionsnamn som "s(t)", "v(t) = 2t + 1" eller "$a(t)$"
+    // 2. Försök tolka funktionsnamn som "s(t)", "v(t) = 2t + 1", "F(Δx) (N)" eller "$a(t)$"
     const cleanForAxisMatch = (raw: string) =>
-      raw.replace(/\$/g, '').replace(/\\text\{([^}]*)\}/g, '$1').trim();
+      raw
+        .replace(/\$/g, '')
+        .replace(/\\text\{([^}]*)\}/g, '$1')
+        .replace(/\\Delta\s*/g, 'Δ')
+        .replace(/\\varphi/g, 'φ')
+        .trim();
 
     let inferredX = '';
     let inferredY = '';
@@ -5653,21 +5658,24 @@ function FigureBlock({
       const candidates = [f.label ?? '', f.fn ?? ''];
       for (const cand of candidates) {
         const cleaned = cleanForAxisMatch(cand);
-        // Matchar t.ex. s(t), v(t)=..., f(x)
+        // Matchar t.ex. s(t), v(t)=..., F(Δx) (N), F(Δl)
         const fnMatch = cleaned.match(
-          /^([a-zA-ZåäöÅÄÖ]+)\s*\(\s*([a-zA-ZåäöÅÄÖ]+)\s*\)/
+          /^([a-zA-ZåäöÅÄÖΔδμΩφθ_0-9]+)\s*\(\s*([a-zA-ZåäöÅÄÖΔδμΩφθ_0-9]+)\s*\)/
         );
         if (fnMatch) {
           inferredY = fnMatch[1];
           inferredX = fnMatch[2];
           break;
         }
-        // Matchar t.ex. s = 5t, v = 2*t + 1 (om det inte bara är y = ...x)
-        const eqMatch = cleaned.match(/^([a-zA-ZåäöÅÄÖ])\s*=/);
+        // Matchar t.ex. s = 5t, v = 2*t + 1, F = 50*Δx (om det inte bara är y = ...x)
+        const eqMatch = cleaned.match(/^([a-zA-ZåäöÅÄÖΔ])\s*=/);
         if (eqMatch && eqMatch[1].toLowerCase() !== 'y') {
           inferredY = eqMatch[1];
           if (/(?<![a-zA-Z])t(?![a-zA-Z])/.test(cleaned)) {
             inferredX = 't';
+          } else if (/Δ[a-zA-Z]/.test(cleaned)) {
+            const deltaVar = cleaned.match(/Δ[a-zA-Z]/);
+            if (deltaVar) inferredX = deltaVar[0];
           }
           break;
         }
