@@ -4458,28 +4458,6 @@ function FigureBlock({
 
     const rawTangents = Array.isArray(spec.tangents) ? spec.tangents : [];
     const rawAngles = Array.isArray(spec.angles) ? spec.angles : [];
-    const isInclinedPlane =
-      /lutande\s+plan|sluttande\s+plan|ramp|sluttning|backe|pulka(?:backe)?|skid(?:backe)?|lutning/i.test(
-        fullPrompt ?? ''
-      );
-
-    if (isInclinedPlane) {
-      const slopeDeg = Math.max(
-        10,
-        Math.min(
-          60,
-          Number(sas.angleA) ||
-            Number(
-              rawAngles[0]?.label?.replace(/[^\d.,]/g, '').replace(',', '.')
-            ) ||
-            25
-        )
-      );
-      angleARad = (slopeDeg * Math.PI) / 180;
-      cLen = 10;
-      bLen = cLen / Math.cos(angleARad);
-    }
-
     const centerNeighbors = parsedSegments
       .filter((s) => s.from === centerLabel || s.to === centerLabel)
       .map((s) => (s.from === centerLabel ? s.to : s.from))
@@ -4729,14 +4707,43 @@ function FigureBlock({
     const sss = (spec.sss as { a?: number; b?: number; c?: number }) ?? {};
     const sideLabels =
       (spec.sideLabels as { a?: string; b?: string; c?: string }) ?? {};
-    const rawAngles = Array.isArray(spec.angles)
-      ? (spec.angles as Array<{ vertex?: string; label?: string }>)
+      const rawAngles = Array.isArray(spec.angles)
+      ? (spec.angles as Array<{
+          vertex?: string;
+          label?: string;
+          right?: boolean;
+        }>)
       : [];
 
-    let bLen = Number(sas.b ?? sss.b) || 0;
-    let cLen = Number(sas.c ?? sss.c) || 0;
-    const aLen = Number(sas.a ?? sss.a) || 0;
-    let angleARad = ((Number(sas.angleA) || 52) * Math.PI) / 180;
+    const rightAngleItem = rawAngles.find((ang) => ang.right === true);
+    const hasRightAngle = Boolean(rightAngleItem);
+    const isInclinedPlane =
+      hasRightAngle ||
+      /lutande\s+plan|sluttande\s+plan|ramp|sluttning|backe|pulka(?:backe)?|skid(?:backe)?|lutning/i.test(
+        fullPrompt ?? ''
+      );
+
+      let bLen = Number(sas.b ?? sss.b) || 0;
+      let cLen = Number(sas.c ?? sss.c) || 0;
+      const aLen = Number(sas.a ?? sss.a) || 0;
+      let angleARad = ((Number(sas.angleA) || 52) * Math.PI) / 180;
+    
+      if (isInclinedPlane) {
+        const slopeDeg = Math.max(
+          10,
+          Math.min(
+            60,
+            Number(sas.angleA) ||
+              Number(
+                rawAngles[0]?.label?.replace(/[^\d.,]/g, '').replace(',', '.')
+              ) ||
+              25
+          )
+        );
+        angleARad = (slopeDeg * Math.PI) / 180;
+        cLen = 10;
+        bLen = cLen / Math.cos(angleARad);
+      }
 
     if (aLen > 0 && bLen > 0 && cLen > 0) {
       const cosA = Math.max(
