@@ -5450,8 +5450,6 @@ function FigureBlock({
     const xMax = Number(spec.xMax ?? 5);
     const yMin = Number(spec.yMin ?? -5);
     const yMax = Number(spec.yMax ?? 5);
-    const xLabel = typeof spec.xLabel === 'string' ? spec.xLabel : 'x';
-    const yLabel = typeof spec.yLabel === 'string' ? spec.yLabel : 'y';
 
     const rawFnList: unknown[] = Array.isArray(spec.functions)
       ? spec.functions
@@ -5488,6 +5486,89 @@ function FigureBlock({
         (item): item is { fn: string; label?: string; color?: string } =>
           item !== null
       );
+      // 1. Försök hitta uttryckliga axelnamn i JSON (t.ex. xLabel, xAxis, x_label)
+    const pickLabel = (...vals: unknown[]): string => {
+      for (const v of vals) {
+        if (typeof v === 'string' && v.trim()) return v.trim();
+      }
+      return '';
+    };
+
+    const explicitX = pickLabel(
+      spec.xLabel,
+      spec.xlabel,
+      spec.x_label,
+      spec.xAxis,
+      spec.xAxisLabel
+    );
+    const explicitY = pickLabel(
+      spec.yLabel,
+      spec.ylabel,
+      spec.y_label,
+      spec.yAxis,
+      spec.yAxisLabel
+    );
+
+    // 2. Försök tolka funktionsnamn som "s(t)", "v(t) = 2t + 1" eller "$a(t)$"
+    const cleanForAxisMatch = (raw: string) =>
+      raw.replace(/\$/g, '').replace(/\\text\{([^}]*)\}/g, '$1').trim();
+
+    let inferredX = '';
+    let inferredY = '';
+
+    for (const f of functions) {
+      const candidates = [f.label ?? '', f.fn ?? ''];
+      for (const cand of candidates) {
+        const cleaned = cleanForAxisMatch(cand);
+        // Matchar t.ex. s(t), v(t)=..., f(x)
+        const fnMatch = cleaned.match(
+          /^([a-zA-ZåäöÅÄÖ]+)\s*\(\s*([a-zA-ZåäöÅÄÖ]+)\s*\)/
+        );
+        if (fnMatch) {
+          inferredY = fnMatch[1];
+          inferredX = fnMatch[2];
+          break;
+        }
+        // Matchar t.ex. s = 5t, v = 2*t + 1 (om det inte bara är y = ...x)
+        const eqMatch = cleaned.match(/^([a-zA-ZåäöÅÄÖ])\s*=/);
+        if (eqMatch && eqMatch[1].toLowerCase() !== 'y') {
+          inferredY = eqMatch[1];
+          if (/(?<![a-zA-Z])t(?![a-zA-Z])/.test(cleaned)) {
+            inferredX = 't';
+          }
+          break;
+        }
+      }
+      if (inferredX || inferredY) break;
+    }
+
+    // 3. Reserv: Läs av själva uppgiftstexten (t.ex. "s-t-graf", "v(t)", "s(t)")
+    if ((!explicitX || !explicitY) && (!inferredX || !inferredY) && fullPrompt) {
+      const promptClean = fullPrompt
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/<svg\b[\s\S]*?<\/svg>/gi, ' ')
+        .replace(/\$/g, '');
+
+      // Matchar "s-t-graf", "v-t-diagram", "a–t-graf"
+      const graphTypeMatch = promptClean.match(
+        /\b([svaSVA])\s*[-–—]\s*([tT])\s*[-–—]?\s*(?:graf|diagram)\b/
+      );
+      if (graphTypeMatch) {
+        if (!inferredY) inferredY = graphTypeMatch[1].toLowerCase();
+        if (!inferredX) inferredX = graphTypeMatch[2].toLowerCase();
+      } else {
+        // Matchar om det står t.ex. "s(t)", "v(t)" eller "a(t)" i texten
+        const textFnMatch = promptClean.match(/\b([svafhSVAFH])\s*\(\s*([txTX])\s*\)/);
+        if (textFnMatch) {
+          if (!inferredY) inferredY = textFnMatch[1];
+          if (!inferredX) inferredX = textFnMatch[2];
+        }
+      }
+    }
+
+    // 4. Slutligt val med fallback till x och y
+    const xLabel = explicitX || inferredX || 'x';
+    const yLabel = explicitY || inferredY || 'y';
 
     const shaded = Array.isArray(spec.shaded)
       ? (spec.shaded as Array<{
