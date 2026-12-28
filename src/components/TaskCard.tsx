@@ -4323,6 +4323,139 @@ function FigureBlock({
     const r = 95;
     const px = cx + r * Math.cos(rad);
     const py = cy - r * Math.sin(rad);
+    const isForceVector =
+      /kraft|komposant|vektor|dragkraft|newton|\bF_x\b|\bF_y\b/i.test(
+        fullPrompt ?? ''
+      );
+
+    if (isForceVector) {
+      const ox = 55;
+      const oy = 185;
+      const len = 140;
+      const ex = ox + len * Math.cos(rad);
+      const ey = oy - len * Math.sin(rad);
+      const arcR = 36;
+      const arcEx = ox + arcR * Math.cos(rad);
+      const arcEy = oy - arcR * Math.sin(rad);
+
+      return (
+        <div className="my-3 flex justify-center">
+          <svg
+            viewBox="0 0 280 230"
+            className="h-56 w-72 rounded-xl border border-slate-200 bg-white p-2"
+          >
+            <defs>
+              <marker
+                id={`arrow-f-${clipId}`}
+                markerWidth="8"
+                markerHeight="8"
+                refX="6"
+                refY="3"
+                orient="auto"
+              >
+                <path d="M0,0 L0,6 L6,3 z" fill="#4f46e5" />
+              </marker>
+            </defs>
+
+            {/* Golv / horisontell referenslinje */}
+            <line
+              x1={25}
+              y1={oy}
+              x2={250}
+              y2={oy}
+              stroke="#64748b"
+              strokeWidth={2}
+            />
+
+            {/* Streckade komposanter Fx och Fy */}
+            <line
+              x1={ox}
+              y1={oy}
+              x2={ex}
+              y2={oy}
+              stroke="#059669"
+              strokeWidth={2}
+              strokeDasharray="5 3"
+            />
+            <line
+              x1={ex}
+              y1={oy}
+              x2={ex}
+              y2={ey}
+              stroke="#059669"
+              strokeWidth={2}
+              strokeDasharray="5 3"
+            />
+
+            {/* Räta vinkeln */}
+            <path
+              d={`M ${ex - 10} ${oy} L ${ex - 10} ${oy - 10} L ${ex} ${oy - 10}`}
+              fill="none"
+              stroke="#64748b"
+              strokeWidth={1.2}
+            />
+
+            {/* Vinkelbåge */}
+            <path
+              d={`M ${ox + arcR} ${oy} A ${arcR} ${arcR} 0 0 0 ${arcEx.toFixed(1)} ${arcEy.toFixed(1)}`}
+              fill="none"
+              stroke="#4f46e5"
+              strokeWidth={1.5}
+            />
+            <text
+              x={ox + arcR + 8}
+              y={oy - 10}
+              fontSize="12.5"
+              fontWeight="bold"
+              fill="#4f46e5"
+            >
+              {angleLabel}
+            </text>
+
+            {/* Kraftpilen F */}
+            <line
+              x1={ox}
+              y1={oy}
+              x2={ex}
+              y2={ey}
+              stroke="#4f46e5"
+              strokeWidth={2.5}
+              markerEnd={`url(#arrow-f-${clipId})`}
+            />
+            <text
+              x={(ox + ex) / 2 - 14}
+              y={(oy + ey) / 2 - 8}
+              fontSize="13"
+              fontWeight="bold"
+              fill="#1e1b4b"
+            >
+              F
+            </text>
+
+            {/* Etiketter för komposanterna */}
+            <text
+              x={(ox + ex) / 2}
+              y={oy + 18}
+              textAnchor="middle"
+              fontSize="12"
+              fontWeight="bold"
+              fill="#059669"
+            >
+              Fₓ
+            </text>
+            <text
+              x={ex + 10}
+              y={(oy + ey) / 2 + 4}
+              fontSize="12"
+              fontWeight="bold"
+              fill="#059669"
+            >
+              Fᵧ
+            </text>
+          </svg>
+        </div>
+      );
+    }
 
     return (
       <div className="my-3 flex justify-center">
