@@ -2460,6 +2460,30 @@ export default function BankView({
     const res = runFullFormulaValidation(sharedTasks);
     setValidationResult(res);
   };
+  const basePublishedExamSets = isAdmin
+    ? publishedExamSets
+    : publishedExamSets.filter(
+        (item) =>
+          item.createdBy && item.createdBy === teacherAuth?.teacherName
+      );
+
+  const availableExamCodeCourses = useMemo(
+    () =>
+      Array.from(new Set(basePublishedExamSets.map((s) => s.course))).sort(
+        (a, b) => a.localeCompare(b, 'sv')
+      ),
+    [basePublishedExamSets]
+  );
+
+  const visiblePublishedExamSets = useMemo(
+    () =>
+      examCodeCourseFilter === 'ALL'
+        ? basePublishedExamSets
+        : basePublishedExamSets.filter(
+            (item) => item.course === examCodeCourseFilter
+          ),
+    [basePublishedExamSets, examCodeCourseFilter]
+  );
 
   if (!isUnlocked) {
     return (
@@ -2529,31 +2553,6 @@ export default function BankView({
     builderTopic !== 'ALL'
       ? `t.ex. Prov – ${builderCourseDef.shortTitle} (${getTopicDisplayLabel(builderCourse, builderTopic)})`
       : `t.ex. Prov – ${builderCourseDef.shortTitle}`;
-
-      const basePublishedExamSets = isAdmin
-      ? publishedExamSets
-      : publishedExamSets.filter(
-          (item) =>
-            item.createdBy && item.createdBy === teacherAuth?.teacherName
-        );
-  
-    const availableExamCodeCourses = useMemo(
-      () =>
-        Array.from(new Set(basePublishedExamSets.map((s) => s.course))).sort(
-          (a, b) => a.localeCompare(b, 'sv')
-        ),
-      [basePublishedExamSets]
-    );
-  
-    const visiblePublishedExamSets = useMemo(
-      () =>
-        examCodeCourseFilter === 'ALL'
-          ? basePublishedExamSets
-          : basePublishedExamSets.filter(
-              (item) => item.course === examCodeCourseFilter
-            ),
-      [basePublishedExamSets, examCodeCourseFilter]
-    );
 
   return (
     <div className="space-y-6">
