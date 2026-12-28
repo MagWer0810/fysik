@@ -565,13 +565,23 @@ export function cleanMathBlankLines(text: string): string {
 }
 
 export function normalizeLatexDelimiters(text: string): string {
-  if (!text || (!text.includes('\\(') && !text.includes('\\['))) {
-    return text;
+  if (!text) return text;
+
+  let result = text;
+
+  if (result.includes('\\(') || result.includes('\\[')) {
+    result = result
+      .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner: string) => `$$${inner.trim()}$$`)
+      .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner: string) => `$${inner.trim()}$`);
   }
 
-  return text
-    .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner: string) => `$$${inner.trim()}$$`)
-    .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner: string) => `$${inner.trim()}$`);
+  // Städa bort vanliga matte-kommandon som AI:n råkat lägga inuti \text{...}
+  result = result
+    .replace(/\\text\{([^{}]*)\\mu([^{}]*)\}/g, '\\text{$1μ$2}')
+    .replace(/\\text\{([^{}]*)\\Omega([^{}]*)\}/g, '\\text{$1Ω$2}')
+    .replace(/\\text\{([^{}]*)\\circ([^{}]*)\}/g, '\\text{$1°$2}');
+
+  return result;
 }
 
 function cleanRichText(text: string): string {
