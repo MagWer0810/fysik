@@ -4458,6 +4458,23 @@ function FigureBlock({
 
     const rawTangents = Array.isArray(spec.tangents) ? spec.tangents : [];
     const rawAngles = Array.isArray(spec.angles) ? spec.angles : [];
+    const isInclinedPlane =
+      /lutande\s+plan|sluttande\s+plan|ramp/i.test(fullPrompt ?? '');
+
+    if (isInclinedPlane && !(aLen > 0 && bLen > 0 && cLen > 0)) {
+      const slopeDeg = Math.max(
+        10,
+        Math.min(
+          60,
+          Number(sas.angleA) ||
+            Number(rawAngles[0]?.label?.replace(/[^\d.,]/g, '').replace(',', '.')) ||
+            25
+        )
+      );
+      angleARad = (slopeDeg * Math.PI) / 180;
+      cLen = 10;
+      bLen = cLen / Math.cos(angleARad);
+    }
 
     const centerNeighbors = parsedSegments
       .filter((s) => s.from === centerLabel || s.to === centerLabel)
@@ -5362,7 +5379,7 @@ function FigureBlock({
             );
           })}
 
-          {angleLabels.map(({ vertex, label }) => {
+{angleLabels.map(({ vertex, label }) => {
             const v = pts[vertex];
             const [u, w] =
               vertex === 'A'
@@ -5371,8 +5388,6 @@ function FigureBlock({
                   ? [pts.A, pts.C]
                   : [pts.A, pts.B];
             const bis = inwardBisector(v, u, w);
-            const lx = v.x + bis.x * 26;
-            const ly = v.y + bis.y * 26 + 4;
 
             const uLen = Math.hypot(u.x - v.x, u.y - v.y) || 1;
             const wLen = Math.hypot(w.x - v.x, w.y - v.y) || 1;
@@ -5381,7 +5396,13 @@ function FigureBlock({
             let diff = Math.atan2(u2.y, u2.x) - Math.atan2(u1.y, u1.x);
             while (diff <= -Math.PI) diff += 2 * Math.PI;
             while (diff > Math.PI) diff -= 2 * Math.PI;
-            const arcR = 17;
+
+            const angleRad = Math.abs(diff);
+            const isSmallAngle = angleRad < (38 * Math.PI) / 180;
+            const arcR = isSmallAngle ? 24 : 18;
+            const labelDist = isSmallAngle
+              ? Math.max(46, Math.min(62, 16 / Math.sin(Math.max(angleRad / 2, 0.16))))
+              : 32;
 
             return (
               <g key={`angle-${vertex}`}>
@@ -5392,12 +5413,16 @@ function FigureBlock({
                   strokeWidth={1.5}
                 />
                 <text
-                  x={lx}
-                  y={ly}
+                  x={v.x + bis.x * labelDist}
+                  y={v.y + bis.y * labelDist + 4}
                   textAnchor="middle"
                   fontSize="11.5"
                   fontWeight="bold"
                   fill="#4f46e5"
+                  stroke="#eef2ff"
+                  strokeWidth={3.5}
+                  strokeLinejoin="round"
+                  style={{ paintOrder: 'stroke' }}
                 >
                   {label}
                 </text>
