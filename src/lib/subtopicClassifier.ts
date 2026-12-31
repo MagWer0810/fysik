@@ -369,6 +369,66 @@ function classifyTaskText(
   return topic || 'Allmänt';
 }
 
+function normalizeLabel(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[-–—&,()/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Försöker mappa ett sparat delmomentnamn
+ * till ett av kursens tillåtna sammanslagna momentnamn.
+ */
+function matchExplicitToAllowed(
+  explicit: string,
+  courseAllowed: string[],
+  topic: string,
+  course?: CourseName
+): string | undefined {
+  if (!explicit) return undefined;
+
+  // 1. Exakt match
+  if (courseAllowed.includes(explicit)) return explicit;
+
+  const expNorm = normalizeLabel(explicit);
+
+  // 2. Case-/tecken-okänslig match
+  const exactNorm = courseAllowed.find((a) => normalizeLabel(a) === expNorm);
+  if (exactNorm) return exactNorm;
+
+  // 3. Klassificera själva subtopic-strängen som om den vore uppgiftstext
+  const allowedSet = new Set(courseAllowed);
+  const fromText = classifyTaskText(
+    {
+      course,
+      topic,
+      prompt: explicit,
+      solution: '',
+      shortAnswer: '',
+    },
+    allowedSet
+  );
+  if (allowedSet.has(fromText)) return fromText;
+
+  // 4. Delsträngsmatch om explicit är ett entydigt delord av ett tillåtet moment
+  const expWords = expNorm.split(' ').filter((w) => w.length >= 4);
+  if (expWords.length > 0) {
+    const partialMatches = courseAllowed.filter((allowed) => {
+      const aNorm = normalizeLabel(allowed);
+      return expWords.every((w) =>
+        aNorm.includes(w.slice(0, Math.max(4, w.length - 2)))
+      );
+    });
+    if (partialMatches.length === 1) {
+      return partialMatches[0];
+    }
+  }
+
+  return undefined;
+}
+
 /**
  * Returnerar uppgiftens moment – garanterat inom kursens och
  * ämnesområdets tillåtna momentlista när en sådan finns definierad.
@@ -377,18 +437,25 @@ export function getTaskSubtopic(
   task: Pick<
     MathTask,
     'course' | 'topic' | 'subtopic' | 'prompt' | 'solution' | 'shortAnswer'
-  >
+  >,
+  activeCourse?: CourseName
 ): string {
   const topic = (task.topic ?? '').trim();
   const explicit = (task.subtopic ?? '').trim();
-  const courseAllowed = task.course
-    ? COURSE_TOPIC_SUBTOPICS[task.course]?.[topic]
+  const effectiveCourse = activeCourse ?? task.course;
+  const courseAllowed = effectiveCourse
+    ? COURSE_TOPIC_SUBTOPICS[effectiveCourse]?.[topic]
     : undefined;
 
   if (courseAllowed && courseAllowed.length > 0) {
-    if (explicit && courseAllowed.includes(explicit)) {
-      return explicit;
-    }
+    const matched = matchExplicitToAllowed(
+      explicit,
+      courseAllowed,
+      topic,
+      effectiveCourse
+    );
+    if (matched) return matched;
+
     const allowedSet = new Set(courseAllowed);
     const classified = classifyTaskText(task, allowedSet);
     return allowedSet.has(classified) ? classified : courseAllowed[0];
